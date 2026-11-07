@@ -458,7 +458,22 @@
         "filterCode": "Codice prenotazione",
         "applyFilters": "Filtra",
         "clearFilters": "Azzera i filtri",
-        "allUnits": "Tutte le unità"
+        "allUnits": "Tutte le unità",
+        "intro": "Tutte le prenotazioni delle tue strutture. Seleziona un ospite per vedere il riepilogo, apri il codice per le operazioni complete.",
+        "tab": {
+            "all": "Tutte",
+            "action": "Da gestire",
+            "payment": "In attesa di pagamento",
+            "confirmed": "Confermate",
+            "closed": "Chiuse"
+        },
+        "channel": "Canale",
+        "paid": "Incassato",
+        "approveHint": "Richiesta da approvare o rifiutare.",
+        "captureFailedHint": "Incasso non riuscito: serve un nuovo pagamento.",
+        "deadline": "Entro {{time}}.",
+        "openToDecide": "Approva o rifiuta",
+        "open": "Apri la prenotazione"
     },
     "reservation": {
         "back": "Prenotazioni",

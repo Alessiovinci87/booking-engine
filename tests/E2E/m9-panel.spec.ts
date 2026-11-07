@@ -8,7 +8,9 @@ import { secondsLeftInStep, totp } from './support/totp';
  * - 9.1 menu laterale: gruppi, contatori con la descrizione per gli screen reader, struttura e account,
  *   menu da telefono che si apre con un pulsante e si chiude con Esc o cambiando pagina;
  * - 9.2 pagina "Oggi": da fare coerente con l'API, numeri principali, arrivi e partenze, griglia dei
- *   prossimi 14 giorni con una riga per unità.
+ *   prossimi 14 giorni con una riga per unità;
+ * - 9.3 prenotazioni: schede per stato con i contatori dell'API, selezione con dettaglio laterale,
+ *   ricerca per codice.
  * axe gira su ogni screenshot (support/screenshots.ts). Gira dopo m2-panel nello stesso processo
  * (MFA del proprietario demo).
  */
@@ -99,6 +101,51 @@ test.describe('M9 nuovo pannello', () => {
             await page.getByTestId('today-todo').first().getByRole('link').click();
             await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Oggi');
         }
+    });
+
+    test('9.3: prenotazioni con schede per stato, ricerca e dettaglio laterale', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await signIn(page);
+        await page.goto('/app/prenotazioni');
+        await expect(page.getByRole('heading', { name: 'Prenotazioni', level: 1 })).toBeVisible();
+        const tabs = page.getByTestId('reservation-tabs');
+        const table = page.getByTestId('reservations-table');
+        await expect(table.locator('tbody tr').first()).toBeVisible();
+        await expect(page.getByTestId('reservation-tab-all')).toHaveAttribute('aria-pressed', 'true');
+
+        // Contatore della scheda "Confermate" uguale all'API (prima pagina, "+" se ce ne sono altre).
+        const confirmed = await apiCount(page, '/reservations?status[]=CONFIRMED');
+        await expect(tabs.getByTestId('reservation-tab-confirmed')).toContainText(String(confirmed));
+        await tabs.getByTestId('reservation-tab-confirmed').click();
+        await expect(page).toHaveURL(/status=CONFIRMED/);
+        await expect(page.getByTestId('reservation-tab-confirmed')).toHaveAttribute('aria-pressed', 'true');
+        await expect(table.locator('tbody tr').first()).toBeVisible();
+        expect(await table.locator('tbody tr').count()).toBe(Math.min(confirmed, 50));
+        for (const row of await table.locator('tbody tr').all()) {
+            await expect(row).toContainText('Confermata');
+        }
+
+        // Dettaglio laterale: si apre sulla prima riga e segue la selezione.
+        const preview = page.getByTestId('reservation-preview');
+        await expect(preview).toBeVisible();
+        const second = table.locator('tbody tr').nth(1);
+        if ((await table.locator('tbody tr').count()) > 1) {
+            const code = (await second.getByRole('link').first().textContent())?.trim() ?? '';
+            await second.getByTestId('reservation-select').click();
+            await expect(page).toHaveURL(/sel=/);
+            await expect(preview).toContainText(code);
+            await expect(second.getByTestId('reservation-select')).toHaveAttribute('aria-pressed', 'true');
+        }
+        await snap(page, 'm9-prenotazioni');
+
+        // Ricerca per codice esatto dalla scheda "Tutte".
+        const code = (await preview.locator('p.font-mono').textContent())?.trim() ?? '';
+        await page.getByTestId('reservation-tab-all').click();
+        await page.getByLabel('Codice prenotazione').fill(code);
+        await page.getByRole('button', { name: 'Filtra' }).click();
+        await expect(table.locator('tbody tr')).toHaveCount(1);
+        await page.getByTestId('reservation-open').click();
+        await expect(page.getByTestId('reservation-code')).toHaveText(code);
     });
 
     test('9.1: da telefono il menu si apre con un pulsante e si chiude con Esc o cambiando pagina', async ({ page }) => {
