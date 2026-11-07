@@ -6,7 +6,9 @@ import { secondsLeftInStep, totp } from './support/totp';
 /*
  * M9 "Nuovo pannello" (ADR-0019), con i dati del seeder demo:
  * - 9.1 menu laterale: gruppi, contatori con la descrizione per gli screen reader, struttura e account,
- *   menu da telefono che si apre con un pulsante e si chiude con Esc o cambiando pagina.
+ *   menu da telefono che si apre con un pulsante e si chiude con Esc o cambiando pagina;
+ * - 9.2 pagina "Oggi": da fare coerente con l'API, numeri principali, arrivi e partenze, griglia dei
+ *   prossimi 14 giorni con una riga per unità.
  * axe gira su ogni screenshot (support/screenshots.ts). Gira dopo m2-panel nello stesso processo
  * (MFA del proprietario demo).
  */
@@ -61,6 +63,42 @@ test.describe('M9 nuovo pannello', () => {
         await conflicts.click();
         await expect(conflicts).toHaveAttribute('aria-current', 'page');
         await snap(page, 'm9-menu-laterale');
+    });
+
+    test('9.2: pagina "Oggi" con da fare, numeri, arrivi e partenze e prossimi 14 giorni', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await signIn(page);
+        await expect(page.getByRole('heading', { name: 'Oggi', level: 1 })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+
+        const actions = await apiCount(page, '/reservations?status[]=AWAITING_APPROVAL&status[]=CAPTURE_FAILED');
+        const openConflicts = await apiCount(page, '/conflicts?status[]=OPEN&status[]=INVESTIGATING');
+        const todo = page.getByRole('heading', { name: /^Da fare/, level: 2 });
+        await expect(todo).toBeVisible();
+        if (actions + openConflicts === 0) {
+            await expect(page.getByTestId('today-all-clear')).toBeVisible();
+        } else {
+            await expect(page.getByTestId('today-todo').first()).toBeVisible();
+            expect(await page.getByTestId('today-todo').count()).toBeGreaterThanOrEqual(Math.min(actions + openConflicts, 6));
+        }
+
+        for (const kpi of ['kpi-arrivals', 'kpi-departures', 'kpi-occupancy', 'kpi-revenue']) {
+            await expect(page.getByTestId(kpi)).toBeVisible();
+        }
+        await expect(page.getByTestId('kpi-occupancy')).toContainText('%');
+        await expect(page.getByRole('heading', { name: 'Arrivi e partenze', level: 2 })).toBeVisible();
+
+        // Una riga per unità, 14 giorni.
+        const grid = page.getByTestId('today-grid');
+        await expect(grid.locator('tbody tr').first()).toBeVisible();
+        await expect(grid.locator('thead th')).toHaveCount(15);
+        await expect(grid.getByRole('rowheader', { name: 'Trilocale Giardino' })).toBeVisible();
+        await snap(page, 'm9-oggi');
+
+        if (actions + openConflicts > 0) {
+            await page.getByTestId('today-todo').first().getByRole('link').click();
+            await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Oggi');
+        }
     });
 
     test('9.1: da telefono il menu si apre con un pulsante e si chiude con Esc o cambiando pagina', async ({ page }) => {

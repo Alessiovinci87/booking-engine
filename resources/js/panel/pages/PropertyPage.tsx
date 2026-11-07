@@ -49,7 +49,7 @@ export function PropertyPage() {
 
     return (
         <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <Link to="/" className="text-sm text-brand-800 hover:underline">
+            <Link to="/strutture" className="text-sm text-brand-800 hover:underline">
                 ← {t('properties.title')}
             </Link>
             <div className="flex flex-wrap items-center justify-between gap-4">

@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 
-import { calendarsApi, type ConflictStatus, type ExternalCalendar } from '../api/calendars';
-import { type ReservationFilters, type ReservationStatus, reservationsApi } from '../api/reservations';
+import { calendarsApi, type Conflict, type ConflictStatus, type ExternalCalendar } from '../api/calendars';
+import { type ReservationFilters, type ReservationStatus, type ReservationSummary, reservationsApi } from '../api/reservations';
 import { useAllUnits } from './Reservations';
 
 /** Stati che chiedono un'azione del gestore: richiesta da approvare, incasso non riuscito. */
@@ -12,8 +12,9 @@ const actionFilters: ReservationFilters = { status: ACTION_STATUSES };
 
 export interface PanelAlerts {
     /** Prenotazioni che aspettano il gestore; `more` se c'è un'altra pagina. */
-    actions: { count: number; more: boolean };
+    actions: { count: number; more: boolean; rows: ReservationSummary[] };
     conflicts: number;
+    conflictList: Conflict[];
     /** Calendari importati non sincronizzati (UNHEALTHY o DEGRADED), con l'alloggio. */
     unhealthyCalendars: Array<ExternalCalendar & { unitName: string }>;
 }
@@ -50,8 +51,9 @@ export function usePanelAlerts(): PanelAlerts {
     );
 
     return {
-        actions: { count: actions.data?.data.length ?? 0, more: (actions.data?.next_cursor ?? null) !== null },
+        actions: { count: actions.data?.data.length ?? 0, more: (actions.data?.next_cursor ?? null) !== null, rows: actions.data?.data ?? [] },
         conflicts: conflicts.data?.length ?? 0,
+        conflictList: conflicts.data ?? [],
         unhealthyCalendars,
     };
 }

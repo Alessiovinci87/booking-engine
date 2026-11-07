@@ -42,7 +42,7 @@ async function enterMfaCode(page: Page): Promise<void> {
     await page.waitForTimeout(secondsLeftInStep() * 1000 + 500);
     await page.getByLabel('Codice a 6 cifre').fill(totp(process.env.E2E_DEMO_MFA_SECRET ?? ''));
     await page.getByRole('button', { name: 'Verifica' }).click();
-    await expect(page.getByRole('heading', { name: 'Strutture', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Oggi', level: 1 })).toBeVisible();
 }
 
 async function signIn(page: Page, password: string): Promise<void> {

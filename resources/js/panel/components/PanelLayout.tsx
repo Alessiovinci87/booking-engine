@@ -101,7 +101,7 @@ export function PanelLayout() {
 
     const actionCount = alerts.actions.count + (alerts.actions.more ? '+' : '');
     const operations: NavItem[] = [
-        { to: '/', end: true, icon: 'building', label: t('layout.properties') },
+        { to: '/', end: true, icon: 'today', label: t('layout.today') },
         { to: '/calendario', end: false, icon: 'calendar', label: t('layout.calendar') },
         {
             to: '/prenotazioni',
@@ -121,6 +121,7 @@ export function PanelLayout() {
         },
     ];
     const settings: NavItem[] = [
+        { to: '/strutture', end: false, icon: 'building', label: t('layout.properties') },
         {
             to: '/calendari',
             end: false,
@@ -158,7 +159,7 @@ export function PanelLayout() {
 
             {propertyList.length > 0 && (
                 <Link
-                    to={singleProperty ? `/strutture/${singleProperty.id}` : '/'}
+                    to={singleProperty ? `/strutture/${singleProperty.id}` : '/strutture'}
                     className="block rounded-card border border-line-soft bg-canvas px-3 py-2 hover:bg-surface-muted"
                     data-testid="sidebar-property"
                 >

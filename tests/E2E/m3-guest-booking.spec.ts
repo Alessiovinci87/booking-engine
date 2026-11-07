@@ -144,7 +144,7 @@ test.describe('M3', () => {
             await page.waitForTimeout(secondsLeftInStep() * 1000 + 500);
             await page.getByLabel('Codice a 6 cifre').fill(totp(secret ?? ''));
             await page.getByRole('button', { name: 'Verifica' }).click();
-            await expect(page.getByRole('heading', { name: 'Strutture', level: 1 })).toBeVisible();
+            await expect(page.getByRole('heading', { name: 'Oggi', level: 1 })).toBeVisible();
         });
 
         await test.step('elenco con filtro per codice', async () => {

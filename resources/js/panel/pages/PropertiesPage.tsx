@@ -8,7 +8,7 @@ import { fieldErrors } from '../api/client';
 import { useErrorMessage } from '../auth/session';
 import { EmptyState, Field, FormError, Loading, primaryButton, Section, TextInput } from '../components/Form';
 
-/** Home del pannello: strutture del tenant e creazione di una nuova struttura (01, AC1). */
+/** Strutture del tenant e creazione di una nuova struttura (01, AC1); da M9 su /strutture (ADR-0019). */
 export function PropertiesPage() {
     const { t } = useTranslation();
     const navigate = useNavigate();

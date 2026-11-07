@@ -48,6 +48,9 @@ test('M2: configurazione, anteprima golden e pubblicazione dal pannello', async 
         await page.getByRole('button', { name: 'Attiva' }).click();
         await page.getByLabel('Ho salvato i codici di recupero').check();
         await page.getByRole('button', { name: 'Vai al pannello' }).click();
+        // 9.2: dopo l'accesso si arriva su "Oggi"; l'elenco delle strutture è nel menu.
+        await expect(page.getByRole('heading', { name: 'Oggi', level: 1 })).toBeVisible();
+        await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Strutture', exact: true }).click();
         await expect(page.getByRole('heading', { name: 'Strutture', level: 1 })).toBeVisible();
     });
 
