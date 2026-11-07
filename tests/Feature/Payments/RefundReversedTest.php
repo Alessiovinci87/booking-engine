@@ -72,8 +72,8 @@ it('Stripe dichiara fallito un rimborso riuscito: FAILED, importi ricalcolati, a
     $message = inTenant($this->fx['tenant'], fn () => OutboxMessage::query()->where('type', 'reservation.refund_reversed')->sole());
     inTenant($this->fx['tenant'], fn () => app(SendReservationEmail::class)->handle($message));
     Mail::assertSent(ReservationEmail::class, fn (ReservationEmail $mail) => ! $mail->hasTo('ada@example.test')
-        && str_contains($mail->subjectLine, 'Urgente')
-        && str_contains(implode(' ', $mail->lines), 'Contatta l’ospite'));
+        && str_contains($mail->subjectLine, 'URGENTE')
+        && str_contains(implode(' ', $mail->lines), "Contatta l'ospite"));
 });
 
 it('un evento con contenuto "failed" non basta: conta la rilettura via API', function () {

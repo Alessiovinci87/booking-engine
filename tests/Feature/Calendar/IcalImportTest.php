@@ -77,17 +77,19 @@ it('richieste condizionali con ETag e Last-Modified; 304 → NOT_MODIFIED senza 
 
 it('date cambiate → aggiornate con audit senza dati personali; evento noto → solo last_seen_at', function () {
     $fx = calendarFixture();
+    // Date fissate prima di avanzare l'orologio: vicino alla mezzanotte gli 11 minuti cambierebbero il giorno.
+    $d = array_map(fn (int $offset): string => futureDay($offset), [3 => 3, 4 => 4, 5 => 5, 7 => 7, 9 => 9, 10 => 10]);
     $fx['http']->responses[$fx['url']] = icsResponse(otaIcs('booking', [
-        ['uid' => 'b1@booking.com', 'in' => futureDay(3), 'out' => futureDay(5)],
-        ['uid' => 'b2@booking.com', 'in' => futureDay(9), 'out' => futureDay(10)],
+        ['uid' => 'b1@booking.com', 'in' => $d[3], 'out' => $d[5]],
+        ['uid' => 'b2@booking.com', 'in' => $d[9], 'out' => $d[10]],
     ]));
     syncCalendar($fx);
     $before = calendarEvents($fx);
 
     $this->travel(11)->minutes();
     $fx['http']->responses[$fx['url']] = icsResponse(otaIcs('booking', [
-        ['uid' => 'b1@booking.com', 'in' => futureDay(4), 'out' => futureDay(7)],
-        ['uid' => 'b2@booking.com', 'in' => futureDay(9), 'out' => futureDay(10)],
+        ['uid' => 'b1@booking.com', 'in' => $d[4], 'out' => $d[7]],
+        ['uid' => 'b2@booking.com', 'in' => $d[9], 'out' => $d[10]],
     ]));
     $run = syncCalendar($fx);
     $after = calendarEvents($fx);
@@ -95,10 +97,10 @@ it('date cambiate → aggiornate con audit senza dati personali; evento noto →
     $audit = inTenant($fx['tenant'], fn () => AuditLog::query()->where('action', 'external_event.dates_changed')->get());
 
     expect($run->events_updated)->toBe(1)
-        ->and((string) $after['b1@booking.com']->stay)->toBe('['.futureDay(4).','.futureDay(7).')')
+        ->and((string) $after['b1@booking.com']->stay)->toBe('['.$d[4].','.$d[7].')')
         ->and($after['b2@booking.com']->last_seen_at->greaterThan($before['b2@booking.com']->last_seen_at))->toBeTrue()
         ->and($audit)->toHaveCount(1)
-        ->and($audit[0]->changes['to'])->toBe(['check_in' => futureDay(4), 'check_out' => futureDay(7)]);
+        ->and($audit[0]->changes['to'])->toBe(['check_in' => $d[4], 'check_out' => $d[7]]);
 });
 
 it('UID con il nostro dominio → CONFIRMED_ECHO con echo_of_ics_uid', function () {

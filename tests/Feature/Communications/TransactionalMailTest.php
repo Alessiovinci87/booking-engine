@@ -154,3 +154,58 @@ it('ogni tipo dell\'outbox ha oggetto e testi in italiano e in inglese', functio
             ->and(count($it[$key]['lines']))->toBe(count($en[$key]['lines']));
     }
 });
+
+it('i testi delle email seguono il glossario (docs/guide/glossario.md)', function () {
+    $flatten = function (array $texts) use (&$flatten): array {
+        $out = [];
+        foreach ($texts as $key => $value) {
+            foreach (is_array($value) ? $flatten($value) : [$value] as $sub => $text) {
+                $out[$key.(is_array($value) ? '.'.$sub : '')] = $text;
+            }
+        }
+
+        return $out;
+    };
+    $it = $flatten(require lang_path('it/emails.php'));
+    $en = $flatten(require lang_path('en/emails.php'));
+
+    // Parole da non usare (colonna "Da non usare"), con il motivo nel nome della regola.
+    $forbiddenIt = [
+        'apostrofo tipografico' => '/[’‘]/u',
+        'fallito invece di non riuscito' => '/\bfallit[oa]\b/iu',
+        'andato a buon fine invece di riuscito' => '/buon fine/iu',
+        'export invece di esportazione' => '/\bexport\b/iu',
+        'feed invece di calendario esportato' => '/\bfeed\b/iu',
+        'Booking invece di Booking.com' => '/\bBooking\b(?!\.com)/u',
+        'prenotazione annullata invece di cancellata' => '/prenotazione annullata/iu',
+        'richiesta accettata invece di approvata' => '/richiesta non accettata|accettare la richiesta/iu',
+        'restituito invece di rimborsato' => '/restituit[oa]/iu',
+        'canali invece di OTA' => '/\bcanal[ei]\b/iu',
+        'MFA invece di verifica in due passaggi' => '/\b(MFA|2FA|TOTP)\b/u',
+    ];
+    $forbiddenEn = [
+        'typographic apostrophe' => '/[’‘]/u',
+        'American spelling' => '/authoriz|synchroniz|apologiz/iu',
+        'capture instead of charge' => '/\bcapture\b/iu',
+        'feed instead of exported calendar' => '/\bfeed\b/iu',
+        // "Booking" da solo è la parola inglese per prenotazione: il portale si riconosce da Airbnb vicino.
+        'Booking instead of Booking.com' => '/\bBooking (and|or) Airbnb|Airbnb (and|or) Booking\b(?!\.com)/u',
+        'channel instead of OTA' => '/\bchannels?\b/iu',
+        'request accepted instead of approved' => '/request not accepted/iu',
+        'returned instead of refunded' => '/\breturned\b/iu',
+    ];
+
+    foreach ([[$it, $forbiddenIt], [$en, $forbiddenEn]] as [$texts, $rules]) {
+        foreach ($texts as $key => $text) {
+            foreach ($rules as $rule => $pattern) {
+                expect(preg_match($pattern, $text))->toBe(0, "{$key}: {$rule} — «{$text}»");
+            }
+        }
+    }
+
+    // Verso l'ospite: la struttura approva la richiesta, il preventivo si accetta.
+    expect($it['awaiting_approval.lines.1'])->toContain('approva')
+        ->and($en['awaiting_approval.lines.1'])->toContain('approves')
+        ->and($it['quote_sent.lines.1'])->toContain('accettarlo')
+        ->and($en['quote_sent.lines.1'])->toContain('accept it');
+});

@@ -1,6 +1,6 @@
 # Glossario dei testi
 
-Riferimento per i testi della pagina ospite (italiano e inglese) e del pannello (italiano), introdotto con la revisione dei testi di M8 (attività 8.6, ADR-0017). Lo scopo: **un concetto, una parola**, ovunque. Chi aggiunge o cambia un testo in `resources/js/{guest,panel}/locales/*.json` usa le parole di questa tabella. Se un concetto manca, lo aggiunge qui nello stesso commit.
+Riferimento per i testi della pagina ospite (italiano e inglese) e del pannello (italiano), introdotto con la revisione dei testi di M8 (attività 8.6, ADR-0017). Lo scopo: **un concetto, una parola**, ovunque. Vale anche per le email (`lang/{it,en}/emails.php`): quelle all'ospite usano le colonne della pagina ospite, quelle al gestore la colonna del pannello (test `TransactionalMailTest`). Chi aggiunge o cambia un testo in `resources/js/{guest,panel}/locales/*.json` o nelle email usa le parole di questa tabella. Se un concetto manca, lo aggiunge qui nello stesso commit.
 
 Chi legge i testi:
 

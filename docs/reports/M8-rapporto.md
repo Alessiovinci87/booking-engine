@@ -7,7 +7,7 @@ Data: 07/11/2026 · Branch: `m8-qualita-frontend` (da `m7-completamento`) · PR 
 
 Criteri di uscita di M8 (11):
 - **E2E esistenti verdi**: serie completa `m2-panel m3-guest m5-quote m6-acceptance m6-password m8-quality`, con 18 test passati e 1 saltato (Lighthouse, che parte solo con `LIGHTHOUSE=1`).
-- **Zero violazioni axe serie o critiche**: axe gira su ogni screenshot di tutti gli spec, con le regole WCAG 2.0/2.1/2.2 A e AA, e fallisce se ne trova (`AXE_ENFORCE`). Dopo M8 la serie completa passa con axe bloccante, quindi nessuna pagina ha violazioni serie o critiche (dettaglio nella tabella axe).
+- **Zero violazioni axe serie o critiche**: axe gira su ogni screenshot di tutti gli spec, con le regole WCAG 2.0/2.1/2.2 A e AA, e fallisce se ne trova (`AXE_ENFORCE`). Nella serie completa di chiusura le 68 pagine registrate in `axe.jsonl` hanno 0 violazioni (dettaglio nella tabella axe).
 - **Budget della pagina ospite rispettato**: JavaScript iniziale di 119,5 KB compressi (limite 200 KB). Lighthouse mobile sulla pagina ospite compressa: prestazioni 97, accessibilità 100 (mediana di 5 esecuzioni).
 - **Rapporto con screenshot e valori prima e dopo**: tabelle più sotto. Gli screenshot sono nelle cartelle non committate `storage/m8-prima` e `storage/m8-dopo`.
 
@@ -22,6 +22,7 @@ Criteri di uscita di M8 (11):
 | 8.5 | Fatta | #82 (chiusa) | `88f764c` | Stati di caricamento, vuoto ed errore; un messaggio per ogni codice; conferme. |
 | 8.6 | Fatta | #83 (chiusa) | `05886b0` | Revisione dei testi e glossario. |
 | 8.7 | Fatta | #84 (chiusa) | `7e2ea16` | Riquadro "Prima di pagare". |
+| — | Chiusura | — | `d1fa7f0` e commit di chiusura | Rapporto e tracciabilità; poi registro axe completo, email allineate al glossario, controlli di compressione in 6.4 (#57) e controlli prima del pilota in 6.8. |
 
 **8.1 — fondamenta grafiche**
 - **Token** in `resources/css/theme.css`:
@@ -112,11 +113,20 @@ Come leggere la tabella:
 
 | | Prima | Dopo |
 |---|---|---|
-| Pagine controllate | 65 | 32 registrate in `axe.jsonl` (spec m2–m6), più le pagine di m8 controllate senza registro |
-| Pagine con violazioni | 19 | 0 tra quelle registrate |
+| Pagine controllate | 65 | 68 registrate in `axe.jsonl`: 36 degli spec m2–m6 e 32 di m8 |
+| Pagine con violazioni | 19 | 0 |
 | Violazioni serie o critiche | 53 nodi: `color-contrast` ×51, `document-title` ×1, `html-has-lang` ×1 | 0 |
 
-**Perché il registro "dopo" è parziale.** L'ultima serie completa, quella che doveva registrare il dettaglio, è stata interrotta dal sistema per memoria insufficiente dopo 8 test su 19 (fino a m6-acceptance). Le pagine di m8 restano coperte dalla serie completa precedente: 18 test passati con axe bloccante (`AXE_ENFORCE`), che fallisce alla prima violazione seria o critica. Di quella serie però non c'è il registro, perché la cartella degli screenshot si azzera a ogni esecuzione. Per completare il registro basta ripetere la serie completa.
+**Registro "dopo" delle pagine di M8** (serie completa di chiusura con `--workers=1`, 18 passati e 1 saltato in 8,5 minuti; 0 violazioni su ogni riga):
+
+| Gruppo | Pagine |
+|---|---|
+| Pagina ospite (IT/EN) | struttura, struttura in inglese, alloggio, riquadro "Prima di pagare", alloggio con errori nel modulo, errori da tastiera, galleria ingrandita |
+| Vista incorporata e preventivo | `/e/…` della struttura, `/q/…` del preventivo |
+| Pannello pagina per pagina | accesso, password dimenticata, strutture, struttura, calendario, prenotazioni, nuova prenotazione, prenotazione, pagamenti, preventivi con il dialogo di conferma, conflitti, calendari OTA, metriche, account, uscita, accessi di supporto |
+| Telefoni | iPhone SE, iPhone 15 e Pixel 7: struttura e alloggio |
+
+La serie precedente di chiusura era stata interrotta per memoria insufficiente dopo 8 test su 19; ripetuta con un solo worker è arrivata in fondo.
 
 Le ultime due violazioni del "prima" riguardavano la risposta JSON dell'API pubblica, fotografata dallo spec di M2: ora axe salta le pagine che non sono HTML.
 
@@ -130,12 +140,12 @@ Le ultime due violazioni del "prima" riguardavano la risposta JSON dell'API pubb
 
 **Screenshot**
 - `storage/m8-prima`: 68 screenshot più `axe.jsonl` e `m8-findings.json`, presi all'inizio di M8 con `M8_STRICT=0` e `AXE_ENFORCE=0`.
-- `storage/m8-dopo`: 33 screenshot degli spec m2–m6 (serie interrotta, vedi la sezione axe) più `axe.jsonl`, `m8-findings.json`, i rapporti Lighthouse (`lighthouse-*.json`) e `m8-findings-lighthouse.json`.
-- Le cartelle non sono committate (`.gitignore`). Il nome di ogni screenshot dice la pagina. Gli screenshot "dopo" delle pagine di M8 (pagina ospite, vista incorporata, preventivo, telefoni, pannello pagina per pagina, riquadro "Prima di pagare", dialogo di conferma) mancano: si ottengono ripetendo la serie completa con il comando di `CLAUDE.md` e copiando `storage/e2e-screenshots` in `storage/m8-dopo`.
+- `storage/m8-dopo`: 67 screenshot della serie completa di chiusura (spec m2–m6 e m8) più `axe.jsonl`, `m8-findings.json`, i rapporti Lighthouse (`lighthouse-*.json`) e `m8-findings-lighthouse.json`.
+- Le cartelle non sono committate (`.gitignore`). Il nome di ogni screenshot dice la pagina (prefisso `m8-` per le pagine di M8).
 
 ## Test
 - **Invarianti e criteri**: nessuna invariante o criterio di accettazione cambia. La matrice 10 ha tre righe nuove per M8.
-- **Risultato CI**: verde su ogni commit del branch, l'ultimo con la run di `7e2ea16`. Pest completo in locale: 900 test passati.
+- **Risultato CI**: verde su ogni commit del branch. Pest completo in locale: 901 test passati.
 - **Test aggiunti**:
   - `tests/E2E/m8-quality.spec.ts`:
     - budget JavaScript;
@@ -148,6 +158,9 @@ Le ultime due violazioni del "prima" riguardavano la risposta JSON dell'API pubb
     - Lighthouse con `LIGHTHOUSE=1`.
   - axe su ogni screenshot (`tests/E2E/support/screenshots.ts`).
   - `SpaRoutesTest`: "ogni codice di errore di 07 ha un messaggio IT/EN nell'API, IT nel pannello e IT/EN per l'ospite".
+  - `TransactionalMailTest`: "i testi delle email seguono il glossario" (parole escluse, apostrofi diritti, inglese britannico, approvare/accettare).
+
+**Email allineate al glossario (chiusura)**: `lang/{it,en}/emails.php` con le stesse parole di pannello e pagina ospite. Per esempio la richiesta "non approvata" invece di "non accettata", "rimborsato" invece di "restituito", "non riuscito" invece di "non andato a buon fine", "esportazione dei dati" invece di "export", "calendario esportato" e "calendario importato", "Booking.com" per esteso, "capture" sostituito da "charge", la prenotazione non pagata in tempo "non completata" invece di "annullata"; il preventivo si "accetta e paga". Nessun cambio di comportamento: stessi tipi, stesse righe, stessi segnaposto.
 
 ## Scostamenti dalla specifica
 - Nessuno sul comportamento.
@@ -158,13 +171,12 @@ Le ultime due violazioni del "prima" riguardavano la risposta JSON dell'API pubb
 - **Mediana di 5 esecuzioni** per Lighthouse invece di una, come raccomanda Lighthouse stesso.
 - **Date dei test**: gli E2E di M8 scelgono il primo intervallo libero del calendario invece di "domani", che gli spec precedenti possono occupare.
 - **Galleria**: il test aspetta il titolo della pagina di prenotazione prima di ingrandire. Con la pagina caricata su richiesta, il clic poteva arrivare alla galleria della pagina precedente.
+- **Test iCal stabile a mezzanotte**: `IcalImportTest` ("date cambiate → aggiornate…") avanzava l'orologio di 11 minuti e ricalcolava le date dopo; tra le 23:49 e mezzanotte (ora italiana) anche il secondo evento cambiava giorno e il test falliva. Ora le date si fissano prima. Solo il test cambia.
 - **Esecuzione dei test**: `vendor/bin/pest --parallel` non funziona con il database condiviso dei test; la suite si esegue con `composer test`, come in CI.
 
 ## Problemi aperti e rischi
-- **Compressione in produzione da verificare in staging**: senza compressione le prestazioni mobile restano tra 81 e 90.
-- **Revisione dei testi da un madrelingua**: gli inglesi della pagina ospite sono rivisti, ma non da un madrelingua; da fare prima del pilota. Fuori dal perimetro di M8 restano i testi delle email (`lang/*`): da allineare al glossario in una milestone successiva.
-- **Verifica con screen reader reali** (NVDA, VoiceOver): non ancora fatta. axe e i test da tastiera non la sostituiscono; consigliata prima delle demo.
-- **Screenshot "dopo" e registro axe di m8 da completare** ripetendo la serie E2E completa, interrotta per memoria insufficiente (vedi la sezione axe).
+- **Compressione in produzione da verificare in staging**: senza compressione le prestazioni mobile restano tra 81 e 90. Il controllo è ora nell'attività 6.4 di 11 e nella issue #57: compressione gzip o brotli attiva in staging e produzione, Lighthouse mobile ≥ 90 misurato su staging.
+- **Revisione dei testi da un madrelingua** e **verifica con screen reader reali** (NVDA, VoiceOver): non ancora fatte. Sono ora due controlli obbligatori prima del pilota nella procedura di attivazione (`docs/guide/attivazione-pilota.md`, 6.8). axe e i test da tastiera non sostituiscono la prova con gli screen reader.
 - **Merge rinviati**: M4, M5, M6 e M7 restano in attesa come da istruzioni. Questa PR punta a `m7-completamento`.
 
 ## Ore impiegate (stima) rispetto al previsto

@@ -223,7 +223,7 @@ Alla fine apri la pull request e scrivi il rapporto di fine milestone.
 | 6.1 | Email transazionali IT/EN tramite outbox: conferme, richieste, rimborsi avviati e completati, promemoria al gestore |
 | 6.2 | `MetricsService` e schermata metriche; export CSV |
 | 6.3 | Privacy: export e anonimizzazione dell'ospite su tutte le copie (I22), campi DPA del tenant, link alle informative nel checkout |
-| 6.4 | Staging e produzione con Forge in UE, Horizon, backup cifrati, Sentry, monitoraggio di disponibilità |
+| 6.4 | Staging e produzione con Forge in UE, Horizon, backup cifrati, Sentry, monitoraggio di disponibilità. Controlli: compressione (gzip o brotli) attiva in staging e produzione per HTML, JavaScript e CSS; Lighthouse mobile della pagina ospite ≥ 90 in prestazioni, misurato su staging (mediana di 5 esecuzioni, rapporto M8) |
 | 6.5 | Allerte operative di 08 |
 | 6.6 | Test Playwright E2E per AC1–AC17 e AC19 su staging, compresi `/app/calendari` e `/app/conflitti` (calendari importati, feed, checklist, presa in carico e chiusura di un conflitto) con un server iCal finto in https (verifica di M5) |
 | 6.7 | Revisione di sicurezza con la checklist di 08; test di ripristino del backup (AC12, I10) |
