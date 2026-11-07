@@ -57,7 +57,21 @@
         "calendars": "Calendari OTA",
         "metrics": "Metriche",
         "account": "Account",
-        "mainNav": "Menu principale"
+        "mainNav": "Menu principale",
+        "groupOperations": "Operativo",
+        "groupSettings": "Impostazioni",
+        "groupReports": "Report",
+        "property": "Struttura",
+        "propertyCount_one": "Vedi tutte ({{count}})",
+        "propertyCount_other": "Vedi tutte ({{count}})",
+        "openMenu": "Menu",
+        "closeMenu": "Chiudi",
+        "actionsNote_one": "{{count}} prenotazione aspetta una tua azione",
+        "actionsNote_other": "{{count}} prenotazioni aspettano una tua azione",
+        "conflictsNote_one": "{{count}} conflitto di calendario aperto",
+        "conflictsNote_other": "{{count}} conflitti di calendario aperti",
+        "calendarsNote_one": "{{count}} calendario importato non sincronizzato",
+        "calendarsNote_other": "{{count}} calendari importati non sincronizzati"
     },
     "notFound": {
         "title": "Pagina non trovata",
