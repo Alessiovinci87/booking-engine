@@ -1,6 +1,6 @@
 # 11 — Piano di sviluppo a milestone
 
-Versione: 1.4 · Data: 07/11/2026 · Modifiche 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
+Versione: 1.5 · Data: 08/11/2026 · Modifiche 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
 
 Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta, nell'ordine indicato, e si passa alla successiva solo quando i criteri di uscita sono soddisfatti. Le decisioni tecniche sono già prese (specifica 01–10 e ADR-0006). Durante lo sviluppo non si discutono scelte, salvo i casi elencati in "Quando ci si ferma".
 
@@ -23,6 +23,7 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 | — | **Gate: pilota online** | aprile 2027 (invariato) | margine tra la fine di M6 e il pilota per Fase 0, collaudo e correzioni | | |
 | M7 | Completamento durante il pilota | apr – 31 mag 2027 | uscita del cliente, conservazione automatica, correzioni | M6 | — |
 | M8 | Qualità del frontend | dopo M7 (sviluppo anticipato, ADR-0017) | aspetto coerente, accessibilità, telefono, velocità, messaggi e testi; nessuna funzione nuova | M7 (senza 7.3) | pagina ospite e pannello per le demo ai gestori |
+| M9 | Nuovo pannello | dopo M8 (sviluppo anticipato, ADR-0019) | menu laterale, pagina "Oggi", prenotazioni con schede, calendari OTA guidati, pagine uniformi; nessun cambio del backend | M8 | pannello per le demo ai gestori |
 
 Le milestone dopo il pilota (abbonamenti, channel manager, adempimenti) si pianificano a giugno 2027 con lo stesso formato.
 
@@ -270,6 +271,23 @@ Alla fine apri la pull request e scrivi il rapporto di fine milestone.
 | 8.7 | Fiducia nella pagina ospite: riepilogo della politica di cancellazione prima del pagamento, nota sul pagamento sicuro con Stripe, contatti della struttura, informativa ben visibile (solo dati già esistenti) |
 
 **Criteri di uscita:** E2E esistenti verdi; zero violazioni axe serie o critiche; budget della pagina ospite rispettato; rapporto con screenshot e valori di Lighthouse e axe prima e dopo.
+
+---
+
+## M9 — Nuovo pannello
+
+**Periodo:** dopo M8, in sviluppo anticipato.
+**Perché:** porta nel pannello l'impostazione del prototipo approvato da Alessio l'08/11/2026 ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)). **Solo il pannello e solo la presentazione: nessun cambio del backend, nessuna libreria nuova.**
+
+| # | Attività |
+|---|---|
+| 9.1 | Menu laterale: logo, struttura corrente, voci raggruppate (Operativo, Impostazioni, Report) con icone, contatori di richieste da approvare e conflitti aperti, segnale dei calendari non sincronizzati, account ed "Esci" in fondo; sotto i 1024 px menu che si apre con un pulsante |
+| 9.2 | Pagina "Oggi" come pagina iniziale (`/app`) con le sole API esistenti: da fare (richieste con scadenza, conflitti, calendari non sincronizzati), numeri principali, arrivi e partenze di oggi e domani, occupazione dei prossimi 14 giorni; elenco delle strutture spostato a `/app/strutture` |
+| 9.3 | Prenotazioni: schede per stato con contatori, ricerca, dettaglio laterale con le azioni principali |
+| 9.4 | Calendari OTA: una scheda per OTA con lo stato nei due versi e procedura guidata in tre passi per collegarne una nuova |
+| 9.5 | Pagine uniformi: intestazione comune (titolo, descrizione, azioni) e tutta la larghezza nelle altre pagine del pannello |
+
+**Criteri di uscita:** E2E esistenti verdi; zero violazioni axe serie o critiche anche sulle pagine nuove; rapporto con screenshot prima e dopo del pannello.
 
 ---
 
