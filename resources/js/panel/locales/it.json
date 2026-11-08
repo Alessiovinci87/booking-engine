@@ -741,11 +741,7 @@
     },
     "calendars": {
         "title": "Calendari OTA",
-        "intro": "Collega ogni OTA (Booking.com, Airbnb…) con due calendari: il suo calendario, importato qui, e un nostro calendario esportato dedicato, da importare nell'OTA. Niente collegamenti diretti tra le OTA.",
-        "imported": "Calendari importati",
-        "importedIntro": "Il calendario di ogni OTA, letto ogni 10 minuti circa. Se la lettura non riesce, le date già importate restano bloccate.",
-        "noImported": "Nessun calendario importato.",
-        "source": "Canale",
+        "intro": "Ogni OTA (Booking.com, Airbnb…) si collega nei due versi: importiamo il suo calendario per ricevere le sue prenotazioni e le diamo un nostro calendario dedicato perché riceva le nostre. Niente collegamenti diretti tra le OTA.",
         "url": "Indirizzo del calendario (iCal)",
         "urlHint": "Lo trovi nelle impostazioni del calendario dell'OTA; resta riservato.",
         "switchToRequest": "L'unità è a prenotazione immediata: con un calendario esterno deve passare a \"su richiesta\". Conferma per continuare.",
@@ -773,8 +769,6 @@
         "runOutcome": "Esito",
         "runEvents": "Eventi",
         "runCounts": "{{seen}} letti, {{added}} nuovi, {{removed}} rimossi",
-        "exported": "Calendari esportati",
-        "exportedIntro": "Un calendario esportato per ogni OTA: quello per Airbnb non contiene le date che arrivano da Airbnb (niente eco).",
         "createFeed": "Crea il calendario per {{destination}}",
         "feedFor": "Calendario per {{destination}}",
         "lastRead": "ultima lettura dell'OTA: {{date}}",
@@ -790,7 +784,33 @@
         "checklistEmpty": "Aggiungi un calendario importato o crea un calendario esportato per vedere i passi.",
         "checklistComplete": "Collegamento completo.",
         "confirmStep": "Fatto",
-        "demo": "Calendario dimostrativo: eventi di esempio, non viene scaricato dall'OTA."
+        "demo": "Calendario dimostrativo: eventi di esempio, non viene scaricato dall'OTA.",
+        "connect": "Collega una nuova OTA",
+        "noChannels": "Nessuna OTA collegata a questa unità. Usa \"Collega una nuova OTA\" per iniziare.",
+        "state": {
+            "ok": "Collegata nei due versi",
+            "check": "Da controllare",
+            "half": "Collegata in un solo verso"
+        },
+        "inbound": "Riceviamo le prenotazioni di {{channel}}",
+        "inboundMissing": "Non importiamo ancora il calendario di questa OTA: le sue prenotazioni non bloccano le date qui.",
+        "pasteTheirs": "Incolla il loro indirizzo",
+        "outbound": "{{channel}} riceve le nostre",
+        "outboundMissing": "Questa OTA non riceve ancora le nostre prenotazioni: crea il calendario dedicato e incollalo sull'OTA.",
+        "wizard": {
+            "title": "Collega una nuova OTA",
+            "step1": "Scegli l'OTA",
+            "step2": "Incolla il loro indirizzo",
+            "step3": "Copia il nostro",
+            "chooseLegend": "Quale OTA vuoi collegare?",
+            "next": "Avanti",
+            "back": "Indietro",
+            "skip": "Salta questo passo",
+            "pasteIntro": "Nelle impostazioni del calendario di {{channel}} cerca \"Esporta calendario\" e copia l'indirizzo iCal. Incollalo qui: leggiamo subito il calendario.",
+            "copyIntro": "Questo è il nostro calendario dedicato a {{channel}}: contiene le tue prenotazioni e i blocchi, ma non le date che arrivano da {{channel}}.",
+            "copyThen": "Su {{channel}} apri \"Importa calendario\", incolla l'indirizzo e salva. Poi conferma il passo nella checklist qui sotto.",
+            "done": "Fine"
+        }
     },
     "metrics": {
         "title": "Metriche",

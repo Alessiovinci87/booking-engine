@@ -10,7 +10,8 @@ import { secondsLeftInStep, totp } from './support/totp';
  * - 9.2 pagina "Oggi": da fare coerente con l'API, numeri principali, arrivi e partenze, griglia dei
  *   prossimi 14 giorni con una riga per unità;
  * - 9.3 prenotazioni: schede per stato con i contatori dell'API, selezione con dettaglio laterale,
- *   ricerca per codice.
+ *   ricerca per codice;
+ * - 9.4 calendari OTA: una scheda per OTA con i due versi, procedura guidata in tre passi.
  * axe gira su ogni screenshot (support/screenshots.ts). Gira dopo m2-panel nello stesso processo
  * (MFA del proprietario demo).
  */
@@ -146,6 +147,50 @@ test.describe('M9 nuovo pannello', () => {
         await expect(table.locator('tbody tr')).toHaveCount(1);
         await page.getByTestId('reservation-open').click();
         await expect(page.getByTestId('reservation-code')).toHaveText(code);
+    });
+
+    test('9.4: calendari OTA con una scheda per OTA e procedura guidata in tre passi', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await signIn(page);
+        await page.goto('/app/calendari');
+        await expect(page.getByRole('heading', { name: 'Calendari OTA', level: 1 })).toBeVisible();
+
+        // Trilocale Giardino (seed): Booking.com e Airbnb collegate nei due versi, calendari dimostrativi.
+        await page.getByLabel('Unità').selectOption({ label: 'Trilocale Giardino' });
+        const cards = page.getByTestId('ota-card');
+        await expect(cards).toHaveCount(2);
+        for (const source of ['BOOKING', 'AIRBNB']) {
+            const card = page.locator(`[data-testid="ota-card"][data-source="${source}"]`);
+            await expect(card.getByTestId('external-calendar-row')).toHaveCount(1);
+            await expect(card.getByTestId('feed-row')).toHaveCount(1);
+            await expect(card.getByRole('heading', { level: 3, name: /^Riceviamo le prenotazioni di/ })).toBeVisible();
+            await expect(card.getByRole('heading', { level: 3, name: /riceve le nostre$/ })).toBeVisible();
+        }
+        await expect(page.getByRole('heading', { name: 'Checklist di collegamento' })).toBeVisible();
+        await snap(page, 'm9-calendari');
+
+        // Bilocale Vista Mare: procedura guidata per "Altro canale" (passo 2 saltato, nessun indirizzo esterno nei test).
+        await page.getByLabel('Unità').selectOption({ label: 'Bilocale Vista Mare' });
+        await expect(page.locator('[data-testid="ota-card"][data-source="OTHER"]')).toHaveCount(0);
+        await page.getByTestId('ota-connect').click();
+        const wizard = page.getByTestId('ota-wizard');
+        await expect(wizard.locator('[aria-current="step"]')).toContainText("Scegli l'OTA");
+        await wizard.getByLabel('Altro canale').check();
+        await snap(page, 'm9-calendari-procedura');
+        await wizard.getByRole('button', { name: 'Avanti' }).click();
+        await expect(wizard.locator('[aria-current="step"]')).toContainText('Incolla il loro indirizzo');
+        await expect(wizard.getByLabel('Indirizzo del calendario (iCal)')).toBeVisible();
+        await wizard.getByRole('button', { name: 'Salta questo passo' }).click();
+        await expect(wizard.locator('[aria-current="step"]')).toContainText('Copia il nostro');
+        await wizard.getByRole('button', { name: 'Crea il calendario per Altro canale' }).click();
+        await expect(wizard.getByTestId('ota-wizard-feed')).toHaveText(/^https?:\/\/.+\.ics$/);
+        await wizard.getByRole('button', { name: 'Fine' }).click();
+        await expect(wizard).toBeHidden();
+
+        const other = page.locator('[data-testid="ota-card"][data-source="OTHER"]');
+        await expect(other).toHaveAttribute('data-state', 'half');
+        await expect(other.getByTestId('feed-row')).toHaveCount(1);
+        await expect(other.getByRole('button', { name: 'Incolla il loro indirizzo' })).toBeVisible();
     });
 
     test('9.1: da telefono il menu si apre con un pulsante e si chiude con Esc o cambiando pagina', async ({ page }) => {

@@ -19,44 +19,68 @@ import {
     TextInput,
     useConfirm,
 } from '../components/Form';
+import { Icon } from '../components/icons';
+import { PageHeader, pageClass } from '../components/PageHeader';
 import { UnitSelect, useAllUnits } from '../components/Reservations';
 import { formatDateTime } from '../dates';
 
 const healthColors: Record<ExternalCalendar['health'], string> = {
-    ACTIVE: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-    DEGRADED: 'bg-amber-100 text-warning border-amber-300',
-    UNHEALTHY: 'bg-red-100 text-danger border-red-300',
+    ACTIVE: 'bg-success-soft text-success border-success/30',
+    DEGRADED: 'bg-warning-soft text-warning border-warning/30',
+    UNHEALTHY: 'bg-danger-soft text-danger border-danger/30',
     DISABLED: 'bg-surface-muted text-muted border-line',
 };
 
+type Wizard = { source: ChannelSource | null; step: 1 | 2 | 3 };
+
 /**
- * Calendari dell'unità (06 "Topologia richiesta: a stella", 5.6–5.8): calendari importati dalle OTA con
- * stato della sincronizzazione e storico, feed esportati per destinazione (uno per OTA, mai un feed
- * generico) e checklist di collegamento con le conferme del gestore.
+ * Calendari OTA dell'unità (06 "Topologia richiesta: a stella", 5.6–5.8, 9.4): una scheda per OTA con lo
+ * stato nei due versi (calendario dell'OTA importato qui, nostro calendario esportato per quell'OTA),
+ * procedura guidata in tre passi per collegarne una nuova e checklist di collegamento. Un feed per
+ * destinazione, mai un feed generico.
  */
 export function CalendarsPage() {
     const { t } = useTranslation();
     const [params, setParams] = useSearchParams();
     const { options, isPending } = useAllUnits();
     const unit = params.get('unit') ?? options[0]?.unit.id ?? '';
+    const [wizard, setWizard] = useState<Wizard | null>(null);
 
     if (isPending) {
         return <Loading page />;
     }
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <h1 className="text-2xl font-semibold text-ink">{t('calendars.title')}</h1>
-            <p className="text-sm text-muted">{t('calendars.intro')}</p>
+        <main className={pageClass}>
+            <PageHeader
+                title={t('calendars.title')}
+                description={t('calendars.intro')}
+                actions={
+                    unit !== '' && (
+                        <button type="button" className={`${primaryButton} inline-flex items-center gap-2`} onClick={() => setWizard({ source: null, step: 1 })} data-testid="ota-connect">
+                            <Icon name="plus" size={16} />
+                            {t('calendars.connect')}
+                        </button>
+                    )
+                }
+            />
             <div className="max-w-sm">
                 <Field label={t('reservation.unit')}>
-                    <UnitSelect options={options} value={unit} onChange={(id) => setParams({ unit: id })} className={inputClass} />
+                    <UnitSelect
+                        options={options}
+                        value={unit}
+                        onChange={(id) => {
+                            setWizard(null);
+                            setParams({ unit: id });
+                        }}
+                        className={inputClass}
+                    />
                 </Field>
             </div>
             {unit !== '' && (
                 <div className="space-y-6" key={unit}>
-                    <ImportedCalendars unitId={unit} />
-                    <ExportedFeeds unitId={unit} />
+                    {wizard !== null && <ConnectWizard unitId={unit} wizard={wizard} onChange={setWizard} />}
+                    <OtaCards unitId={unit} onConnect={(source) => setWizard({ source, step: 2 })} />
                     <ChecklistSection unitId={unit} />
                 </div>
             )}
@@ -64,29 +88,215 @@ export function CalendarsPage() {
     );
 }
 
-function ImportedCalendars({ unitId }: { unitId: string }) {
-    const { t } = useTranslation();
+function useRefresh(unitId: string) {
     const queryClient = useQueryClient();
-    const errorMessage = useErrorMessage();
-    const calendars = useQuery({ queryKey: ['external-calendars', unitId], queryFn: () => calendarsApi.calendars(unitId) });
-    const [source, setSource] = useState<ChannelSource>('BOOKING');
-    const [url, setUrl] = useState('');
-    const [switchToRequest, setSwitchToRequest] = useState(false);
-    const refresh = () => {
+
+    return () => {
         void queryClient.invalidateQueries({ queryKey: ['external-calendars', unitId] });
         void queryClient.invalidateQueries({ queryKey: ['calendar-checklist', unitId] });
         void queryClient.invalidateQueries({ queryKey: ['ics-feeds', unitId] });
     };
+}
+
+/** Una scheda per OTA collegata (almeno un verso): riceviamo le loro prenotazioni / ricevono le nostre. */
+function OtaCards({ unitId, onConnect }: { unitId: string; onConnect: (source: ChannelSource) => void }) {
+    const { t } = useTranslation();
+    const errorMessage = useErrorMessage();
+    const refresh = useRefresh(unitId);
+    const calendars = useQuery({ queryKey: ['external-calendars', unitId], queryFn: () => calendarsApi.calendars(unitId) });
+    const feeds = useQuery({ queryKey: ['ics-feeds', unitId], queryFn: () => calendarsApi.feeds(unitId) });
+    const create = useMutation({ mutationFn: (destination: ChannelSource) => calendarsApi.createFeed(unitId, destination), onSuccess: refresh });
+
+    if (calendars.isPending || feeds.isPending) {
+        return <Loading />;
+    }
+    if (calendars.isError || feeds.isError) {
+        return <FormError message={errorMessage(calendars.error ?? feeds.error)} />;
+    }
+
+    const channels = CHANNEL_SOURCES.filter((s) => calendars.data.some((c) => c.source === s) || feeds.data.some((f) => f.destination === s));
+
+    if (channels.length === 0) {
+        return <EmptyState title={t('calendars.noChannels')} />;
+    }
+
+    return (
+        <div className="space-y-4">
+            {channels.map((source) => {
+                const imported = calendars.data.filter((c) => c.source === source);
+                const exported = feeds.data.filter((f) => f.destination === source);
+                const receiving = imported.some((c) => c.health === 'ACTIVE');
+                const sending = exported.some((f) => f.status === 'ACTIVE' && f.last_fetched_at !== null && !f.not_read_warning);
+                const state = receiving && sending ? 'ok' : imported.length > 0 && exported.some((f) => f.status === 'ACTIVE') ? 'check' : 'half';
+                const stateClass = { ok: 'bg-success-soft text-success', check: 'bg-warning-soft text-warning', half: 'bg-info-soft text-info' }[state];
+
+                return (
+                    <section
+                        key={source}
+                        aria-labelledby={`ota-${source}`}
+                        className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card"
+                        data-testid="ota-card"
+                        data-source={source}
+                        data-state={state}
+                    >
+                        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-5 py-4">
+                            <h2 id={`ota-${source}`} className="text-lg font-bold text-ink">
+                                {t(`channelSource.${source}`)}
+                            </h2>
+                            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${stateClass}`}>{t(`calendars.state.${state}`)}</span>
+                        </header>
+                        <div className="grid divide-y divide-line-soft lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+                            <div className="px-5 py-4">
+                                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                                    <Icon name="sync" size={16} />
+                                    {t('calendars.inbound', { channel: t(`channelSource.${source}`) })}
+                                </h3>
+                                {imported.length === 0 ? (
+                                    <div className="mt-3 space-y-3 text-sm text-muted">
+                                        <p>{t('calendars.inboundMissing')}</p>
+                                        <button type="button" className={secondaryButton} onClick={() => onConnect(source)}>
+                                            {t('calendars.pasteTheirs')}
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <ul className="divide-y divide-line-soft" data-testid="external-calendar-list">
+                                        {imported.map((calendar) => (
+                                            <CalendarRow key={calendar.id} calendar={calendar} onChange={refresh} />
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                            <div className="px-5 py-4">
+                                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                                    <Icon name="external" size={16} />
+                                    {t('calendars.outbound', { channel: t(`channelSource.${source}`) })}
+                                </h3>
+                                {!exported.some((f) => f.status === 'ACTIVE') && (
+                                    <div className="mt-3 space-y-3 text-sm text-muted">
+                                        <p>{t('calendars.outboundMissing')}</p>
+                                        <button type="button" className={secondaryButton} disabled={create.isPending} onClick={() => create.mutate(source)}>
+                                            {t('calendars.createFeed', { destination: t(`channelSource.${source}`) })}
+                                        </button>
+                                    </div>
+                                )}
+                                <ul className="divide-y divide-line-soft" data-testid="feed-list">
+                                    {exported.map((feed) => (
+                                        <FeedRow key={feed.id} feed={feed} onChange={refresh} />
+                                    ))}
+                                </ul>
+                                {create.isError && create.variables === source && <FormError message={errorMessage(create.error)} />}
+                            </div>
+                        </div>
+                    </section>
+                );
+            })}
+        </div>
+    );
+}
+
+/** Procedura guidata (9.4): 1 scegli l'OTA, 2 incolla il loro indirizzo, 3 copia il nostro. */
+function ConnectWizard({ unitId, wizard, onChange }: { unitId: string; wizard: Wizard; onChange: (wizard: Wizard | null) => void }) {
+    const { t } = useTranslation();
+    const steps = [t('calendars.wizard.step1'), t('calendars.wizard.step2'), t('calendars.wizard.step3')];
+
+    return (
+        <section aria-labelledby="ota-wizard-title" className="rounded-card border border-brand-200 bg-surface p-5 shadow-card sm:p-6" data-testid="ota-wizard">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <h2 id="ota-wizard-title" className="text-lg font-bold text-ink">
+                    {t('calendars.wizard.title')}
+                </h2>
+                <button type="button" className={secondaryButton} onClick={() => onChange(null)}>
+                    {t('common.cancel')}
+                </button>
+            </div>
+            <ol className="mt-4 grid gap-2 sm:grid-cols-3">
+                {steps.map((label, index) => {
+                    const number = index + 1;
+                    const current = number === wizard.step;
+                    const done = number < wizard.step;
+
+                    return (
+                        <li
+                            key={label}
+                            aria-current={current ? 'step' : undefined}
+                            className={`flex items-center gap-2.5 rounded-control px-3 py-2 text-sm ${current ? 'bg-brand-50 font-semibold text-brand-900' : 'text-muted'}`}
+                        >
+                            <span
+                                className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${current || done ? 'bg-brand-700 text-white' : 'border border-line text-muted'}`}
+                                aria-hidden="true"
+                            >
+                                {done ? <Icon name="check" size={14} /> : number}
+                            </span>
+                            {label}
+                        </li>
+                    );
+                })}
+            </ol>
+            <div className="mt-5">
+                {wizard.step === 1 && <WizardChoose source={wizard.source} onNext={(source) => onChange({ source, step: 2 })} />}
+                {wizard.step === 2 && wizard.source !== null && (
+                    <WizardPaste
+                        unitId={unitId}
+                        source={wizard.source}
+                        onBack={() => onChange({ ...wizard, step: 1 })}
+                        onNext={() => onChange({ ...wizard, step: 3 })}
+                    />
+                )}
+                {wizard.step === 3 && wizard.source !== null && <WizardCopy unitId={unitId} source={wizard.source} onDone={() => onChange(null)} />}
+            </div>
+        </section>
+    );
+}
+
+function WizardChoose({ source, onNext }: { source: ChannelSource | null; onNext: (source: ChannelSource) => void }) {
+    const { t } = useTranslation();
+    const [choice, setChoice] = useState<ChannelSource>(source ?? 'BOOKING');
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                onNext(choice);
+            }}
+            className="space-y-4"
+        >
+            <fieldset>
+                <legend className="text-sm font-medium text-ink">{t('calendars.wizard.chooseLegend')}</legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                    {CHANNEL_SOURCES.map((s) => (
+                        <label
+                            key={s}
+                            className={`flex min-h-tap cursor-pointer items-center gap-3 rounded-control border px-4 py-3 text-sm font-semibold ${choice === s ? 'border-brand-600 bg-brand-50 text-brand-900' : 'border-line text-ink'}`}
+                        >
+                            <input type="radio" name="ota" value={s} checked={choice === s} onChange={() => setChoice(s)} />
+                            {t(`channelSource.${s}`)}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+            <button type="submit" className={primaryButton}>
+                {t('calendars.wizard.next')}
+            </button>
+        </form>
+    );
+}
+
+function WizardPaste({ unitId, source, onBack, onNext }: { unitId: string; source: ChannelSource; onBack: () => void; onNext: () => void }) {
+    const { t } = useTranslation();
+    const errorMessage = useErrorMessage();
+    const refresh = useRefresh(unitId);
+    const [url, setUrl] = useState('');
+    const [switchToRequest, setSwitchToRequest] = useState(false);
     const add = useMutation({
         mutationFn: () => calendarsApi.addCalendar(unitId, { source, url: url.trim(), switch_to_request: switchToRequest }),
         onSuccess: () => {
-            setUrl('');
-            setSwitchToRequest(false);
             refresh();
+            onNext();
         },
     });
     const needsSwitch = add.error instanceof ApiError && add.error.code === 'UNIT_IS_INSTANT';
     const reason = add.error instanceof ApiError && add.error.code === 'INVALID_ICAL_URL' ? String(add.error.details.reason ?? '') : '';
+    const channel = t(`channelSource.${source}`);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -94,48 +304,79 @@ function ImportedCalendars({ unitId }: { unitId: string }) {
     };
 
     return (
-        <Section title={t('calendars.imported')}>
-            <p className="mb-4 text-sm text-muted">{t('calendars.importedIntro')}</p>
-            {calendars.isPending && <Loading />}
-            {calendars.isError && <FormError message={errorMessage(calendars.error)} />}
-            {calendars.data?.length === 0 && <EmptyState title={t('calendars.noImported')} />}
-            <ul className="divide-y divide-line-soft" data-testid="external-calendar-list">
-                {calendars.data?.map((calendar) => <CalendarRow key={calendar.id} calendar={calendar} onChange={refresh} />)}
-            </ul>
+        <form onSubmit={submit} noValidate className="space-y-4" data-testid="external-calendar-form">
+            <p className="text-sm text-muted">{t('calendars.wizard.pasteIntro', { channel })}</p>
+            <Field label={t('calendars.url')} errors={fieldErrors(add.error).url} hint={t('calendars.urlHint')}>
+                <TextInput value={url} onChange={setUrl} inputMode="url" placeholder="https://" />
+            </Field>
+            {needsSwitch && (
+                <label className="flex items-start gap-2 text-sm text-warning">
+                    <input type="checkbox" checked={switchToRequest} onChange={(e) => setSwitchToRequest(e.target.checked)} name="switch_to_request" className="mt-0.5" />
+                    {t('calendars.switchToRequest')}
+                </label>
+            )}
+            {add.isError && !needsSwitch && (
+                <FormError message={reason !== '' ? t(`fetchError.${reason}`, { defaultValue: errorMessage(add.error) }) : errorMessage(add.error)} />
+            )}
+            <div className="flex flex-wrap gap-2">
+                <button type="button" className={secondaryButton} onClick={onBack}>
+                    {t('calendars.wizard.back')}
+                </button>
+                <button type="submit" className={primaryButton} disabled={add.isPending || url.trim() === ''}>
+                    {add.isPending ? t('calendars.syncing') : t('calendars.add')}
+                </button>
+                <button type="button" className={secondaryButton} onClick={onNext}>
+                    {t('calendars.wizard.skip')}
+                </button>
+            </div>
+        </form>
+    );
+}
 
-            <form onSubmit={submit} noValidate className="mt-4 grid gap-3 rounded-control bg-canvas p-3 sm:grid-cols-4" data-testid="external-calendar-form">
-                <Field label={t('calendars.source')}>
-                    <select className={inputClass} value={source} onChange={(e) => setSource(e.target.value as ChannelSource)}>
-                        {CHANNEL_SOURCES.map((s) => (
-                            <option key={s} value={s}>
-                                {t(`channelSource.${s}`)}
-                            </option>
-                        ))}
-                    </select>
-                </Field>
-                <div className="sm:col-span-3">
-                    <Field label={t('calendars.url')} errors={fieldErrors(add.error).url} hint={t('calendars.urlHint')}>
-                        <TextInput value={url} onChange={setUrl} inputMode="url" placeholder="https://" />
-                    </Field>
-                </div>
-                {needsSwitch && (
-                    <label className="flex items-start gap-2 text-sm text-warning sm:col-span-4">
-                        <input type="checkbox" checked={switchToRequest} onChange={(e) => setSwitchToRequest(e.target.checked)} name="switch_to_request" className="mt-0.5" />
-                        {t('calendars.switchToRequest')}
-                    </label>
-                )}
-                {add.isError && !needsSwitch && (
-                    <div className="sm:col-span-4">
-                        <FormError message={reason !== '' ? t(`fetchError.${reason}`, { defaultValue: errorMessage(add.error) }) : errorMessage(add.error)} />
-                    </div>
-                )}
-                <div className="sm:col-span-4">
-                    <button type="submit" className={primaryButton} disabled={add.isPending || url.trim() === ''}>
-                        {add.isPending ? t('calendars.syncing') : t('calendars.add')}
+function WizardCopy({ unitId, source, onDone }: { unitId: string; source: ChannelSource; onDone: () => void }) {
+    const { t } = useTranslation();
+    const errorMessage = useErrorMessage();
+    const refresh = useRefresh(unitId);
+    const feeds = useQuery({ queryKey: ['ics-feeds', unitId], queryFn: () => calendarsApi.feeds(unitId) });
+    const create = useMutation({ mutationFn: () => calendarsApi.createFeed(unitId, source), onSuccess: refresh });
+    const [copied, setCopied] = useState(false);
+    const feed: IcsFeed | undefined = feeds.data?.find((f) => f.destination === source && f.status === 'ACTIVE');
+    const channel = t(`channelSource.${source}`);
+
+    const copy = async (url: string) => {
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+        } catch {
+            setCopied(false);
+        }
+    };
+
+    return (
+        <div className="space-y-4">
+            <p className="text-sm text-muted">{t('calendars.wizard.copyIntro', { channel })}</p>
+            {feeds.isPending && <Loading lines={1} />}
+            {feeds.data !== undefined && feed === undefined && (
+                <button type="button" className={primaryButton} disabled={create.isPending} onClick={() => create.mutate()}>
+                    {t('calendars.createFeed', { destination: channel })}
+                </button>
+            )}
+            {feed?.url != null && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <code className="min-w-0 flex-1 rounded-control bg-canvas px-3 py-2.5 text-xs break-all text-ink" data-testid="ota-wizard-feed">
+                        {feed.url}
+                    </code>
+                    <button type="button" className={secondaryButton} onClick={() => void copy(feed.url ?? '')}>
+                        {copied ? t('calendars.copied') : t('calendars.copyFeed')}
                     </button>
                 </div>
-            </form>
-        </Section>
+            )}
+            {create.isError && <FormError message={errorMessage(create.error)} />}
+            <p className="text-sm text-muted">{t('calendars.wizard.copyThen', { channel })}</p>
+            <button type="button" className={primaryButton} onClick={onDone} disabled={feed === undefined}>
+                {t('calendars.wizard.done')}
+            </button>
+        </div>
     );
 }
 
@@ -235,7 +476,7 @@ function CalendarRow({ calendar, onChange }: { calendar: ExternalCalendar; onCha
                             </thead>
                             <tbody className="text-ink">
                                 {runs.data.map((run) => (
-                                    <tr key={run.id} className="border-t border-slate-100">
+                                    <tr key={run.id} className="border-t border-line-soft">
                                         <td className="py-1 pr-3">{formatDateTime(run.started_at)}</td>
                                         <td className="py-1 pr-3">
                                             {run.outcome !== null ? t(`syncOutcome.${run.outcome}`, { defaultValue: run.outcome }) : '—'}
@@ -253,41 +494,6 @@ function CalendarRow({ calendar, onChange }: { calendar: ExternalCalendar; onCha
             )}
             {error !== null && <FormError message={errorMessage(error)} />}
         </li>
-    );
-}
-
-function ExportedFeeds({ unitId }: { unitId: string }) {
-    const { t } = useTranslation();
-    const queryClient = useQueryClient();
-    const errorMessage = useErrorMessage();
-    const feeds = useQuery({ queryKey: ['ics-feeds', unitId], queryFn: () => calendarsApi.feeds(unitId) });
-    const refresh = () => {
-        void queryClient.invalidateQueries({ queryKey: ['ics-feeds', unitId] });
-        void queryClient.invalidateQueries({ queryKey: ['calendar-checklist', unitId] });
-    };
-    const create = useMutation({ mutationFn: (destination: ChannelSource) => calendarsApi.createFeed(unitId, destination), onSuccess: refresh });
-    const active = new Set((feeds.data ?? []).filter((f) => f.status === 'ACTIVE').map((f) => f.destination));
-    const missing = CHANNEL_SOURCES.filter((s) => !active.has(s));
-
-    return (
-        <Section title={t('calendars.exported')}>
-            <p className="mb-4 text-sm text-muted">{t('calendars.exportedIntro')}</p>
-            {feeds.isPending && <Loading />}
-            {feeds.isError && <FormError message={errorMessage(feeds.error)} />}
-            <ul className="divide-y divide-line-soft" data-testid="feed-list">
-                {feeds.data?.map((feed) => <FeedRow key={feed.id} feed={feed} onChange={refresh} />)}
-            </ul>
-            {missing.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                    {missing.map((destination) => (
-                        <button key={destination} type="button" className={secondaryButton} disabled={create.isPending} onClick={() => create.mutate(destination)}>
-                            {t('calendars.createFeed', { destination: t(`channelSource.${destination}`) })}
-                        </button>
-                    ))}
-                </div>
-            )}
-            {create.isError && <FormError message={errorMessage(create.error)} />}
-        </Section>
     );
 }
 
@@ -361,7 +567,7 @@ function ChecklistSection({ unitId }: { unitId: string }) {
             <p className="mb-4 text-sm text-muted">{t('calendars.checklistIntro')}</p>
             {checklist.isPending && <Loading />}
             {checklist.data?.steps.length === 0 && <EmptyState title={t('calendars.checklistEmpty')} />}
-            {checklist.data?.complete === true && <p className="mb-3 text-sm font-medium text-emerald-800">{t('calendars.checklistComplete')}</p>}
+            {checklist.data?.complete === true && <p className="mb-3 text-sm font-medium text-success">{t('calendars.checklistComplete')}</p>}
             <ul className="space-y-2" data-testid="checklist">
                 {checklist.data?.steps.map((step) => {
                     const [, name] = step.key.includes('.') ? step.key.split('.') : [null, step.key];
@@ -369,7 +575,7 @@ function ChecklistSection({ unitId }: { unitId: string }) {
 
                     return (
                         <li key={step.key} className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="checklist-step" data-done={step.done ? '1' : '0'}>
-                            <span className={step.done ? 'text-emerald-800' : 'text-ink'}>
+                            <span className={step.done ? 'text-success' : 'text-ink'}>
                                 {step.done ? '✓ ' : '○ '}
                                 {t(`checklistStep.${name}`, { channel })}
                                 {step.evidence.last_fetched_at !== undefined &&
