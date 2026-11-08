@@ -354,7 +354,8 @@ export function TodayPage() {
                             ))}
                         </ul>
                     </div>
-                    <div className="overflow-x-auto">
+                    {/* Regione focalizzabile: su schermi stretti la griglia scorre anche da tastiera (WCAG 2.1.1). */}
+                    <div className="overflow-x-auto rounded-control" role="region" aria-label={t('today.gridCaption')} tabIndex={0}>
                         <table className="w-full min-w-[36rem] border-separate border-spacing-1 text-center" data-testid="today-grid">
                             <caption className="sr-only">{t('today.gridCaption')}</caption>
                             <thead>

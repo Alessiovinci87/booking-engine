@@ -7,6 +7,7 @@ import { adminApi } from '../api/admin';
 import { fieldErrors } from '../api/client';
 import { useErrorMessage } from '../auth/session';
 import { EmptyState, Field, FormError, Loading, primaryButton, Section, TextInput } from '../components/Form';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 /** Strutture del tenant e creazione di una nuova struttura (01, AC1); da M9 su /strutture (ADR-0019). */
 export function PropertiesPage() {
@@ -33,8 +34,8 @@ export function PropertiesPage() {
     };
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <h1 className="text-2xl font-semibold text-ink">{t('properties.title')}</h1>
+        <main className={pageClass}>
+            <PageHeader title={t('properties.title')} />
 
             <Section title={t('properties.list')}>
                 {properties.isPending && <Loading />}

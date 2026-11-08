@@ -8,6 +8,7 @@ import { Field, FormError, inputClass, Loading, Section } from '../components/Fo
 import { ProtectedDownload } from '../components/ProtectedDownload';
 import { today } from '../dates';
 import { formatMoney } from '../money';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 function monthBounds(date: string): { from: string; to: string } {
     const [year, month] = date.split('-').map((part) => Number.parseInt(part, 10));
@@ -37,8 +38,8 @@ export function MetricsPage() {
     const money = (cents: number) => formatMoney({ amount_cents: cents, currency: data?.currency ?? 'EUR' });
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <h1 className="text-2xl font-semibold text-ink">{t('metrics.title')}</h1>
+        <main className={pageClass}>
+            <PageHeader title={t('metrics.title')} />
 
             <Section
                 title={t('metrics.period')}

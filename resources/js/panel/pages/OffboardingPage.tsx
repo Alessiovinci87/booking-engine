@@ -7,6 +7,7 @@ import { useErrorMessage } from '../auth/session';
 import { dangerButton, EmptyState, FormError, Loading, primaryButton, secondaryButton, Section } from '../components/Form';
 import { ProtectedDownload } from '../components/ProtectedDownload';
 import { ReauthPrompt, needsReauth } from '../components/Reauth';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 const dateTime = (iso: string | null) => (iso === null ? '—' : new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }));
 
@@ -46,7 +47,7 @@ export function OffboardingPage() {
 
     if (overview.isError) {
         return (
-            <main className="mx-auto max-w-5xl px-4 py-6">
+            <main className={pageClass}>
                 <FormError message={errorMessage(overview.error)} />
             </main>
         );
@@ -58,11 +59,8 @@ export function OffboardingPage() {
     const exports = data.exports ?? [];
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-6" data-testid="offboarding-page">
-            <div>
-                <h1 className="text-xl font-semibold text-ink">{t('offboarding.title')}</h1>
-                <p className="mt-1 text-sm text-muted">{t('offboarding.intro')}</p>
-            </div>
+        <main className={pageClass} data-testid="offboarding-page">
+            <PageHeader title={t('offboarding.title')} description={t('offboarding.intro')} />
 
             <Section title={t('offboarding.statusTitle')}>
                 <div className="space-y-3 text-sm">
