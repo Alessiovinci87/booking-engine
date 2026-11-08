@@ -31,16 +31,27 @@ it('rimborso fallito su Stripe → FAILED (da PENDING con nuovo tentativo, da SU
     $initial = $refund->status;
     expect($initial)->toBeIn([RefundStatus::PENDING, RefundStatus::SUCCEEDED]);
 
-    $deadline = time() + 60;
+    // Stripe porta il rimborso a failed con un evento separato (refund.failed e charge.refund.updated),
+    // in sandbox circa 2 minuti dopo la creazione: si aspetta fino a 5 minuti, controllando ogni 10 s.
+    $stripeRefundId = (string) $refund->stripe_refund_id;
+    $failureEvents = fn (): array => collect(liveStripeClient()->events->all(
+        ['types' => ['refund.failed', 'charge.refund.updated'], 'limit' => 20],
+        ['stripe_account' => $fx['account']],
+    )->data)->filter(fn ($e): bool => $e->data->object->id === $stripeRefundId)
+        ->map(fn ($e): string => $e->type.':'.$e->data->object->status)->values()->all();
+
+    $deadline = time() + 300;
     do {
-        $state = liveGateway()->retrieveRefund($fx['account'], (string) $refund->stripe_refund_id);
-        if ($state->status === RefundResultStatus::FAILED) {
+        $state = liveGateway()->retrieveRefund($fx['account'], $stripeRefundId);
+        if ($state->status === RefundResultStatus::FAILED && in_array('refund.failed:failed', $failureEvents(), true)) {
             break;
         }
-        usleep(2_000_000);
+        sleep(10);
     } while (time() < $deadline);
 
-    expect($state->status)->toBe(RefundResultStatus::FAILED);
+    $events = $failureEvents();
+    expect($state->status)->toBe(RefundResultStatus::FAILED, 'Rimborso '.$stripeRefundId.' ancora '.$state->status->value.' dopo 5 minuti; eventi: '.implode(', ', $events))
+        ->and($events)->toContain('refund.failed:failed', 'charge.refund.updated:failed');
 
     // Come StripeEventProcessor per refund.updated / refund.failed: rilettura via API.
     app(RefundService::class)->reconcile($fx['tenant'], $refund->id, $refund->stripe_refund_id, allowReversal: true);

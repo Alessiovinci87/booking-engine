@@ -65,7 +65,7 @@ final class LiveCheckoutGateway implements PaymentGateway
     public function expireSession(string $accountId, string $sessionId, string $idempotencyKey): CheckoutSessionState
     {
         if (isset($this->completed[$sessionId])) {
-            throw new SessionAlreadyCompleted;
+            throw new SessionAlreadyCompleted($sessionId);
         }
 
         return $this->inner->expireSession($accountId, $sessionId, $idempotencyKey);
