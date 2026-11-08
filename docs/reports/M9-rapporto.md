@@ -30,7 +30,13 @@ Criteri di uscita di M9 (11):
 
 **9.2 — pagina "Oggi"** (`TodayPage.tsx`)
 - Da fare: richieste con la scadenza, conflitti aperti, calendari non sincronizzati.
-- Numeri principali: arrivi e partenze di oggi, occupazione e fatturato diretto del mese.
+- Numeri principali: arrivi e partenze di oggi, occupazione dei prossimi 14 giorni, fatturato diretto del mese.
+- **Definizione dell'occupazione dei prossimi 14 giorni**: notti vendute diviso notti disponibili, per tutte le unità, da oggi compreso per 14 notti. Arrotondata all'intero.
+  - **Vendute**: notti con una prenotazione confermata o con un evento attivo importato da un'OTA. Le eco delle nostre prenotazioni confermate restano escluse.
+  - **Disponibili**: tutte le notti del periodo tranne quelle con un blocco manuale.
+  - **In attesa**: notti tenute da una richiesta da approvare o da una prenotazione in attesa di pagamento o di incasso. Si mostrano a parte ("N in attesa") e non entrano nelle vendute. Restano nelle disponibili, perché possono ancora non diventare vendute.
+  - Se una notte ha più stati vale questo ordine: blocco manuale, confermata, OTA, in attesa.
+  - Correzione prima della verifica: la prima versione contava come vendute anche le notti in attesa.
 - Arrivi e partenze di oggi e domani.
 - Griglia dei prossimi 14 giorni, una riga per unità.
 - Usa solo API esistenti: elenco prenotazioni, conflitti, calendari, metriche e calendario dell'unità.
@@ -69,7 +75,7 @@ Criteri di uscita di M9 (11):
 - **Test aggiunti**: `tests/E2E/m9-panel.spec.ts`, con axe su ogni screenshot:
   - 9.1 menu da desktop, con i contatori confrontati con l'API;
   - 9.1 menu da telefono;
-  - 9.2 "Oggi", con da fare e griglia confrontati con l'API;
+  - 9.2 "Oggi", con da fare e griglia confrontati con l'API. Le notti delle richieste da approvare e di quelle in attesa di pagamento risultano "in attesa" e quelle delle confermate "vendute"; percentuale e conteggi corrispondono alla griglia;
   - 9.3 schede, contatori, selezione, dettaglio e ricerca per codice;
   - 9.4 schede OTA e procedura guidata completa.
 - **Spec aggiornati**: dopo l'accesso m3, m5, m6 e m8 aspettano il titolo "Oggi"; m2 passa dalla voce "Strutture"; m8 fotografa anche `/app/strutture`.
@@ -92,7 +98,7 @@ Criteri di uscita di M9 (11):
 - **Screenshot fuori dal repository**: `storage/m9-prima` era entrata per errore nel commit di 9.1. Ora è tolta dall'indice (i file restano su disco) ed è in `.gitignore` insieme a `storage/m9-dopo`, come per M8.
 
 ## Problemi aperti e rischi
-- **AC6 in m6-acceptance tra le 00:00 e le 01:00 (ora italiana)**: il seeder calcola "oggi" in UTC, il test in ora locale. In quell'ora le date dell'evento Booking differiscono di un giorno e il passo AC2/AC13 fallisce. Succede solo se il seed parte in quella fascia: la serie di chiusura è partita dopo le 01:00 ed è verde. Problema del solo test, preesistente a M9. Va allineato il calcolo delle date (seeder e test nello stesso fuso), in una milestone futura.
+- **AC6 in m6-acceptance tra le 00:00 e le 01:00 (ora italiana)**: il seeder calcola "oggi" in UTC, il test in ora locale. In quell'ora le date dell'evento Booking differiscono di un giorno e il passo AC2/AC13 fallisce. Succede solo se il seed parte in quella fascia: la serie di chiusura è partita dopo le 01:00 ed è verde. Problema del solo test, preesistente a M9. Va allineato il calcolo delle date (seeder e test nello stesso fuso): issue #92, da risolvere dopo i merge.
 - **Testi inglesi e screen reader**: valgono i controlli prima del pilota già introdotti con M8 (madrelingua, NVDA e VoiceOver).
 - **Merge rinviati**: M4–M8 restano in attesa come da istruzioni. Questa PR punta a `m8-qualita-frontend`.
 

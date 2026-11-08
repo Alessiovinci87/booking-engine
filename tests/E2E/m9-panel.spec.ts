@@ -38,6 +38,20 @@ async function apiCount(page: Page, path: string): Promise<number> {
     return ((await response.json()) as { data: unknown[] }).data.length;
 }
 
+interface StaySummary {
+    check_in: string;
+    check_out: string;
+    unit: { name: string };
+}
+
+/** Elenco (prima pagina) di un'API del pannello, con la sessione della pagina. */
+async function apiList(page: Page, path: string): Promise<StaySummary[]> {
+    const response = await page.request.get(`/api/v1/admin${path}`, { headers: { Accept: 'application/json', Referer: page.url() } });
+    expect(response.status(), path).toBe(200);
+
+    return ((await response.json()) as { data: StaySummary[] }).data;
+}
+
 test.describe('M9 nuovo pannello', () => {
     test.skip(() => process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
 
@@ -96,6 +110,42 @@ test.describe('M9 nuovo pannello', () => {
         await expect(grid.locator('tbody tr').first()).toBeVisible();
         await expect(grid.locator('thead th')).toHaveCount(15);
         await expect(grid.getByRole('rowheader', { name: 'Trilocale Giardino' })).toBeVisible();
+
+        // Vendute solo confermate e OTA; richieste da approvare e in attesa di pagamento "in attesa", a parte.
+        const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+        const end = new Date(`${day}T00:00:00Z`);
+        end.setUTCDate(end.getUTCDate() + 14);
+        const period = `from=${day}&to=${end.toISOString().slice(0, 10)}`;
+        const nightIndexes = (r: StaySummary) =>
+            Array.from({ length: 14 }, (_, i) => i).filter((i) => {
+                const night = new Date(`${day}T00:00:00Z`);
+                night.setUTCDate(night.getUTCDate() + i);
+                const iso = night.toISOString().slice(0, 10);
+
+                return iso >= r.check_in && iso < r.check_out;
+            });
+        const cells = (r: StaySummary) => grid.getByRole('row').filter({ has: page.getByRole('rowheader', { name: r.unit.name, exact: true }) }).locator('td');
+
+        const waiting = await apiList(page, `/reservations?status[]=AWAITING_APPROVAL&status[]=AWAITING_PAYMENT&${period}`);
+        for (const r of waiting) {
+            for (const i of nightIndexes(r)) {
+                // Se la stessa notte ha anche un evento OTA (conflitto) la notte è venduta dall'OTA.
+                await expect(cells(r).nth(i)).toHaveAttribute('data-night', /^(pending|ota)$/);
+            }
+        }
+        for (const r of await apiList(page, `/reservations?status[]=CONFIRMED&${period}`)) {
+            for (const i of nightIndexes(r)) {
+                await expect(cells(r).nth(i)).toHaveAttribute('data-night', /^(direct|block)$/);
+            }
+        }
+
+        const count = (kind: string) => grid.locator(`td[data-night="${kind}"]`).count();
+        const sold = (await count('direct')) + (await count('ota'));
+        const pending = await count('pending');
+        const available = (await grid.locator('td[data-night]').count()) - (await count('block'));
+        await expect(page.getByTestId('kpi-occupancy')).toContainText(`${available === 0 ? 0 : Math.round((sold / available) * 100)}%`);
+        await expect(page.getByTestId('kpi-occupancy')).toContainText(`${sold} notti vendute su ${available} · ${pending} in attesa`);
+        await expect(page.getByText(/^Occupazione dei prossimi 14 giorni:/)).toContainText(`${pending} in attesa, non contate`);
         await snap(page, 'm9-oggi');
 
         if (actions + openConflicts > 0) {

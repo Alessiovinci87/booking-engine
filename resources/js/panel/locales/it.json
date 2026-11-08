@@ -988,7 +988,7 @@
         "departuresToday": "Partenze oggi",
         "tomorrowCount": "domani: {{count}}",
         "occupancy": "Occupazione a 14 giorni",
-        "nightsSold": "{{sold}} notti vendute su {{available}}",
+        "nightsSold": "{{sold}} notti vendute su {{available}} · {{pending}} in attesa",
         "revenue": "Fatturato diretto del mese",
         "revenueNote_one": "{{count}} prenotazione confermata con arrivo nel mese",
         "revenueNote_other": "{{count}} prenotazioni confermate con arrivo nel mese",
@@ -1006,10 +1006,10 @@
         "night": {
             "free": "Libero",
             "direct": "Confermata",
-            "pending": "In attesa (richiesta o pagamento)",
+            "pending": "In attesa (richiesta o pagamento), non venduta",
             "ota": "Prenotazione da OTA",
             "block": "Blocco manuale"
         },
-        "occupancyLine": "Occupazione del periodo: {{occupancy}}% · {{sold}} notti vendute su {{available}}"
+        "occupancyLine": "Occupazione dei prossimi 14 giorni: {{occupancy}}% · {{sold}} notti vendute (confermate e OTA) su {{available}} disponibili · {{pending}} in attesa, non contate"
     }
 }

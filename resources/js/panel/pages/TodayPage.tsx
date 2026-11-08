@@ -57,29 +57,29 @@ const nightColors: Record<Night, string> = {
     block: 'bg-slate-400',
 };
 
-/** Stato di una notte di un alloggio dai dati del calendario (occupazioni attive ed eventi delle OTA). */
+/**
+ * Stato di una notte di un alloggio dai dati del calendario. Vendute: prenotazioni confermate ed eventi
+ * attivi importati dalle OTA (escluse le eco delle nostre prenotazioni). In attesa: richieste da approvare
+ * e prenotazioni in attesa di pagamento o di incasso, che tengono la data ma non sono vendute. A parità
+ * di notte vince blocco, poi confermata, poi OTA, poi in attesa.
+ */
 function nightOf(calendar: CalendarData | undefined, night: string): Night {
     if (calendar === undefined) {
         return 'free';
     }
 
-    for (const occupancy of calendar.occupancies) {
-        if (occupancy.status !== 'ACTIVE' || !coversNight(occupancy.check_in, occupancy.check_out, night)) {
-            continue;
-        }
-
-        if (occupancy.kind === 'MANUAL_BLOCK') {
-            return 'block';
-        }
-
-        return occupancy.reservation?.status === 'CONFIRMED' ? 'direct' : 'pending';
+    const active = calendar.occupancies.filter((o) => o.status === 'ACTIVE' && coversNight(o.check_in, o.check_out, night));
+    if (active.some((o) => o.kind === 'MANUAL_BLOCK')) {
+        return 'block';
+    }
+    if (active.some((o) => o.reservation?.status === 'CONFIRMED')) {
+        return 'direct';
+    }
+    if (calendar.external_events.some((e) => e.status === 'ACTIVE' && e.echo_kind !== 'CONFIRMED_ECHO' && coversNight(e.check_in, e.check_out, night))) {
+        return 'ota';
     }
 
-    const external = calendar.external_events.some(
-        (event) => event.status === 'ACTIVE' && event.echo_kind !== 'CONFIRMED_ECHO' && coversNight(event.check_in, event.check_out, night),
-    );
-
-    return external ? 'ota' : 'free';
+    return active.length > 0 ? 'pending' : 'free';
 }
 
 function Kpi({ label, value, note, testId }: { label: string; value: ReactNode; note: ReactNode; testId: string }) {
@@ -228,10 +228,13 @@ export function TodayPage() {
     const arrivalsToday = movements.filter((m) => m.kind === 'arrival' && m.day === day).length;
     const departuresToday = movements.filter((m) => m.kind === 'departure' && m.day === day).length;
 
-    // Griglia dei prossimi 14 giorni e occupazione del periodo.
+    // Griglia dei prossimi 14 giorni e occupazione del periodo: vendute / disponibili (notti non bloccate);
+    // le notti in attesa si contano a parte e non entrano nelle vendute.
     const nights = Array.from({ length: GRID_DAYS }, (_, i) => addDays(day, i));
     const lanes = options.map(({ unit }, index) => ({ unit, nights: nights.map((night) => nightOf(calendars[index]?.data, night)) }));
-    const sold = lanes.reduce((sum, lane) => sum + lane.nights.filter((n) => n !== 'free' && n !== 'block').length, 0);
+    const count = (kinds: Night[]) => lanes.reduce((sum, lane) => sum + lane.nights.filter((n) => kinds.includes(n)).length, 0);
+    const sold = count(['direct', 'ota']);
+    const pending = count(['pending']);
     const available = lanes.reduce((sum, lane) => sum + lane.nights.filter((n) => n !== 'block').length, 0);
     const occupancy = available === 0 ? 0 : Math.round((sold / available) * 100);
 
@@ -299,7 +302,7 @@ export function TodayPage() {
             <section aria-label={t('today.numbers')} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <Kpi label={t('today.arrivalsToday')} value={arrivalsToday} note={t('today.tomorrowCount', { count: movements.filter((m) => m.kind === 'arrival' && m.day === tomorrow).length })} testId="kpi-arrivals" />
                 <Kpi label={t('today.departuresToday')} value={departuresToday} note={t('today.tomorrowCount', { count: movements.filter((m) => m.kind === 'departure' && m.day === tomorrow).length })} testId="kpi-departures" />
-                <Kpi label={t('today.occupancy')} value={`${occupancy}%`} note={t('today.nightsSold', { sold, available })} testId="kpi-occupancy" />
+                <Kpi label={t('today.occupancy')} value={`${occupancy}%`} note={t('today.nightsSold', { sold, available, pending })} testId="kpi-occupancy" />
                 <Kpi
                     label={t('today.revenue')}
                     value={metrics.data ? formatMoney({ amount_cents: metrics.data.data.direct_revenue_cents, currency: metrics.data.data.currency }) : '…'}
@@ -378,7 +381,7 @@ export function TodayPage() {
                                             {lane.unit.name}
                                         </th>
                                         {lane.nights.map((night, i) => (
-                                            <td key={nights[i]} title={t(`today.night.${night}`)}>
+                                            <td key={nights[i]} title={t(`today.night.${night}`)} data-night={night}>
                                                 <span aria-hidden="true" className={`block h-7 rounded-md ${nightColors[night]}`} />
                                                 <span className="sr-only">{t(`today.night.${night}`)}</span>
                                             </td>
@@ -388,7 +391,7 @@ export function TodayPage() {
                             </tbody>
                         </table>
                     </div>
-                    <p className="text-sm text-muted">{t('today.occupancyLine', { occupancy, sold, available })}</p>
+                    <p className="text-sm text-muted">{t('today.occupancyLine', { occupancy, sold, available, pending })}</p>
                 </section>
             </div>
         </main>
