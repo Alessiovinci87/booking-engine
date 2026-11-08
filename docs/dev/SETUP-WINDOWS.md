@@ -358,11 +358,13 @@ Con `PAYMENT_GATEWAY=fake` (predefinito in locale) il pagamento è la pagina "Pa
 4. In una quarta finestra, inoltro dei webhook Connect al server locale:
 
    ```powershell
-   stripe listen --forward-connect-to http://127.0.0.1:8000/webhooks/stripe
+   $events = 'checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,payment_intent.amount_capturable_updated,charge.refunded,refund.created,refund.updated,refund.failed,charge.refund.updated,charge.dispute.created,charge.dispute.updated,charge.dispute.closed,account.updated,capability.updated'
+   stripe listen --events $events --forward-connect-to http://127.0.0.1:8000/webhooks/stripe
    ```
 
-   Il segreto si legge con `stripe listen --print-secret`: mettilo in `STRIPE_WEBHOOK_SECRET` nel file `.env` e riavvia `php artisan serve` e `php artisan queue:work`.
-5. Carte di prova: `4242 4242 4242 4242` (riuscito), `4000 0025 0000 3155` (3D Secure), `4000 0000 0000 9995` (rifiutata). Scadenza futura qualsiasi, CVC qualsiasi.
+   Le versioni recenti della Stripe CLI richiedono `--events`. L'elenco è quello che il webhook gestisce (costanti `CHECKOUT`, `PAYMENT_INTENT`, `REFUND`, `DISPUTE` e `ACCOUNT` di `app/Domain/Payments/Stripe/StripeEventProcessor.php`): se cambiano le costanti, aggiorna questo elenco. Il segreto si legge con `stripe listen --print-secret`: mettilo in `STRIPE_WEBHOOK_SECRET` nel file `.env` e riavvia `php artisan serve` e `php artisan queue:work`.
+5. Versione dell'API Stripe: è fissata in `config/services.php` (`services.stripe.api_version`, oggi `2026-09-30.endive`) e non segue la libreria (ADR-0012 punto 25). Si cambia solo con una verifica dedicata: suite `Stripe/*` ed E2E `m4-stripe-checkout` verdi con la nuova versione, poi aggiornamento di ADR-0012 e di `tests/Feature/Payments/StripeApiVersionTest.php`. Anche un aggiornamento di stripe-php va verificato così.
+6. Carte di prova: `4242 4242 4242 4242` (riuscito), `4000 0025 0000 3155` (3D Secure), `4000 0000 0000 9995` (rifiutata). Scadenza futura qualsiasi, CVC qualsiasi.
 
 Suite `Stripe/*` (API di Stripe in modalità test, fuori da `composer test`):
 
@@ -375,7 +377,8 @@ Usa `STRIPE_SECRET` di `.env` e il primo account connesso con i pagamenti attivi
 E2E con Stripe Checkout vero (server E2E sulla porta 8001):
 
 ```powershell
-stripe listen --forward-connect-to http://127.0.0.1:8001/webhooks/stripe
+$events = 'checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,payment_intent.amount_capturable_updated,charge.refunded,refund.created,refund.updated,refund.failed,charge.refund.updated,charge.dispute.created,charge.dispute.updated,charge.dispute.closed,account.updated,capability.updated'
+stripe listen --events $events --forward-connect-to http://127.0.0.1:8001/webhooks/stripe
 $env:E2E_PAYMENT_GATEWAY='stripe'; $env:E2E_STRIPE_ACCOUNT='acct_…'; npx playwright test m4-stripe-checkout
 ```
 

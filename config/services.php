@@ -35,6 +35,9 @@ return [
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
         'connect_country' => env('STRIPE_CONNECT_COUNTRY', 'it'),
+        // Versione dell'API Stripe fissata (ADR-0012 punto 25): non dipende dalla libreria e non si legge
+        // da .env. Si cambia solo con una verifica dedicata (suite Stripe/* ed E2E m4-stripe-checkout).
+        'api_version' => '2026-09-30.endive',
     ],
 
     'slack' => [
