@@ -135,6 +135,8 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::get('properties/{property}', [PropertyController::class, 'show'])->name('admin.properties.show');
         // Prenotazioni dirette (10.1–10.5, ADR-0022): link, vista incorporata, QR e cartoncino.
         Route::get('properties/{property}/direct-booking', [DirectBookingController::class, 'show'])->name('admin.properties.direct-booking');
+        Route::get('properties/{property}/direct-booking/qr.{format}', [DirectBookingController::class, 'qr'])->whereIn('format', ['png', 'svg'])->name('admin.properties.direct-booking.qr');
+        Route::get('properties/{property}/direct-booking/card.pdf', [DirectBookingController::class, 'card'])->name('admin.properties.direct-booking.card');
         Route::patch('properties/{property}', [PropertyController::class, 'update'])->name('admin.properties.update');
 
         Route::get('properties/{property}/units', [UnitController::class, 'index'])->name('admin.units.index');

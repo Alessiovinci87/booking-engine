@@ -1188,6 +1188,20 @@
                 ]
             }
         },
-        "fromProperty": "Fai prenotare dal tuo sito →"
+        "fromProperty": "Fai prenotare dal tuo sito →",
+        "qr": {
+            "title": "QR code e cartoncino da lasciare in casa",
+            "intro": "Il QR code porta alla tua pagina di prenotazione (provenienza \"QR code\"). Il cartoncino A6 è pronto da stampare: \"La prossima volta prenota direttamente: miglior prezzo, nessuna commissione\", con il nome della struttura e il QR.",
+            "previewAlt": "QR code della pagina di prenotazione di {{name}}",
+            "png": "Scarica il QR (PNG)",
+            "svg": "Scarica il QR (SVG, per la tipografia)",
+            "card": "Scarica il cartoncino (PDF A6)",
+            "steps": [
+                "Scarica il cartoncino nella lingua dei tuoi ospiti.",
+                "Stampalo a dimensione reale (100%, non \"adatta alla pagina\") su un foglio A6, oppure su A4 e ritaglialo.",
+                "Prima di lasciarlo, inquadralo con la fotocamera del telefono: deve aprirsi la tua pagina di prenotazione.",
+                "Mettilo dove gli ospiti lo vedono: ingresso, frigorifero, comodino o insieme alle chiavi."
+            ]
+        }
     }
 }

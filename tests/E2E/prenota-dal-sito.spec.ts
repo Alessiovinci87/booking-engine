@@ -161,6 +161,28 @@ test.describe('M10 prenota dal tuo sito', () => {
             await snap(page, 'm10-prenotazioni-dirette-computer');
         });
 
+        await test.step('10.5: QR in anteprima, download di PNG, SVG e cartoncino PDF', async () => {
+            const qr = page.getByTestId('direct-qr');
+            await expect(qr.getByTestId('direct-qr-preview')).toBeVisible();
+            await expect(qr.getByTestId('direct-qr-link').locator('input')).toHaveValue(/\?lang=it&da=qr$/);
+
+            for (const [testId, name] of [
+                ['direct-qr-card', /^cartoncino-prenota-casa-demo-alghero-it\.pdf$/],
+                ['direct-qr-png', /^qr-prenota-casa-demo-alghero-it\.png$/],
+                ['direct-qr-svg', /^qr-prenota-casa-demo-alghero-it\.svg$/],
+            ] as const) {
+                const [download] = await Promise.all([page.waitForEvent('download'), qr.getByTestId(testId).click()]);
+                expect(download.suggestedFilename()).toMatch(name);
+                // Copia per il rapporto di fine milestone (storage/ non è committata).
+                await download.saveAs(`storage/m10/${download.suggestedFilename()}`);
+            }
+
+            await qr.getByLabel('Inglese').check();
+            const [english] = await Promise.all([page.waitForEvent('download'), qr.getByTestId('direct-qr-card').click()]);
+            expect(english.suggestedFilename()).toBe('card-book-casa-demo-alghero-en.pdf');
+            await english.saveAs(`storage/m10/${english.suggestedFilename()}`);
+        });
+
         await test.step('10.4: istruzioni per destinazione, messaggi pronti e avvisi', async () => {
             const guide = page.getByTestId('direct-guide');
             await expect(guide.getByTestId('direct-guide-ota-warning')).toContainText('Booking.com e Airbnb');

@@ -5,10 +5,12 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 
 import { Alert, Card, EmptyState } from '../../shared/ui';
 import { adminApi } from '../api/admin';
+import { apiDownload } from '../api/client';
 import { directBookingApi, directSources, type DirectBooking, type DirectSource, type GuestLanguage } from '../api/directBooking';
 import { useErrorMessage } from '../auth/session';
 import { CopyField, Steps } from '../components/CopyField';
 import { FormError, inputClass, Loading } from '../components/Form';
+import { ProtectedDownload } from '../components/ProtectedDownload';
 import { PageHeader, pageClass } from '../components/PageHeader';
 import { BUTTON_COLORS, buttonHtml, buttonStyle, contrast, embedHtml, isHexColor, reactStyle, textColorFor } from '../directBookingCode';
 
@@ -97,6 +99,7 @@ function DirectBookingContent({ propertyId }: { propertyId: string }) {
             <LinkSection data={data} />
             <ButtonSection data={data} />
             <CalendarSection data={data} />
+            <QrSection data={data} />
             <GuideSection data={data} />
         </div>
     );
@@ -216,6 +219,47 @@ function CalendarSection({ data }: { data: DirectBooking }) {
                 <CopyField label={t('directBooking.calendar.code')} value={code} multiline testId="direct-calendar-code" />
                 <p className="text-sm text-muted">{t('directBooking.calendar.where')}</p>
                 <p className="text-sm text-muted">{t('directBooking.calendar.builders')}</p>
+            </div>
+        </Card>
+    );
+}
+
+/** Anteprima del QR: l'SVG dell'API scaricato con la sessione e mostrato da un URL locale. */
+function useQrPreview(propertyId: string, language: GuestLanguage): string | undefined {
+    const preview = useQuery({
+        queryKey: ['direct-booking-qr', propertyId, language],
+        queryFn: async () => URL.createObjectURL((await apiDownload(`/properties/${propertyId}/direct-booking/qr.svg?locale=${language}`, 'qr.svg')).blob),
+        staleTime: Infinity,
+    });
+
+    return preview.data;
+}
+
+/** 10.5: QR del link con provenienza "qr" (PNG, SVG) e cartoncino A6 da stampare (PDF). */
+function QrSection({ data }: { data: DirectBooking }) {
+    const { t } = useTranslation();
+    const steps = useSteps();
+    const [language, setLanguage] = useState<GuestLanguage>('it');
+    const preview = useQrPreview(data.property_id, language);
+    const base = `/properties/${data.property_id}/direct-booking`;
+
+    return (
+        <Card title={t('directBooking.qr.title')} testId="direct-qr">
+            <div className="space-y-4">
+                <p className="text-sm text-muted">{t('directBooking.qr.intro')}</p>
+                <LanguagePicker value={language} onChange={setLanguage} name="qr-language" />
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+                    <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-card border border-line bg-white p-2">
+                        {preview !== undefined ? <img src={preview} alt={t('directBooking.qr.previewAlt', { name: data.property_name })} className="h-full w-full" data-testid="direct-qr-preview" /> : <Loading />}
+                    </div>
+                    <div className="space-y-3">
+                        <ProtectedDownload path={`${base}/card.pdf?locale=${language}`} fallbackName={`cartoncino-${language}.pdf`} label={t('directBooking.qr.card')} testId="direct-qr-card" />
+                        <ProtectedDownload path={`${base}/qr.png?locale=${language}`} fallbackName={`qr-${language}.png`} label={t('directBooking.qr.png')} testId="direct-qr-png" />
+                        <ProtectedDownload path={`${base}/qr.svg?locale=${language}`} fallbackName={`qr-${language}.svg`} label={t('directBooking.qr.svg')} testId="direct-qr-svg" />
+                    </div>
+                </div>
+                <Steps steps={steps('directBooking.qr.steps')} />
+                <CopyField label={t('directBooking.guide.linkFor')} value={data.links[language].qr} testId="direct-qr-link" />
             </div>
         </Card>
     );
