@@ -7,9 +7,8 @@ use Illuminate\Testing\TestResponse;
 /*
  * Verifica pre-pilota (8h): "oggi" per il check-in di un preventivo è quello del fuso della struttura,
  * come per la disponibilità (AvailabilityService: le notti prima di oggi non si vendono). Alle 00:30
- * di Roma in UTC è ancora il giorno prima: la validazione del controller (after_or_equal:today, UTC)
- * lascia passare "ieri", ma QuoteService controlla la disponibilità nel fuso della struttura e
- * risponde 409 DATES_UNAVAILABLE con la notte di ieri.
+ * di Roma in UTC è ancora il giorno prima: dalla decisione 5 della verifica il controller confronta il
+ * check-in con "oggi" della struttura (PropertyClock) e rifiuta "ieri" con 400 VALIDATION_FAILED.
  */
 
 afterEach(fn () => Carbon::setTestNow());
@@ -28,8 +27,8 @@ it('alle 00:30 di Roma rifiuta un check-in di ieri e accetta quello di oggi', fu
 
     // Soggiorni di 4 notti: il minimo dell'unità di prova è 3.
     quoteStore($this, $fx, $romeYesterday, CarbonImmutable::parse($romeYesterday)->addDays(4)->toDateString())
-        ->assertStatus(409)->assertJsonPath('error.code', 'DATES_UNAVAILABLE')
-        ->assertJsonPath('error.details.nights', [$romeYesterday]);
+        ->assertStatus(400)->assertJsonPath('error.code', 'VALIDATION_FAILED')
+        ->assertJsonStructure(['error' => ['details' => ['fields' => ['check_in']]]]);
 
     $checkOut = CarbonImmutable::parse($romeToday)->addDays(4)->toDateString();
     quoteStore($this, $fx, $romeToday, $checkOut)->assertCreated();
