@@ -56,9 +56,14 @@ export function PropertyPage() {
             <PageHeader
                 title={property.data.name}
                 actions={
-                    <span className="rounded-full bg-surface-muted px-3 py-1 text-sm text-ink" data-testid="property-status">
-                        {t(`properties.status.${property.data.status}`)}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link to={`/prenotazioni-dirette/${property.data.id}`} className="text-sm font-medium text-brand-800 hover:underline" data-testid="property-direct-booking">
+                            {t('directBooking.fromProperty')}
+                        </Link>
+                        <span className="rounded-full bg-surface-muted px-3 py-1 text-sm text-ink" data-testid="property-status">
+                            {t(`properties.status.${property.data.status}`)}
+                        </span>
+                    </div>
                 }
             />
             <PublishSection property={property.data} />

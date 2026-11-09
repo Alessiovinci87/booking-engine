@@ -6,6 +6,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 
 import '../../css/guest.css';
 import { guestLocation } from './api';
+import { isEmbed, reportHeight } from './embed';
 import { i18n } from './i18n';
 import { Spinner } from './components';
 import { PropertyPage } from './pages/PropertyPage';
@@ -26,8 +27,8 @@ if (container === null) {
     throw new Error('Elemento #app non trovato');
 }
 
-/** Vista embed (/e/…): il pagamento si apre sempre fuori dall'iframe (08, ADR-0009). */
-export const isEmbed = container.dataset.embed === '1';
+// Vista embed (/e/…): il pagamento si apre sempre fuori dall'iframe; l'altezza va alla pagina che incorpora.
+reportHeight();
 
 createRoot(container).render(
     <StrictMode>

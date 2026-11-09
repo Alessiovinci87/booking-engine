@@ -76,6 +76,11 @@ export function ReservationDetailPage() {
                 </h1>
                 <StatusBadge status={r.status} />
                 <span className="text-sm text-muted">{t(`channel.${r.channel}`)}</span>
+                {r.channel === 'DIRECT_WEB' && (
+                    <span className="text-sm text-muted" data-testid="reservation-source">
+                        {`${t('directSource.label')}: ${t(`directSource.${r.direct_source ?? 'none'}`)}`}
+                    </span>
+                )}
             </div>
 
             <Actions reservation={r} />

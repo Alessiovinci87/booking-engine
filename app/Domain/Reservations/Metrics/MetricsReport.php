@@ -12,6 +12,7 @@ final readonly class MetricsReport
 {
     /**
      * @param  list<array{property_id: string, name: string, ota_commission_bps: int, reservations: int, direct_revenue_cents: int, ota_commission_avoided_cents: int}>  $properties
+     * @param  list<array{source: string|null, reservations: int, direct_revenue_cents: int}>  $bySource  prenotazioni dalla pagina ospite per provenienza (10.1)
      */
     public function __construct(
         public CarbonImmutable $from,
@@ -24,6 +25,7 @@ final readonly class MetricsReport
         public bool $paymentFeesEstimated,
         public int $directDiscountsCents,
         public array $properties,
+        public array $bySource = [],
     ) {}
 
     public function estimatedDirectBenefitCents(): int
@@ -49,6 +51,7 @@ final readonly class MetricsReport
             'direct_discounts_cents' => $this->directDiscountsCents,
             'estimated_direct_benefit_cents' => $this->estimatedDirectBenefitCents(),
             'properties' => $this->properties,
+            'by_source' => $this->bySource,
         ];
     }
 }

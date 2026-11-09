@@ -1,6 +1,6 @@
 # 07 — Contratto API
 
-Versione: 1.6 · Data: 09/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi); 1.5: ADR-0013 (calendari, feed, conflitti e preventivi dopo M5); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (`Idempotency-Key` su ogni `POST` che crea una risorsa, `403 FORBIDDEN` per i ruoli diversi da `OWNER`)
+Versione: 1.7 · Data: 09/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi); 1.5: ADR-0013 (calendari, feed, conflitti e preventivi dopo M5); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (`Idempotency-Key` su ogni `POST` che crea una risorsa, `403 FORBIDDEN` per i ruoli diversi da `OWNER`); 1.7: [ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md) (`source`, `by_source`, `direct-booking`)
 
 REST JSON, prefisso `/api/v1`. Tre superfici con autenticazione diversa:
 
@@ -88,7 +88,7 @@ Avvia una prenotazione. Body:
 }
 ```
 
-`guest.notes` è facoltativo. `accepted_privacy_version` è obbligatorio e deve coincidere con `privacy_version` della struttura; `accepted_terms_version` deve coincidere con `terms_version`, oppure essere `null` se la struttura non ha condizioni (altrimenti `400 VALIDATION_FAILED`, ADR-0011).
+`guest.notes` è facoltativo. `source` è facoltativo: provenienza dal parametro `da` del link (`sito`, `google`, `instagram`, `facebook`, `whatsapp`, `qr`, `email`), salvata in `reservations.direct_source`; fuori elenco → `400 VALIDATION_FAILED` ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)). `accepted_privacy_version` è obbligatorio e deve coincidere con `privacy_version` della struttura; `accepted_terms_version` deve coincidere con `terms_version`, oppure essere `null` se la struttura non ha condizioni (altrimenti `400 VALIDATION_FAILED`, ADR-0011).
 
 Il server ricalcola il prezzo; se diverso da `expected_total_cents` → `409 PRICE_CHANGED` con il nuovo prezzo in `details.price` (formato di `quote-price`). Risposta `201`:
 
@@ -141,6 +141,8 @@ Tutte richiedono utente autenticato con MFA verificata nella sessione e membersh
 | GET/POST | `/properties` | elenco e creazione (ADR-0010) |
 | GET/PATCH | `/properties/{id}` | incluse traduzioni; `approval_window_hours` 1–48 (ADR-0012 punto 22) |
 | POST | `/properties/{id}/publish` | richiede, nell'ordine: ≥ 1 unità attiva (`422 NO_ACTIVE_UNITS`), traduzione `it` (`422 TRANSLATION_IT_MISSING`), politica di cancellazione predefinita della struttura (`422 CANCELLATION_POLICY_MISSING`, ADR-0009), link all'informativa privacy (`422 PRIVACY_POLICY_MISSING`, ADR-0011), DPA firmato (`422 DPA_NOT_SIGNED`, ADR-0014), account Stripe del tenant con `charges_enabled` (`422 PAYMENTS_NOT_ENABLED`). Risponde con il codice della prima guardia non soddisfatta e l'elenco di tutte in `details.missing`; già pubblicata → `200` senza modifiche; archiviata → `409 ILLEGAL_TRANSITION`. Senza `Idempotency-Key` finché non c'è il meccanismo generico di I9: l'operazione è idempotente per natura (ADR-0010) |
+| GET | `/properties/{id}/direct-booking` | link della struttura per lingua e provenienza, URL della vista incorporata e di `/embed.js`, stato di pubblicazione; nessun dato personale ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) |
+| GET | `/properties/{id}/direct-booking/qr.{png\|svg}?locale=it\|en` e `/card.pdf?locale=it\|en` | QR del link con `da=qr` e cartoncino A6 da stampare, come download ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) |
 | GET/POST | `/properties/{id}/units` | |
 | GET/PATCH | `/units/{id}` | cambio a `INSTANT` rifiutato se ci sono calendari esterni attivi (`409 EXTERNAL_CALENDARS_ACTIVE`, `details.active_calendars`); disattivare l'ultima unità attiva di una struttura pubblicata è consentito (il pannello mostra un avviso, ADR-0010); `cancellation_policy_id` facoltativa, solo tra le politiche della stessa struttura |
 | GET/POST | `/units/{id}/photos` | elenco e caricamento; lettura con URL firmato |
@@ -211,7 +213,7 @@ Tutte richiedono utente autenticato con MFA verificata nella sessione e membersh
 |---|---|
 | GET | `/stripe/account` (stato onboarding: `NOT_CONNECTED`, `ONBOARDING_INCOMPLETE`, `IN_REVIEW`, `ENABLED`; `?refresh=1` rilegge da Stripe al rientro dall'onboarding, ADR-0012) |
 | POST | `/stripe/onboarding-link` (ri-autenticazione, 08: collegamento o cambio dell'account Stripe) |
-| GET | `/metrics?from=&to=` (fatturato diretto, commissioni evitate, beneficio stimato, con percentuale usata; check-in nel periodo, predefinito il mese corrente, massimo 366 giorni; ADR-0014 punti 7–10) |
+| GET | `/metrics?from=&to=` (fatturato diretto, commissioni evitate, beneficio stimato, con percentuale usata; check-in nel periodo, predefinito il mese corrente, massimo 366 giorni; ADR-0014 punti 7–10). `by_source`: prenotazioni dirette confermate dalla pagina ospite per provenienza, con numero e fatturato (`source: null` = non indicata; [ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) |
 | GET | `/exports/reservations.csv?from=&to=` (separatore `;`, BOM UTF-8, protezione dalle formule; registrato in audit; ADR-0014 punto 11; ri-autenticazione, `403 REAUTH_REQUIRED`, ADR-0014 punto 25) |
 
 ### Privacy (vedi 09)

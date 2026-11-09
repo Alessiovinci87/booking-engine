@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Reservations\Enums\DirectSource;
 use App\Domain\Reservations\GuestDetails;
 use App\Domain\Reservations\StayRange;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -27,6 +29,8 @@ final class PublicReservationRequest extends FormRequest
             'accepted_terms_version' => ['present', 'nullable', 'string', 'max:64'],
             'accepted_privacy_version' => ['required', 'string', 'max:64'],
             'expected_total_cents' => ['required', 'integer', 'min:0'],
+            // Provenienza dal link della struttura (`?da=`, 10.1, ADR-0022): facoltativa.
+            'source' => ['sometimes', 'nullable', Rule::enum(DirectSource::class)],
             ...GuestRules::rules(),
         ];
     }
@@ -48,6 +52,13 @@ final class PublicReservationRequest extends FormRequest
     public function stay(): StayRange
     {
         return StayRange::of($this->string('check_in')->toString(), $this->string('check_out')->toString());
+    }
+
+    public function directSource(): ?DirectSource
+    {
+        $source = $this->validated('source');
+
+        return is_string($source) ? DirectSource::from($source) : null;
     }
 
     public function guest(): GuestDetails

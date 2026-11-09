@@ -461,6 +461,7 @@ final class ReservationStateMachine
                 $r->quote_id = $data->quoteId;
                 $r->code = self::newCode();
                 $r->channel = $data->channel;
+                $r->direct_source = $data->channel === ReservationChannel::DIRECT_WEB ? $data->directSource : null;
                 $r->stay = $data->stay;
                 $r->adults = $data->adults;
                 $r->children = $data->children;

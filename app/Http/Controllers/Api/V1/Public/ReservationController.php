@@ -76,7 +76,7 @@ final class ReservationController extends Controller
             }
 
             return new NewReservation($unit, $priceRequest->stay, $priceRequest->adults, $priceRequest->children,
-                $request->guest(), ReservationChannel::DIRECT_WEB, $quote);
+                $request->guest(), ReservationChannel::DIRECT_WEB, $quote, directSource: $request->directSource());
         });
 
         $result = $checkout->start($tenantId, $data);

@@ -72,7 +72,8 @@
         "conflictsNote_one": "{{count}} conflitto di calendario aperto",
         "conflictsNote_other": "{{count}} conflitti di calendario aperti",
         "calendarsNote_one": "{{count}} calendario importato non sincronizzato",
-        "calendarsNote_other": "{{count}} calendari importati non sincronizzati"
+        "calendarsNote_other": "{{count}} calendari importati non sincronizzati",
+        "directBooking": "Prenotazioni dirette"
     },
     "notFound": {
         "title": "Pagina non trovata",
@@ -837,7 +838,10 @@
         "property": "Struttura",
         "otaPercent": "Percentuale OTA usata",
         "reservations": "Prenotazioni",
-        "otaPercentHint": "La percentuale OTA si cambia nelle impostazioni della struttura."
+        "otaPercentHint": "La percentuale OTA si cambia nelle impostazioni della struttura.",
+        "bySource": "Prenotazioni dirette per provenienza",
+        "bySourceHint": "Prenotazioni confermate dalla pagina di prenotazione, secondo il link da cui è arrivato l'ospite. È solo un conteggio: nessun dato degli ospiti, nessun cookie.",
+        "bySourceEmpty": "Nessuna prenotazione dalla pagina di prenotazione nel periodo."
     },
     "privacy": {
         "title": "Privacy dell'ospite",
@@ -1011,5 +1015,193 @@
             "block": "Blocco manuale"
         },
         "occupancyLine": "Occupazione dei prossimi 14 giorni: {{occupancy}}% · {{sold}} notti vendute (confermate e OTA) su {{available}} disponibili · {{pending}} in attesa, non contate"
+    },
+    "directSource": {
+        "label": "Provenienza",
+        "none": "Non indicata",
+        "sito": "Sito web",
+        "google": "Google",
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "whatsapp": "WhatsApp",
+        "qr": "QR code",
+        "email": "Email"
+    },
+    "directBooking": {
+        "title": "Prenotazioni dirette",
+        "description": "Tutto quello che serve per far arrivare gli ospiti alla tua pagina di prenotazione: dal tuo sito, da Google, dai social, da WhatsApp e dalla casa stessa. Copia, incolla, fatto.",
+        "property": "Struttura",
+        "noProperty": "Crea prima una struttura: qui troverai i link per farla prenotare.",
+        "unpublished": "La struttura non è ancora pubblicata: i link e il calendario funzioneranno solo dopo la pubblicazione (Strutture → Pubblica).",
+        "copy": "Copia",
+        "copied": "Copiato negli appunti.",
+        "copyFailed": "Copia non riuscita: seleziona il testo e copialo a mano.",
+        "language": "Lingua della pagina",
+        "languages": {
+            "it": "Italiano",
+            "en": "Inglese"
+        },
+        "link": {
+            "title": "Il tuo link di prenotazione",
+            "intro": "È l'indirizzo della tua pagina di prenotazione. Mettilo ovunque: sul sito, su Google, nella bio di Instagram, nei messaggi.",
+            "source": "Dove lo metti?",
+            "noSource": "Non lo so / altro",
+            "label": "Link da copiare",
+            "sourceHint": "La parte finale del link (per esempio ?da=instagram) serve solo a sapere da dove arrivano le prenotazioni: la vedi nel dettaglio della prenotazione e nelle Metriche. Non salva cookie e non contiene dati degli ospiti."
+        },
+        "button": {
+            "title": "Pulsante \"Prenota\" per il tuo sito",
+            "intro": "Un pulsante che porta alla tua pagina di prenotazione. È solo un link con il suo stile: funziona incollato in qualsiasi sito (WordPress, Wix, Squarespace, Jimdo…), senza programmi da installare.",
+            "color": "Colore",
+            "colors": {
+                "page": "Colore della pagina di prenotazione",
+                "dark": "Scuro",
+                "custom": "Il colore del mio sito"
+            },
+            "customLabel": "Scegli il colore del pulsante",
+            "preview": "Anteprima",
+            "lowContrast": "Con questo colore il testo si legge poco: scegline uno più scuro o più chiaro.",
+            "code": "Codice del pulsante (HTML)",
+            "where": "Incollalo dove il tuo sito accetta del codice HTML: più sotto trovi le istruzioni per i costruttori di siti più usati.",
+            "text": {
+                "it": "Prenota ora",
+                "en": "Book now"
+            }
+        },
+        "calendar": {
+            "title": "Calendario da incorporare nel tuo sito",
+            "intro": "Il calendario con prezzi e disponibilità, dentro una pagina del tuo sito. L'ospite sceglie le date e scrive i suoi dati senza uscire dal sito; per pagare si apre la pagina sicura di Stripe, fuori dal tuo sito, e alla fine torna alla conferma della prenotazione.",
+            "code": "Codice del calendario (HTML)",
+            "where": "Incolla entrambe le righe insieme, in un blocco che accetta codice HTML. La seconda riga adatta l'altezza del calendario: senza, il calendario funziona lo stesso ma può avere una sua barra di scorrimento.",
+            "frameTitle": {
+                "it": "Prenota {{name}}",
+                "en": "Book {{name}}"
+            },
+            "builders": "Alcuni costruttori di siti, nei piani gratuiti, non permettono di incollare codice: in quel caso usa il pulsante o il link."
+        },
+        "guide": {
+            "title": "Dove mettere il link: istruzioni passo passo",
+            "intro": "Scegli dove vuoi far arrivare gli ospiti. Ogni voce ha il link giusto, già con la provenienza, e i passi da seguire. I nomi dei menu possono cambiare un po' da una versione all'altra dei programmi.",
+            "linkFor": "Link da usare qui",
+            "otaWarning": "Booking.com e Airbnb vietano di invitare gli ospiti a prenotare fuori dalla piattaforma nei loro messaggi e nelle loro pagine: non mettere il link nelle chat di Booking.com o Airbnb. Vanno bene invece il QR code in casa, il tuo sito, Google, i social, WhatsApp con chi ti ha già contattato direttamente e la firma delle tue email.",
+            "wordpress": {
+                "title": "WordPress",
+                "intro": "Nell'editor a blocchi di WordPress.",
+                "buttonTitle": "Pulsante o calendario con il blocco \"HTML personalizzato\"",
+                "buttonSteps": [
+                    "Apri la pagina del sito in modifica (Pagine → la tua pagina → Modifica).",
+                    "Clicca sul \"+\" per aggiungere un blocco e cerca \"HTML personalizzato\".",
+                    "Incolla il codice del pulsante o del calendario che hai copiato qui sopra.",
+                    "Clicca su \"Anteprima\" dentro il blocco per vedere il risultato.",
+                    "Clicca su \"Aggiorna\" (o \"Pubblica\") in alto a destra."
+                ],
+                "linkTitle": "Solo il link con il blocco \"Pulsante\"",
+                "linkSteps": [
+                    "Clicca sul \"+\" e scegli il blocco \"Pulsanti\".",
+                    "Scrivi il testo del pulsante, per esempio \"Prenota ora\".",
+                    "Clicca sull'icona del link (la catena), incolla il link e premi Invio.",
+                    "Clicca su \"Aggiorna\" (o \"Pubblica\")."
+                ],
+                "note": "Su WordPress.com, nei piani senza plugin, il codice con iframe o script può essere tolto al salvataggio: in quel caso usa il blocco \"Pulsante\" con il link."
+            },
+            "wix": {
+                "title": "Wix",
+                "steps": [
+                    "Nell'editor di Wix clicca su \"Aggiungi elementi\" (+).",
+                    "Scegli \"Incorpora codice\" e poi \"Incorpora HTML\".",
+                    "Clicca su \"Inserisci codice\", incolla il codice del pulsante o del calendario e clicca su \"Aggiorna\".",
+                    "Allarga il riquadro trascinandone i bordi: per il calendario lascialo alto almeno 650 pixel.",
+                    "Clicca su \"Pubblica\"."
+                ]
+            },
+            "squarespace": {
+                "title": "Squarespace",
+                "steps": [
+                    "Apri la pagina e clicca su \"Modifica\".",
+                    "Clicca su \"Aggiungi blocco\" (+) e scegli \"Codice\".",
+                    "Incolla il codice del pulsante o del calendario.",
+                    "Clicca fuori dal blocco e poi su \"Salva\"."
+                ],
+                "note": "In alcuni piani Squarespace il blocco \"Codice\" non esegue gli script: il calendario funziona lo stesso, ma con un'altezza fissa e una sua barra di scorrimento."
+            },
+            "jimdo": {
+                "title": "Jimdo",
+                "steps": [
+                    "Jimdo Creator: aggiungi un elemento \"Widget/HTML\", incolla il codice del pulsante o del calendario e salva.",
+                    "Editor semplificato di Jimdo: aggiungi un pulsante, scrivi \"Prenota ora\" e incolla il link come destinazione."
+                ]
+            },
+            "google": {
+                "title": "Profilo dell'attività su Google",
+                "steps": [
+                    "Cerca su Google il nome della tua struttura, oppure apri Google Maps, mentre sei collegato con l'account che gestisce il profilo.",
+                    "Clicca su \"Prenotazione\" (in Google Maps: \"Modifica profilo\" e poi la sezione dei link).",
+                    "Clicca su \"Aggiungi link\" e incolla il link qui sopra.",
+                    "Clicca su \"Salva\"."
+                ],
+                "source": "Passi presi dalla guida ufficiale di Google \"Link delle attività locali\".",
+                "sourceLink": "Apri la guida di Google",
+                "uncertain": "La guida di Google non dice se il link di prenotazione compare anche per le strutture ricettive: per hotel e alloggi Google mostra spesso prezzi e link tramite un servizio a parte (Hotel Center). Se non trovi \"Prenotazione\", incolla il link nel campo \"Sito web\" del profilo."
+            },
+            "instagram": {
+                "title": "Instagram",
+                "steps": [
+                    "Apri il tuo profilo e tocca \"Modifica profilo\".",
+                    "Tocca \"Link\" e poi \"Aggiungi link esterno\".",
+                    "Incolla il link, scrivi un titolo come \"Prenota direttamente\" e tocca \"Fine\".",
+                    "Nei post i link non si possono cliccare: scrivi \"link nella bio\". Nelle storie usa l'adesivo \"Link\"."
+                ]
+            },
+            "facebook": {
+                "title": "Facebook",
+                "steps": [
+                    "Apri la tua Pagina e vai su \"Modifica\" o \"Informazioni\".",
+                    "Incolla il link nel campo \"Sito web\" e salva.",
+                    "Se la Pagina lo permette, aggiungi il pulsante d'azione \"Prenota\" e incolla lo stesso link.",
+                    "Nei post puoi incollare il link direttamente nel testo."
+                ]
+            },
+            "whatsapp": {
+                "title": "WhatsApp",
+                "intro": "Un messaggio pronto per chi ti contatta direttamente o per chi è già stato da te.",
+                "message": {
+                    "it": "Ciao! Per il tuo prossimo soggiorno puoi prenotare direttamente qui, al miglior prezzo e senza commissioni: {{link}}",
+                    "en": "Hi! For your next stay you can book directly here, at the best price and with no fees: {{link}}"
+                },
+                "messageLabel": "Messaggio pronto",
+                "steps": [
+                    "Copia il messaggio e incollalo nella chat.",
+                    "Con WhatsApp Business puoi salvarlo come risposta rapida (Strumenti per l'azienda → Risposte rapide)."
+                ]
+            },
+            "email": {
+                "title": "Firma delle email",
+                "signature": {
+                    "it": "Prenota direttamente al miglior prezzo: {{link}}",
+                    "en": "Book direct at the best price: {{link}}"
+                },
+                "signatureLabel": "Riga da aggiungere alla firma",
+                "steps": [
+                    "Gmail: Impostazioni (la rotellina) → \"Visualizza tutte le impostazioni\" → \"Generali\" → \"Firma\": incolla la riga e clicca su \"Salva modifiche\" in fondo alla pagina.",
+                    "Outlook: Impostazioni → \"Account\" → \"Firme\": incolla la riga e salva.",
+                    "Altri programmi: cerca \"Firma\" nelle impostazioni dell'account di posta."
+                ]
+            }
+        },
+        "fromProperty": "Fai prenotare dal tuo sito →",
+        "qr": {
+            "title": "QR code e cartoncino da lasciare in casa",
+            "intro": "Il QR code porta alla tua pagina di prenotazione (provenienza \"QR code\"). Il cartoncino A6 è pronto da stampare: \"La prossima volta prenota direttamente: miglior prezzo, nessuna commissione\", con il nome della struttura e il QR.",
+            "previewAlt": "QR code della pagina di prenotazione di {{name}}",
+            "png": "Scarica il QR (PNG)",
+            "svg": "Scarica il QR (SVG, per la tipografia)",
+            "card": "Scarica il cartoncino (PDF A6)",
+            "steps": [
+                "Scarica il cartoncino nella lingua dei tuoi ospiti.",
+                "Stampalo a dimensione reale (100%, non \"adatta alla pagina\") su un foglio A6, oppure su A4 e ritaglialo.",
+                "Prima di lasciarlo, inquadralo con la fotocamera del telefono: deve aprirsi la tua pagina di prenotazione.",
+                "Mettilo dove gli ospiti lo vedono: ingresso, frigorifero, comodino o insieme alle chiavi."
+            ]
+        }
     }
 }

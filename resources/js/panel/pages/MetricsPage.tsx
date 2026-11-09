@@ -122,6 +122,37 @@ export function MetricsPage() {
                         </table>
                         <p className="mt-2 text-sm text-muted">{t('metrics.otaPercentHint')}</p>
                     </Section>
+
+                    <Section title={t('metrics.bySource')}>
+                        <p className="mb-3 text-sm text-muted">{t('metrics.bySourceHint')}</p>
+                        {data.by_source.every((s) => s.reservations === 0) ? (
+                            <p className="text-sm text-muted" data-testid="metrics-by-source-empty">
+                                {t('metrics.bySourceEmpty')}
+                            </p>
+                        ) : (
+                            <table className="w-full text-left text-sm" data-testid="metrics-by-source">
+                                <thead className="text-muted">
+                                    <tr>
+                                        <th className="py-1">{t('directSource.label')}</th>
+                                        <th className="py-1 text-right">{t('metrics.reservations')}</th>
+                                        <th className="py-1 text-right">{t('metrics.directRevenue')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.by_source
+                                        .filter((s) => s.reservations > 0)
+                                        .sort((a, b) => b.reservations - a.reservations)
+                                        .map((s) => (
+                                            <tr key={s.source ?? 'none'} className="border-t border-slate-100" data-testid="metrics-source">
+                                                <td className="py-1">{t(`directSource.${s.source ?? 'none'}`)}</td>
+                                                <td className="py-1 text-right">{s.reservations}</td>
+                                                <td className="py-1 text-right">{money(s.direct_revenue_cents)}</td>
+                                            </tr>
+                                        ))}
+                                </tbody>
+                            </table>
+                        )}
+                    </Section>
                 </>
             )}
         </main>

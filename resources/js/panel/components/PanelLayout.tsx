@@ -122,6 +122,7 @@ export function PanelLayout() {
     ];
     const settings: NavItem[] = [
         { to: '/strutture', end: false, icon: 'building', label: t('layout.properties') },
+        { to: '/prenotazioni-dirette', end: false, icon: 'link', label: t('layout.directBooking') },
         {
             to: '/calendari',
             end: false,

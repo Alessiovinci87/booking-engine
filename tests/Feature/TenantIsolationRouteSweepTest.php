@@ -93,6 +93,8 @@ function victimTenant(): array
             'reservation' => $awaiting->id, 'refund' => $refund->id, 'guest' => $confirmed->guest_id, 'calendar' => $calendar->id,
             'event' => $event, 'feed' => $feed->id, 'conflict' => $conflict, 'quote' => $quote->id, 'grant' => $grant->id,
             'export' => $export->id,
+            // Non è una risorsa: formato del QR (10.5); la rotta si controlla con la struttura di B.
+            'format' => 'png',
         ],
         'ids' => [$b['property'], $b['unit'], $awaiting->id, $confirmed->id, $toRefund->id, $refund->id, $confirmed->guest_id,
             $calendar->id, $event, $conflict, $feed->id, $quote->id, $grant->id, $export->id, $photo, $season, $block->id],

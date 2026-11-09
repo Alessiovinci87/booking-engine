@@ -1,6 +1,6 @@
 # 11 — Piano di sviluppo a milestone
 
-Versione: 1.6 · Data: 09/11/2026 · Modifiche 1.6: verifica di M7, M8 e M9 e campagna pre-pilota ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)); stato delle milestone · 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
+Versione: 1.7 · Data: 09/11/2026 · Modifiche 1.7: milestone M10 "Fai prenotare dal tuo sito" ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) · 1.6: verifica di M7, M8 e M9 e campagna pre-pilota ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)); stato delle milestone · 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
 
 Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta, nell'ordine indicato, e si passa alla successiva solo quando i criteri di uscita sono soddisfatti. Le decisioni tecniche sono già prese (specifica 01–10 e ADR-0006). Durante lo sviluppo non si discutono scelte, salvo i casi elencati in "Quando ci si ferma".
 
@@ -24,6 +24,7 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 | M7 | Completamento durante il pilota | apr – 31 mag 2027 | uscita del cliente, conservazione automatica, correzioni | M6 | — |
 | M8 | Qualità del frontend | dopo M7 (sviluppo anticipato, ADR-0017) | aspetto coerente, accessibilità, telefono, velocità, messaggi e testi; nessuna funzione nuova | M7 (senza 7.3) | pagina ospite e pannello per le demo ai gestori |
 | M9 | Nuovo pannello | dopo M8 (sviluppo anticipato, ADR-0019) | menu laterale, pagina "Oggi", prenotazioni con schede, calendari OTA guidati, pagine uniformi; nessun cambio del backend | M8 | pannello per le demo ai gestori |
+| M10 | Fai prenotare dal tuo sito | dopo M9 (sviluppo anticipato, ADR-0022) | pagina "Prenotazioni dirette": link con provenienza, pulsante HTML, calendario incorporabile ovunque, istruzioni, QR e cartoncino | M9 | il gestore porta gli ospiti alla sua pagina di prenotazione |
 
 **Stato al 09/11/2026** (tutto unito in `main`):
 
@@ -31,6 +32,7 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 - M6: aperta con 6.4 (staging e produzione), 6.6 (E2E su staging), 6.8 (attivazione dei piloti) e 6.9 (calendari reali di Booking e Airbnb).
 - M7: verificata (ADR-0018 accettata); aperta solo con 7.3 (correzioni dal pilota).
 - M8 e M9: verificate e chiuse (ADR-0017 e ADR-0019 accettate).
+- M10: verificata e chiusa (ADR-0022 accettata).
 - Campagna di verifica pre-pilota: unita; difetti #99–#102 decisi in ADR-0020 ([rapporto](reports/verifica-pre-pilota.md)).
 
 Le milestone dopo il pilota (abbonamenti, channel manager, adempimenti) si pianificano a giugno 2027 con lo stesso formato.
@@ -296,6 +298,24 @@ Alla fine apri la pull request e scrivi il rapporto di fine milestone.
 | 9.5 | Pagine uniformi: intestazione comune (titolo, descrizione, azioni) e tutta la larghezza nelle altre pagine del pannello |
 
 **Criteri di uscita:** E2E esistenti verdi; zero violazioni axe serie o critiche anche sulle pagine nuove; rapporto con screenshot prima e dopo del pannello.
+
+---
+
+## M10 — Fai prenotare dal tuo sito
+
+**Periodo:** dopo M9, in sviluppo anticipato.
+**Perché:** il gestore deve poter portare gli ospiti alla sua pagina di prenotazione da dove si trova il suo pubblico (sito, Google, social, WhatsApp, email, materiale in casa) senza competenze tecniche ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)). Tutto in una pagina del pannello, **"Prenotazioni dirette"**, una per struttura: ogni voce ha un pulsante "Copia" e istruzioni passo passo in italiano semplice.
+**Documenti:** 01 (metriche), 02 (prenotazione), 07 (API pubblica e admin), 08 ("Header e frontend", modificato da ADR-0022), 09 (nessun dato personale nei link).
+
+| # | Attività |
+|---|---|
+| 10.1 | Link diretto della struttura in italiano e in inglese (`?lang=it\|en`) con parametro di provenienza facoltativo `?da=sito\|google\|instagram\|facebook\|whatsapp\|qr\|email`. La provenienza si salva solo sulla prenotazione (`reservations.direct_source`): nessun cookie, nessun dato personale, nessun analytics. Compare nel dettaglio della prenotazione e nelle Metriche ("prenotazioni dirette per provenienza") |
+| 10.2 | Pulsante "Prenota" in HTML puro (un link con stile inline, nessun JavaScript), con anteprima e tre colori a scelta (colore della pagina di prenotazione, scuro, colore personalizzato); funziona incollato in qualsiasi sito |
+| 10.3 | Calendario incorporato: codice iframe della vista `/e/…` con un piccolo script nostro (`/embed.js`) che adatta l'altezza. CSP: solo le rotte `/e/` sono incorporabili da qualsiasi sito (`frame-ancestors *`); pannello e resto mai. Il pagamento non gira mai nell'iframe: si apre nella finestra principale o in una nuova scheda e il ritorno porta alla pagina di conferma. E2E con una pagina di prova su un'origine diversa che incorpora il calendario e completa una prenotazione con il gateway finto |
+| 10.4 | Istruzioni dedicate con lo schema dei passi: WordPress (blocco "HTML personalizzato" per pulsante e calendario, blocco "Pulsante" con il link); Wix, Squarespace e Jimdo in breve; Profilo dell'attività su Google (passaggi verificati sulla guida ufficiale e citati); Instagram e Facebook (bio e post); WhatsApp (messaggio pronto); firma email; avviso su Booking.com e Airbnb (vietato invitare a prenotare fuori piattaforma nei loro messaggi) |
+| 10.5 | QR code (bacon-qr-code, già presente) verso il link con `?da=qr`: download in PNG e SVG e cartoncino stampabile in PDF A6, in italiano e in inglese ("La prossima volta prenota direttamente: miglior prezzo, nessuna commissione"), con il nome della struttura. Test che il QR decodificato corrisponda al link |
+
+**Criteri di uscita:** test per ogni attività (provenienza salvata e mostrata, CSP per superficie, QR decodificato uguale al link, PDF A6); E2E della prenotazione dalla vista incorporata in un sito di prova con il gateway finto; zero violazioni axe serie o critiche sulle pagine nuove, su telefono e computer; testi solo da chiavi di traduzione; nessun dato dell'ospite nei link; rapporto con screenshot (pagina del pannello, pulsante, calendario incorporato nel sito di prova, cartoncino QR); CI verde; PR verso `main` senza merge, nessun deploy sullo staging prima della verifica.
 
 ---
 

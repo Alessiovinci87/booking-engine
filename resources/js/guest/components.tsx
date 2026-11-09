@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Alert, Skeleton, SkipLink, useDocumentTitle } from '../shared/ui';
+import { isEmbed } from './embed';
 import { publicApi, type Photo } from './api';
 import { guestLanguages } from './i18n';
 import { LanguageSelector } from './LanguageSelector';
@@ -50,7 +51,7 @@ export function Shell({ title, children }: { title?: string; children: ReactNode
     useDocumentTitle(title ?? t('common.pageTitle'));
 
     return (
-        <div className="mx-auto min-h-screen max-w-3xl px-4 pb-16">
+        <div className={`mx-auto max-w-3xl px-4 pb-16 ${isEmbed ? '' : 'min-h-screen'}`}>
             <SkipLink label={t('common.skipToContent')} />
             <header className="flex items-center justify-between gap-4 py-4">
                 <p className="truncate text-sm font-medium text-muted">{title}</p>

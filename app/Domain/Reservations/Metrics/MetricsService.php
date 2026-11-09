@@ -7,6 +7,8 @@ use App\Domain\Inventory\Models\Unit;
 use App\Domain\Payments\Enums\PaymentPurpose;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Quotes\Models\Quote;
+use App\Domain\Reservations\Enums\DirectSource;
+use App\Domain\Reservations\Enums\ReservationChannel;
 use App\Domain\Reservations\Enums\ReservationStatus;
 use App\Domain\Reservations\Models\Reservation;
 use Carbon\CarbonImmutable;
@@ -23,6 +25,8 @@ use Carbon\CarbonImmutable;
  * - Commissioni di pagamento: `payments.fee_cents` quando è registrato; altrimenti stima con la tariffa
  *   di config/payments.php (`estimated_fee`), segnalata con `payment_fees_estimated`.
  * - Sconti diretti: `discount_cents` dei preventivi da cui nasce la prenotazione.
+ * - Prenotazioni dirette per provenienza (10.1, ADR-0022): le prenotazioni confermate del periodo nate
+ *   dalla pagina ospite (`DIRECT_WEB`), raggruppate per `direct_source`; `null` = provenienza non indicata.
  *
  * Esegue nel contesto del tenant (RLS). Importi in centesimi interi.
  */
@@ -35,7 +39,7 @@ final class MetricsService
         $reservations = Reservation::query()
             ->where('status', ReservationStatus::CONFIRMED->value)
             ->whereRaw('lower(stay) BETWEEN ?::date AND ?::date', [$from->toDateString(), $to->toDateString()])
-            ->get(['id', 'unit_id', 'quote_id', 'stay', 'contract_total_cents']);
+            ->get(['id', 'unit_id', 'quote_id', 'stay', 'contract_total_cents', 'channel', 'direct_source']);
 
         $units = Unit::query()->whereIn('id', $reservations->pluck('unit_id')->unique())->pluck('property_id', 'id');
         $properties = Property::query()->orderBy('name')->get(['id', 'name', 'ota_commission_bps'])->keyBy('id');
@@ -52,6 +56,10 @@ final class MetricsService
         $revenue = $avoided = $nights = $discountTotal = $fees = 0;
         $estimated = false;
         $byProperty = [];
+        /** @var array<string, int> $sourceCount */
+        $sourceCount = [];
+        /** @var array<string, int> $sourceRevenue */
+        $sourceRevenue = [];
 
         foreach ($reservations as $reservation) {
             $property = $properties->get($units->get($reservation->unit_id));
@@ -59,6 +67,12 @@ final class MetricsService
             $commission = intdiv($reservation->contract_total_cents * $bps + 5000, 10000);
 
             $revenue += $reservation->contract_total_cents;
+
+            if ($reservation->channel === ReservationChannel::DIRECT_WEB) {
+                $key = $reservation->direct_source->value ?? '';
+                $sourceCount[$key] = ($sourceCount[$key] ?? 0) + 1;
+                $sourceRevenue[$key] = ($sourceRevenue[$key] ?? 0) + $reservation->contract_total_cents;
+            }
             $avoided += $commission;
             $nights += $reservation->stay->nights();
             $discountTotal += $reservation->quote_id === null ? 0 : (int) $discounts->get($reservation->quote_id, 0);
@@ -96,6 +110,11 @@ final class MetricsService
             paymentFeesEstimated: $estimated,
             directDiscountsCents: $discountTotal,
             properties: array_values($byProperty),
+            bySource: array_map(fn (?string $source): array => [
+                'source' => $source,
+                'reservations' => $sourceCount[$source ?? ''] ?? 0,
+                'direct_revenue_cents' => $sourceRevenue[$source ?? ''] ?? 0,
+            ], [...DirectSource::values(), null]),
         );
     }
 }
