@@ -1,6 +1,6 @@
 # Verifica pre-pilota — rapporto
 
-Data: 09/11/2026 · Branch: `verifica-pre-pilota` (da `m9-nuovo-pannello`) · PR: #98 verso `m9-nuovo-pannello`, **non unita**
+Data: 09/11/2026 · Branch: `verifica-pre-pilota` (da `m9-nuovo-pannello`) · PR: #98 (unita in `main` dopo la verifica di M7, M8 e M9)
 
 Scopo: controllare prima del pilota che invarianti (I1–I22) e criteri di accettazione (AC1–AC19) abbiano test veri, eseguiti in CI, che provano anche i casi non felici. La campagna non aggiunge funzioni. Corregge solo i difetti evidenti, ciascuno con il test che lo dimostra. I difetti che richiedono una scelta, che cambiano un comportamento concordato o che toccano pagamenti e inventario oltre una riga restano aperti: per ciascuno c'è una issue e un test segnato "atteso-fallito".
 
@@ -13,7 +13,7 @@ Scopo: controllare prima del pilota che invarianti (I1–I22) e criteri di accet
 | Durata della suite Pest in locale (Windows) | circa 11 min | 13,5 min (810 s, 979 test verdi) |
 | Spec E2E | 9 | 10 (`pre-pilot-flows.spec`) |
 | Difetti corretti | — | 2 (#92 fusi orari, Idempotency-Key su 9 POST) |
-| Difetti aperti con issue e test atteso-fallito | — | 4 (#99, #100, #101, #102) |
+| Difetti aperti con issue e test atteso-fallito | — | 4 (#99, #100, #101, #102), poi decisi e corretti (ADR-0020) |
 
 CI: ogni commit spinto è verde, oppure è stato annullato perché superato dal push successivo (gruppo di concorrenza del workflow). In quel caso il commit successivo, che lo contiene, è verde. Ultimo run sul branch: verde.
 
@@ -57,16 +57,23 @@ axe (WCAG 2.2 AA, violazioni serie o critiche bloccanti) gira su ogni `snap()` d
 1. **#92 — giorni contati in fusi diversi** (`4d0701a`). Il seeder demo contava i giorni in UTC, gli E2E nell'ora locale di Node: tra mezzanotte e l'una (le due con l'ora legale) le date erano sfasate di un giorno. Ora c'è `DemoSeeder::today()` in Europe/Rome, gli E2E usano `inDays()` nello stesso fuso e il setup globale si ferma se le due date divergono.
 2. **Idempotency-Key mancante su 9 POST che cambiano stato** (`842c28d`): conflitti (presa in carico, risoluzione, ignora), eventi esterni (rimozione, "non è un'eco"), rotazione del feed, uscita (avvio, conferma della rimozione), revoca dell'accesso di supporto. 07 la richiede su ogni POST che cambia stato.
 
-### Aperti (issue + test atteso-fallito; serve una decisione)
+### Aperti alla fine della campagna, poi decisi ([ADR-0020](../adr/0020-difetti-verifica-pre-pilota.md))
 
-| Issue | Problema | Perché non si è corretto |
+| Issue | Problema | Decisione e commit |
 |---|---|---|
-| #99 | Le POST di configurazione (strutture, unità, tariffe, foto…) non chiedono la Idempotency-Key | 07 si può leggere in due modi: è da decidere |
-| #100 | Ruoli MANAGER/STAFF senza policy: oggi nessuno li crea, ma se esistessero potrebbero avviare l'uscita, esportare il tenant e aprire l'onboarding Stripe | Serve la matrice dei permessi (08 riga 60) |
-| #101 | `RefundStateMachine` accetta FAILED→SUCCEEDED e SUCCEEDED→FAILED fuori da `markOffline` / `markReversedByProvider` | Tocca i pagamenti oltre una riga |
-| #102 | La cache dell'Idempotency-Key conserva per 24 ore risposte con nome, email e telefono dell'ospite, anche dopo l'anonimizzazione | Cambia ADR-0011 o 09: tre strade descritte nella issue |
+| #99 | Le POST di configurazione (strutture, unità, tariffe, foto…) non chiedono la Idempotency-Key | Chiave obbligatoria su ogni POST che crea una risorsa, non su PUT/PATCH/DELETE (`6567c08`) |
+| #100 | Ruoli MANAGER/STAFF senza policy: oggi nessuno li crea, ma se esistessero potrebbero avviare l'uscita, esportare il tenant e aprire l'onboarding Stripe | Negazione predefinita: 403 per ogni ruolo diverso da OWNER su 20 rotte (`c3609d7`) |
+| #101 | `RefundStateMachine` accetta FAILED→SUCCEEDED e SUCCEEDED→FAILED fuori da `markOffline` / `markReversedByProvider` | Esiti del fornitore solo da PENDING (`450085d`) |
+| #102 | La cache dell'Idempotency-Key conserva per 24 ore risposte con nome, email e telefono dell'ospite, anche dopo l'anonimizzazione | Voci collegate all'ospite e cancellate dall'anonimizzazione (`ab979a7`) |
 
-### Osservazioni minori (nessuna issue; da valutare)
+I quattro test atteso-fallito sono ora verdi.
+
+### Osservazioni minori (decise dopo la verifica: `517f1dc`, `c8ce204`)
+
+- Date leggibili nelle email (IT "10/07/2027", EN "10 July 2027"), scadenza del preventivo e "oggi" lato server nel fuso della struttura, durate di 09 in mesi di calendario (`retention_months`): corretti in `517f1dc`, con test.
+- iCal di Airbnb realistico (DESCRIPTION con URL della prenotazione e ultime cifre del telefono): solo date, UID e sommario ridotto in database, nulla nei log e nel pannello (`c8ce204`, `Calendar/AirbnbIcalPrivacyTest`). Nessuna modifica al codice.
+
+Testo originale delle osservazioni:
 
 - **Prestazioni dell'import iCal**: circa 60 ms per evento in locale su Windows (1500 eventi in 91 s, 3000 in 227 s), con la transazione aperta per tutto il giro. Con i feed reali (decine o centinaia di eventi) non è un problema; un feed anomalo di migliaia di eventi terrebbe a lungo i lock. Da misurare su staging.
 - **"24 mesi" e 730 giorni**: 09 parla di 24 mesi, `RetentionPolicy` usa giorni (730). Con un 29 febbraio di mezzo la differenza è di un giorno. I valori sono comunque provvisori, in attesa del professionista.

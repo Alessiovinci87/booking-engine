@@ -1,6 +1,6 @@
 # 07 — Contratto API
 
-Versione: 1.5 · Data: 09/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi); 1.5: ADR-0013 (calendari, feed, conflitti e preventivi dopo M5)
+Versione: 1.6 · Data: 09/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi); 1.5: ADR-0013 (calendari, feed, conflitti e preventivi dopo M5); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (`Idempotency-Key` su ogni `POST` che crea una risorsa, `403 FORBIDDEN` per i ruoli diversi da `OWNER`)
 
 REST JSON, prefisso `/api/v1`. Tre superfici con autenticazione diversa:
 
@@ -22,7 +22,7 @@ L'API pubblica non usa cookie di sessione e quindi non usa il token CSRF (ADR-00
 - Intervalli di soggiorno: `{ "check_in": "2027-08-10", "check_out": "2027-08-17" }` con check-out escluso.
 - Lingua: header `Accept-Language` (`it` | `en`, fallback `en`) o parametro `locale`.
 - Paginazione cursor-based: `?cursor=…&limit=50` (max 100); risposta `{ "data": [...], "next_cursor": "…" | null }`.
-- **Idempotenza**: tutte le `POST` che creano prenotazioni, checkout, preventivi, rimborsi o cambiano stato richiedono header `Idempotency-Key` (UUID, conservato 24 h per utente/IP). Stessa chiave + stesso body → stessa risposta; stessa chiave + body diverso → `422 IDEMPOTENCY_KEY_REUSED`.
+- **Idempotenza**: tutte le `POST` che creano prenotazioni, checkout, preventivi, rimborsi o qualsiasi altra risorsa (strutture, unità, tariffe e stagioni, foto, feed, calendari esterni, export, collegamento a Stripe: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)) o cambiano stato richiedono header `Idempotency-Key` (UUID, conservato 24 h per utente/IP). Stessa chiave + stesso body → stessa risposta; stessa chiave + body diverso → `422 IDEMPOTENCY_KEY_REUSED`. `PUT`, `PATCH` e `DELETE` non la richiedono; per le foto l'impronta della richiesta comprende il contenuto dei file.
 - **Concorrenza ottimistica** sulle modifiche admin: header `If-Match: "<version>"`; versione non corrispondente → `412`.
 
 ## Formato errori
@@ -133,7 +133,7 @@ Sotto `/admin/auth/`, con sessione Sanctum e CSRF:
 Ogni altra rotta `/admin/*` richiede, nell'ordine: sessione valida (2 h di inattività, 12 h assolute), MFA verificata nella sessione, limite di 300 richieste/min per utente, tenant dalla membership.
 
 
-Tutte richiedono utente autenticato con MFA verificata nella sessione e membership `OWNER` nel tenant attivo (nella 1.0 c'è un solo tenant per utente; header `X-Tenant` riservato per il futuro, validato contro le membership).
+Tutte richiedono utente autenticato con MFA verificata nella sessione e membership `OWNER` nel tenant attivo (nella 1.0 c'è un solo tenant per utente; header `X-Tenant` riservato per il futuro, validato contro le membership). Negazione predefinita ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)): un ruolo diverso da `OWNER` riceve `403 FORBIDDEN` sulle rotte di uscita dalla piattaforma, export, pagamenti e rimborsi, Stripe e accessi di supporto; la matrice dei permessi arriverà con la gestione dei collaboratori.
 
 ### Struttura e unità
 | Metodo | Percorso | Note |
