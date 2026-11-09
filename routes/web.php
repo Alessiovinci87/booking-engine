@@ -6,6 +6,7 @@ use App\Http\Controllers\GuestPageController;
 use App\Http\Controllers\IcalFeedController;
 use App\Http\Controllers\SimulatedCheckoutController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Middleware\ProtectMailPreview;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -70,14 +71,15 @@ if (config('payments.gateway') === 'fake' && FakePaymentGateway::allowedIn((stri
         ->name('simulated-checkout.act');
 }
 
-// Casella di anteprima delle email (6.1): solo APP_ENV=local (in testing la rotta esiste ma il
-// controller risponde 404 finché l'ambiente non è local). Mai in staging e produzione.
-if (app()->environment('local', 'testing')) {
+// Casella di anteprima delle email (6.1): APP_ENV=local, e nello staging dimostrativo solo con
+// MAIL_PREVIEW_STAGING=true e per un OWNER con MFA verificata (ProtectMailPreview, ADR-0021). In
+// testing la rotta esiste ma risponde 404 finché un test non cambia l'ambiente. Mai in produzione.
+if (app()->environment('local', 'testing') || (app()->environment('staging') && config('mail.preview.staging'))) {
     Route::get('/dev/mail/{id?}', [DevMailController::class, 'index'])
-        ->middleware('security:page')
+        ->middleware(['security:page', ProtectMailPreview::class])
         ->where('id', '[0-9A-HJKMNP-TV-Z]{26}')
         ->name('dev.mail');
     Route::post('/dev/mail/clear', [DevMailController::class, 'clear'])
-        ->middleware('security:page')
+        ->middleware(['security:page', ProtectMailPreview::class])
         ->name('dev.mail.clear');
 }

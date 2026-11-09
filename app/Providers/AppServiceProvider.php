@@ -51,9 +51,11 @@ class AppServiceProvider extends ServiceProvider
         // SafeHttpFetcher (5.1): DNS e trasporto sostituibili nei test.
         $this->app->bind(HostResolver::class, SystemHostResolver::class);
         $this->app->bind(HttpTransport::class, CurlTransport::class);
-        // Casella di anteprima delle email (6.1): attiva solo con APP_ENV=local.
+        // Casella di anteprima delle email (6.1): APP_ENV=local, oppure staging dimostrativo con
+        // MAIL_PREVIEW_STAGING=true e i messaggi nello store MAIL_PREVIEW_STORE (ADR-0021).
         $this->app->singleton(MailPreviewBox::class, fn ($app): MailPreviewBox => new MailPreviewBox(
             $app, $app->make(Filesystem::class), (string) config('mail.preview.path'), (int) config('mail.preview.limit', 200),
+            is_string(config('mail.preview.store')) && config('mail.preview.store') !== '' ? $app['cache']->store((string) config('mail.preview.store')) : null,
         ));
 
         // Fornitore di pagamento (05), scelto con PAYMENT_GATEWAY: "stripe" (Stripe Connect) oppure

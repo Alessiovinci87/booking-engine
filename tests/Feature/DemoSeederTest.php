@@ -180,6 +180,41 @@ it('in produzione si ferma senza scrivere nulla', function () {
         ->and(User::query()->where('email', DemoSeeder::OWNER_EMAIL)->exists())->toBeFalse();
 });
 
+// Staging dimostrativo (ADR-0021): gateway Stripe in modalità test, niente gateway finto. Il seeder non
+// crea l'account Stripe finto, lascia la struttura in bozza, non crea prenotazioni online né il
+// preventivo pagato e non chiama Stripe; il resto dei dati demo c'è.
+it('con Stripe (staging): struttura in bozza, nessun account finto e nessun pagamento simulato', function () {
+    Http::preventStrayRequests();
+    config(['payments.gateway' => 'stripe']);
+    app()->detectEnvironment(fn () => 'staging');
+
+    try {
+        $this->artisan('db:seed', ['--class' => DemoSeeder::class])
+            ->expectsOutputToContain(__('demo.connect_stripe'))
+            ->assertSuccessful();
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    $tenant = demoTenantId();
+
+    inTenant($tenant, function () {
+        expect(DB::table('properties')->value('status'))->toBe('DRAFT')
+            ->and(DB::table('stripe_accounts')->count())->toBe(0)
+            ->and(DB::table('payments')->where('purpose', '!=', 'OFFLINE')->count())->toBe(0)
+            ->and(DB::table('payments')->where('purpose', 'OFFLINE')->count())->toBe(2)
+            ->and(DB::table('reservations')->where('channel', '!=', 'MANUAL')->count())->toBe(0)
+            ->and(DB::table('reservations')->selectRaw('status, count(*) as n')->groupBy('status')->orderBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all())
+            ->toBe(['CANCELLED' => 1, 'CONFIRMED' => 3])
+            ->and(DB::table('quotes')->pluck('status')->all())->toBe(['SENT', 'SENT'])
+            ->and(DB::table('external_calendars')->count())->toBe(2)
+            ->and(DB::table('ics_feeds')->where('status', 'ACTIVE')->count())->toBe(4)
+            ->and(DB::table('inventory_occupancies')->where('kind', 'MANUAL_BLOCK')->where('status', 'ACTIVE')->count())->toBe(1);
+    });
+
+    expect(occupancyViolations($tenant))->toBe([]);
+});
+
 // Issue #92: i giorni dei dati demo partono da "oggi" nel fuso della struttura, anche tra le 00:00 e
 // le 01:00 ora italiana, quando in UTC è ancora il giorno prima. Gli E2E usano lo stesso fuso.
 it('conta i giorni dei dati demo da oggi nel fuso della struttura, anche alle 00:30 ora italiana', function (string $utc, string $romeToday) {
