@@ -149,7 +149,7 @@ describe('Refund (03 sezione 3)', function () {
         expect($violations)->toBe([]);
     });
 
-    it('atteso-fallito #101: markSucceeded e markFailed solo da PENDING (FAILED→SUCCEEDED solo offline, SUCCEEDED→FAILED solo da Stripe)', function () {
+    it('#101: markSucceeded e markFailed solo da PENDING (FAILED→SUCCEEDED solo offline, SUCCEEDED→FAILED solo da Stripe)', function () {
         $violations = [
             ...guardViolations($this->fx['tenant'], 'refunds', $this->refund->id, RefundStatus::cases(), [RefundStatus::PENDING], $this->reset,
                 fn () => $this->machine->markSucceeded(($this->fresh)(), 're_guard'), 'Refund::markSucceeded'),
@@ -157,7 +157,7 @@ describe('Refund (03 sezione 3)', function () {
                 fn () => $this->machine->markFailed(($this->fresh)()), 'Refund::markFailed'),
         ];
 
-        expectedFailure('#101', fn () => expect($violations)->toBe([]));
+        expect($violations)->toBe([]);
     });
 });
 
