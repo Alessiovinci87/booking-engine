@@ -83,6 +83,18 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::post('quotes', [QuoteController::class, 'store'])->name('admin.quotes.store');
         Route::post('quotes/{quote}/send', [QuoteController::class, 'send'])->name('admin.quotes.send');
         Route::post('quotes/{quote}/revoke', [QuoteController::class, 'revoke'])->name('admin.quotes.revoke');
+
+        // POST che cambiano lo stato di conflitti, eventi esterni, feed, uscita del cliente e accessi di
+        // supporto: Idempotency-Key obbligatoria come per le altre (07, verifica pre-pilota).
+        Route::post('external-events/{event}/remove', [ExternalCalendarController::class, 'removeEvent'])->name('admin.external-events.remove');
+        Route::post('ics-feeds/{feed}/rotate', [IcsFeedController::class, 'rotate'])->name('admin.ics-feeds.rotate');
+        Route::post('conflicts/{conflict}/investigate', [ConflictController::class, 'investigate'])->name('admin.conflicts.investigate');
+        Route::post('conflicts/{conflict}/resolve', [ConflictController::class, 'resolve'])->name('admin.conflicts.resolve');
+        Route::post('conflicts/{conflict}/ignore', [ConflictController::class, 'ignore'])->name('admin.conflicts.ignore');
+        Route::post('external-events/{event}/not-echo', [ConflictController::class, 'notAnEcho'])->name('admin.external-events.not-echo');
+        Route::post('tenant/offboarding/start', [TenantOffboardingController::class, 'start'])->middleware('reauth')->name('admin.tenant.offboarding.start');
+        Route::post('tenant/offboarding/channels/{feed}/confirm-removed', [TenantOffboardingController::class, 'confirmRemoved'])->middleware('reauth')->name('admin.tenant.offboarding.confirm-removed');
+        Route::post('support-access/{grant}/revoke', [SupportAccessController::class, 'revoke'])->middleware('reauth')->name('admin.support-access.revoke');
     });
 
     // Chiamate al servizio di pagamento fuori transazione (05): il servizio apre i propri passi.
@@ -141,19 +153,13 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::get('units/{unit}/external-calendars', [ExternalCalendarController::class, 'index'])->name('admin.units.external-calendars.index');
         Route::delete('external-calendars/{calendar}', [ExternalCalendarController::class, 'destroy'])->name('admin.external-calendars.destroy');
         Route::get('external-calendars/{calendar}/runs', [ExternalCalendarController::class, 'runs'])->name('admin.external-calendars.runs');
-        Route::post('external-events/{event}/remove', [ExternalCalendarController::class, 'removeEvent'])->name('admin.external-events.remove');
         Route::get('units/{unit}/calendar-checklist', [ExternalCalendarController::class, 'checklist'])->name('admin.units.calendar-checklist');
         Route::post('units/{unit}/calendar-checklist/confirm', [ExternalCalendarController::class, 'confirmChecklist'])->name('admin.units.calendar-checklist.confirm');
 
         Route::get('units/{unit}/ics-feeds', [IcsFeedController::class, 'index'])->name('admin.units.ics-feeds.index');
         Route::post('units/{unit}/ics-feeds', [IcsFeedController::class, 'store'])->name('admin.units.ics-feeds.store');
-        Route::post('ics-feeds/{feed}/rotate', [IcsFeedController::class, 'rotate'])->name('admin.ics-feeds.rotate');
 
         Route::get('conflicts', [ConflictController::class, 'index'])->name('admin.conflicts.index');
-        Route::post('conflicts/{conflict}/investigate', [ConflictController::class, 'investigate'])->name('admin.conflicts.investigate');
-        Route::post('conflicts/{conflict}/resolve', [ConflictController::class, 'resolve'])->name('admin.conflicts.resolve');
-        Route::post('conflicts/{conflict}/ignore', [ConflictController::class, 'ignore'])->name('admin.conflicts.ignore');
-        Route::post('external-events/{event}/not-echo', [ConflictController::class, 'notAnEcho'])->name('admin.external-events.not-echo');
 
         Route::get('quotes', [QuoteController::class, 'index'])->name('admin.quotes.index');
 
@@ -165,8 +171,6 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
 
         // Uscita del cliente (7.1; 06, 09, ADR-0018).
         Route::get('tenant/offboarding', [TenantOffboardingController::class, 'show'])->name('admin.tenant.offboarding');
-        Route::post('tenant/offboarding/start', [TenantOffboardingController::class, 'start'])->middleware('reauth')->name('admin.tenant.offboarding.start');
-        Route::post('tenant/offboarding/channels/{feed}/confirm-removed', [TenantOffboardingController::class, 'confirmRemoved'])->middleware('reauth')->name('admin.tenant.offboarding.confirm-removed');
         Route::post('tenant/export', [TenantOffboardingController::class, 'export'])->middleware('reauth')->name('admin.tenant.export');
         Route::get('tenant/exports', [TenantOffboardingController::class, 'exports'])->name('admin.tenant.exports');
         Route::get('tenant/exports/{export}/download', [TenantOffboardingController::class, 'download'])->middleware(['signed:relative', 'reauth'])->name('admin.tenant.exports.download');
@@ -174,7 +178,6 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
 
         // Accessi di supporto (7.5; 08, ADR-0018): elenco visibile al gestore e revoca.
         Route::get('support-access', [SupportAccessController::class, 'index'])->name('admin.support-access.index');
-        Route::post('support-access/{grant}/revoke', [SupportAccessController::class, 'revoke'])->middleware('reauth')->name('admin.support-access.revoke');
     });
 });
 

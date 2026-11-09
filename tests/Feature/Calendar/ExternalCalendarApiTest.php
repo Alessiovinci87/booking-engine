@@ -91,7 +91,7 @@ it('cambio di URL: gli eventi del vecchio URL restano finché il nuovo non li co
     expect($events['b2@booking.com']->status)->toBe(ExternalEventStatus::ACTIVE)
         ->and($events['b1@booking.com']->status)->toBe(ExternalEventStatus::ACTIVE);
 
-    $this->postJson("/api/v1/admin/external-events/{$events['b2@booking.com']->id}/remove")->assertOk()->assertJsonPath('data.status', 'REMOVED');
+    panelPost($this, "/api/v1/admin/external-events/{$events['b2@booking.com']->id}/remove")->assertOk()->assertJsonPath('data.status', 'REMOVED');
 });
 
 it('disattiva, riattiva, rimuove (eventi rimossi su richiesta del gestore) e storico', function () {

@@ -99,13 +99,13 @@ it('"non è un\'eco": torna NONE, viene riesportata e partecipa ai conflitti', f
     $echo = calendarEvents($booking)['closed-123@booking.com'];
     signedInOwner($this, $fx['tenant']);
 
-    $response = $this->postJson("/api/v1/admin/external-events/{$echo->id}/not-echo")->assertOk();
+    $response = panelPost($this, "/api/v1/admin/external-events/{$echo->id}/not-echo")->assertOk();
 
     expect($response->json('data.echo_kind'))->toBe('NONE')
         ->and($response->json('data.conflicts'))->toHaveCount(1)
         ->and(implode(',', uidsIn($fx, ChannelSource::AIRBNB, $airbnb['calendar']->id)))->toContain('ext-'.$echo->id);
 
-    $this->postJson("/api/v1/admin/external-events/{$echo->id}/not-echo")->assertStatus(409);
+    panelPost($this, "/api/v1/admin/external-events/{$echo->id}/not-echo")->assertStatus(409);
     expect(fn () => inTenant($fx['tenant'], fn () => app(ConflictService::class)->notAnEcho(calendarEvents($booking)['closed-123@booking.com'])))
         ->toThrow(IllegalTransition::class);
 });

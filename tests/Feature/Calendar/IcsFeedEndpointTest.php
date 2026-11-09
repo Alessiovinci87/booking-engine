@@ -114,8 +114,8 @@ it('API: rotazione → vecchio FROZEN con scadenza a 7 giorni, nuovo ACTIVE; il 
     [$feed, $oldToken] = feedWithToken($fx);
     signedInOwner($this, $fx['tenant']);
 
-    $new = $this->postJson("/api/v1/admin/ics-feeds/{$feed->id}/rotate")->assertCreated()->json('data');
-    $this->postJson("/api/v1/admin/ics-feeds/{$feed->id}/rotate")->assertStatus(409);
+    $new = panelPost($this, "/api/v1/admin/ics-feeds/{$feed->id}/rotate")->assertCreated()->json('data');
+    panelPost($this, "/api/v1/admin/ics-feeds/{$feed->id}/rotate")->assertStatus(409);
     $list = collect($this->getJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds")->json('data'))->keyBy('id');
 
     expect($new['status'])->toBe('ACTIVE')
