@@ -67,6 +67,8 @@ function fakeCalendarHttp(): FakeTransport
         public function resolve(string $host): array
         {
             return match (true) {
+                // Come SystemHostResolver: un IP letterale si restituisce così com'è.
+                filter_var($host, FILTER_VALIDATE_IP) !== false => [$host],
                 str_starts_with($host, 'internal.') => ['10.0.0.8'],
                 str_ends_with($host, '.example.com') => ['93.184.216.34'],
                 default => [],
