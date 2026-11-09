@@ -110,7 +110,7 @@ final class StripeSimulator
     {
         $event = [
             'id' => $eventId ?? 'evt_test_'.(++$this->sequence), 'object' => 'event', 'type' => $type, 'account' => $account,
-            'api_version' => '2026-10-28.endive', 'created' => now()->getTimestamp(), 'livemode' => false,
+            'api_version' => '2026-09-30.endive', 'created' => now()->getTimestamp(), 'livemode' => false,
             'data' => ['object' => $object], 'pending_webhooks' => 1, 'request' => ['id' => null, 'idempotency_key' => null],
         ];
         $payload = json_encode($event, JSON_THROW_ON_ERROR);

@@ -18,7 +18,7 @@ jobs:
   stripe:
     name: Suite Stripe/* in modalità test
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
 
     services:
       postgres:
@@ -122,3 +122,12 @@ jobs:
           esac
           php artisan config:clear
           php vendor/bin/pest -c phpunit.stripe.xml
+
+      - name: Test lenti Stripe/* (gruppo stripe-slow, fino a 15 minuti)
+        timeout-minutes: 20
+        env:
+          STRIPE_SECRET: ${{ secrets.STRIPE_SECRET }}
+          STRIPE_TEST_CONNECTED_ACCOUNT: ${{ vars.STRIPE_TEST_CONNECTED_ACCOUNT }}
+          STRIPE_LIVE_TESTS: '1'
+          STRIPE_SLOW_TESTS: '1'
+        run: php vendor/bin/pest -c phpunit.stripe.xml --group stripe-slow
