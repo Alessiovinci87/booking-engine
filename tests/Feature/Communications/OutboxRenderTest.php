@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Mail;
 const OUTBOX_REPLACEMENTS = [
     'reservation' => ['code', 'property', 'unit', 'check_in', 'check_out', 'amount', 'guest'],
     'calendar' => ['check_in', 'check_out', 'source', 'unit', 'property'],
-    'quote' => ['property', 'unit', 'check_in', 'check_out', 'amount', 'expires_at'],
+    'quote' => ['property', 'unit', 'check_in', 'check_out', 'amount', 'expires_at', 'timezone'],
 ];
 
 function outboxLangKey(string $type): string

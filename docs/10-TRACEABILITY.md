@@ -19,6 +19,7 @@ Convenzioni dei test: `Unit/…` (Pest, senza database), `Feature/…` (Pest con
 | `ReservationStateMachine` | transizioni T1–T18 | 03 |
 | `GuestPrivacyService` | export e anonimizzazione dell'ospite su tutte le copie (I22) | 09, ADR-0014 |
 | `IdempotencyCacheIndex` | collega le risposte salvate dall'Idempotency-Key a ospiti e preventivi; l'anonimizzazione e la conservazione dei preventivi le cancellano (I22) | ADR-0011, ADR-0020 |
+| `PropertyClock`, `EmailDates` | "oggi" lato server e istanti scelti dal gestore nel fuso della struttura; date leggibili nelle email (IT "10/07/2027", EN "10 July 2027") (test: `Feature/PropertyTimeAndEmailDatesTest`) | 01, 05, 09; verifica pre-pilota |
 | `OperationalAlerts` | allerte interne di 08: log ed email alla piattaforma, con limite di frequenza | 08, ADR-0014 |
 | `MetricsService` | fatturato diretto, commissioni OTA evitate, beneficio diretto stimato | 01, ADR-0014 |
 | `TransactionalMailer` | email transazionali dall'outbox: driver `log` con anteprima locale, adattatore Resend | 01, 09, ADR-0014 |
@@ -40,7 +41,7 @@ Convenzioni dei test: `Unit/…` (Pest, senza database), `Feature/…` (Pest con
 | `IcsFeedBuilder` | contenuto del feed per destinazione | 06 |
 | `IcsFeedLifecycle` | `ACTIVE` / `FROZEN` / `RETIRED`, rotazione | 06 |
 | `OffboardingService`, `TenantDataPurger`, `TenantExportBuilder` | uscita del cliente: avvio, export, ritiro dei feed, cancellazione secondo il DPA | 06, 09, ADR-0018 |
-| `RetentionService`, `GuestPrivacyService` | conservazione per categoria (simulazione finché non validata) e anonimizzazione | 09, ADR-0018 |
+| `RetentionService`, `GuestPrivacyService` | conservazione per categoria (simulazione finché non validata; durate in giorni o in mesi di calendario, `retention_months`) e anonimizzazione | 09, ADR-0018 |
 | `SupportAccessService` | accesso di supporto in sola lettura: operatori, autorizzazioni a tempo, revoca, letture | 08, ADR-0018 |
 | `AuditLogger` | audit senza valori personali | 02, 08 |
 | `SafeHttpFetcher` | download di URL forniti dagli utenti | 06, 08 |

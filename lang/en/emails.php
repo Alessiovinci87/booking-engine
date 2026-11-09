@@ -95,7 +95,7 @@ return [
     ],
     'quote_sent' => [
         'subject' => 'Your quote for :property',
-        'lines' => ['Here is the quote for :unit from :check_in to :check_out: total :amount.', 'The quote is valid until :expires_at (UTC). You can accept it and pay from the link below.'],
+        'lines' => ['Here is the quote for :unit from :check_in to :check_out: total :amount.', 'The quote is valid until :expires_at (property time, :timezone). You can accept it and pay from the link below.'],
     ],
     // Manager account (6.11): the panel sends these in Italian; English kept aligned for completeness.
     'account' => [

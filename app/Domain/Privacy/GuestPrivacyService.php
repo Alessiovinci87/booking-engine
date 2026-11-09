@@ -7,6 +7,7 @@ use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\InventoryConflict;
 use App\Domain\Inventory\Models\Property;
 use App\Domain\Inventory\Models\Unit;
+use App\Domain\Inventory\PropertyClock;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Payments\Models\Refund;
 use App\Domain\Quotes\Models\Quote;
@@ -144,9 +145,10 @@ final class GuestPrivacyService
             return $guest;
         }
 
-        $reservations = Reservation::query()->where('guest_id', $guest->id)->lockForUpdate()->get();
-        $today = CarbonImmutable::now()->startOfDay();
-        $active = $reservations->first(fn (Reservation $r): bool => $r->status->occupies() && $r->stay->checkOut->greaterThan($today));
+        $reservations = Reservation::query()->with('unit.property')->where('guest_id', $guest->id)->lockForUpdate()->get();
+        // "Oggi" nel fuso della struttura della prenotazione, non in UTC.
+        $active = $reservations->first(fn (Reservation $r): bool => $r->status->occupies()
+            && $r->stay->checkOut->greaterThan(PropertyClock::today($r->unit->property->timezone)));
 
         if ($active !== null) {
             throw BusinessRuleViolation::make(409, 'GUEST_HAS_ACTIVE_RESERVATION', ['reservation_code' => $active->code]);

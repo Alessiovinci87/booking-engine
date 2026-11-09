@@ -2,6 +2,7 @@
 
 namespace App\Domain\Quotes\Outbox;
 
+use App\Domain\Communications\EmailDates;
 use App\Domain\Communications\TransactionalEmail;
 use App\Domain\Communications\TransactionalMailer;
 use App\Domain\Quotes\Enums\QuoteStatus;
@@ -33,10 +34,12 @@ final class SendQuoteEmail implements OutboxHandler
         $replace = [
             'property' => $property->name,
             'unit' => $quote->unit->name,
-            'check_in' => $quote->stay->checkIn->toDateString(),
-            'check_out' => $quote->stay->checkOut->toDateString(),
+            'check_in' => EmailDates::date($quote->stay->checkIn, $locale),
+            'check_out' => EmailDates::date($quote->stay->checkOut, $locale),
             'amount' => (string) Number::currency($quote->final_total_cents / 100, in: $quote->currency, locale: $locale),
-            'expires_at' => $quote->expires_at->format('Y-m-d H:i'),
+            // Scadenza nel fuso della struttura, non in UTC.
+            'expires_at' => EmailDates::dateTime($quote->expires_at, $locale, $property->timezone),
+            'timezone' => $property->timezone,
         ];
 
         /** @var list<string> $lines */

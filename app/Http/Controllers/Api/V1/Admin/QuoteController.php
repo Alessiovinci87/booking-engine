@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Inventory\Models\Unit;
+use App\Domain\Inventory\PropertyClock;
 use App\Domain\Pricing\Money;
 use App\Domain\Quotes\Enums\QuoteStatus;
 use App\Domain\Quotes\Models\Quote;
@@ -18,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Preventivi del pannello (07 "Preventivi"): elenco, creazione (Idempotency-Key), dettaglio, invio
@@ -60,7 +62,8 @@ final class QuoteController extends Controller
     {
         $validated = $request->validate([
             'unit_id' => ['required', 'uuid'],
-            'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before:2100-01-01'],
+            // "Oggi" e scadenza nel fuso della struttura: controllati dopo aver letto l'unità.
+            'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in', 'before:2100-01-01'],
             'adults' => ['required', 'integer', 'between:1,50'],
             'children' => ['sometimes', 'integer', 'between:0,50'],
@@ -68,7 +71,7 @@ final class QuoteController extends Controller
             'guest_name' => ['sometimes', 'nullable', 'string', 'max:200'],
             'guest_email' => ['sometimes', 'nullable', 'string', 'email:rfc', 'max:254'],
             'guest_locale' => ['sometimes', Rule::enum(Locale::class)],
-            'expires_at' => ['sometimes', 'nullable', 'date', 'after:now', 'before:+90 days'],
+            'expires_at' => ['sometimes', 'nullable', 'date'],
         ]);
 
         $stay = StayRange::of($validated['check_in'], $validated['check_out']);
@@ -77,14 +80,31 @@ final class QuoteController extends Controller
             return $this->tooLong();
         }
 
-        $unit = Unit::query()->findOrFail((string) $validated['unit_id']);
+        $unit = Unit::query()->with('property')->findOrFail((string) $validated['unit_id']);
+        $timezone = $unit->property->timezone;
+        $today = PropertyClock::today($timezone);
+        $expiresAt = isset($validated['expires_at']) ? PropertyClock::localInstant((string) $validated['expires_at'], $timezone) : null;
+        $errors = [];
+
+        if ($stay->checkIn->lessThan($today)) {
+            $errors['check_in'] = __('validation.after_or_equal', ['attribute' => 'check_in', 'date' => $today->toDateString()]);
+        }
+
+        if ($expiresAt !== null && ($expiresAt->lessThanOrEqualTo(CarbonImmutable::now()) || $expiresAt->greaterThanOrEqualTo(CarbonImmutable::now()->addDays(90)))) {
+            $errors['expires_at'] = __('quotes.validation.expires_at_range');
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
         $email = isset($validated['guest_email']) ? mb_strtolower(trim((string) $validated['guest_email'])) : null;
         $name = isset($validated['guest_name']) && trim((string) $validated['guest_name']) !== '' ? trim((string) $validated['guest_name']) : null;
 
         $quote = $this->quotes->create(
             $unit, $stay, (int) $validated['adults'], (int) ($validated['children'] ?? 0), (int) ($validated['discount_cents'] ?? 0),
             $name, $email === '' ? null : $email, Locale::from((string) ($validated['guest_locale'] ?? Locale::IT->value)),
-            isset($validated['expires_at']) ? CarbonImmutable::parse((string) $validated['expires_at'])->utc() : null,
+            $expiresAt,
         );
 
         return new JsonResponse(['data' => self::present($quote->load(['unit', 'activeReservation']))], 201);

@@ -11,6 +11,7 @@ use App\Domain\Reservations\Enums\ReservationStatus;
 use App\Domain\Tenancy\Enums\TenantExportStatus;
 use App\Domain\Tenancy\Models\TenantExport;
 use App\Domain\Tenancy\Offboarding\OffboardingService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -56,15 +57,16 @@ function sentOutboxRow(string $tenant, string $status, ?string $sentAt): void
     ]));
 }
 
-it('ha le categorie A–H con i valori provvisori di 09, nessuna validata', function () {
+it('ha le categorie A–H con i valori provvisori di 09 (mesi di calendario per "24 mesi" e "10 anni"), nessuna validata', function () {
     $policies = retention()->policies();
 
     expect(array_keys($policies))->toEqualCanonicalizing(array_map(fn (RetentionCategory $c) => $c->value, RetentionCategory::cases()))
-        ->and($policies['A_ADMINISTRATIVE']->retention_days)->toBe(3650)
-        ->and($policies['B_GUEST_IDENTITY']->retention_days)->toBe(730)
+        ->and($policies['A_ADMINISTRATIVE']->duration())->toBe(['months' => 120])
+        ->and($policies['C_PAYMENT_REFERENCES']->duration())->toBe(['months' => 120])
+        ->and($policies['B_GUEST_IDENTITY']->duration())->toBe(['months' => 24])
         ->and($policies['D_UNCONCLUDED_ATTEMPTS']->retention_days)->toBe(90)
         ->and($policies['E_IMPORTED_EVENTS']->retention_days)->toBe(30)
-        ->and($policies['F_SECURITY_AUDIT']->retention_days)->toBe(730)
+        ->and($policies['F_SECURITY_AUDIT']->duration())->toBe(['months' => 24])
         ->and($policies['G_COMMUNICATIONS']->retention_days)->toBe(30)
         ->and(collect($policies)->every(fn (RetentionPolicy $p) => $p->validated_at === null))->toBeTrue();
 });
@@ -78,11 +80,11 @@ it('simulazione: categorie non validate, conteggi nell\'audit e nessuna modifica
 
     $report = retention()->runTenant($fx['tenant'], now()->toImmutable());
 
-    expect($report['B_GUEST_IDENTITY'])->toBe(['mode' => 'simulation', 'days' => 730, 'rows' => 1])
+    expect($report['B_GUEST_IDENTITY'])->toBe(['mode' => 'simulation', 'months' => 24, 'rows' => 1])
         ->and($report['G_COMMUNICATIONS']['rows'])->toBeGreaterThanOrEqual(1)
         ->and($report['F_SECURITY_AUDIT']['rows'])->toBeGreaterThanOrEqual(1)
         ->and($report['C_PAYMENT_REFERENCES']['rows'])->toBe(1)
-        ->and($report['A_ADMINISTRATIVE'])->toBe(['mode' => 'simulation', 'days' => 3650, 'rows' => 1])
+        ->and($report['A_ADMINISTRATIVE'])->toBe(['mode' => 'simulation', 'months' => 120, 'rows' => 1])
         ->and(tenantCount($fx['tenant'], 'reservations'))->toBe(1)
         ->and(tenantCount($fx['tenant'], 'payments'))->toBe(1)
         ->and(tenantCount($fx['tenant'], 'outbox_messages', ['status' => 'SENT']))->toBeGreaterThanOrEqual(1)
@@ -124,7 +126,7 @@ it('B validata (I22): anonimizza su tutte le copie gli ospiti con l\'ultimo chec
     $report = retention()->runTenant($fx['tenant'], now()->toImmutable());
 
     $guest = inTenant($fx['tenant'], fn () => DB::table('guests')->where('id', $old->guest_id)->first());
-    expect($report['B_GUEST_IDENTITY'])->toBe(['mode' => 'applied', 'days' => 730, 'rows' => 1])
+    expect($report['B_GUEST_IDENTITY'])->toBe(['mode' => 'applied', 'months' => 24, 'rows' => 1])
         ->and($guest->anonymized_at)->not->toBeNull()
         ->and($guest->last_name)->toBe('[rimosso]')
         ->and($guest->email)->not->toContain('example.test')
@@ -264,4 +266,19 @@ it('comando: stato, validazione con nome e data, esecuzione', function () {
         ->and($policy->retention_days)->toBe(45);
 
     $this->artisan('retention', ['action' => 'run', '--tenant' => $fx['slug']])->expectsOutputToContain('B_GUEST_IDENTITY')->assertSuccessful();
+});
+
+it('validazione in mesi di calendario: --months sostituisce i giorni; --days e --months insieme rifiutati', function () {
+    $this->artisan('retention', ['action' => 'validate', 'category' => 'H', '--by' => 'Avv. Prova', '--date' => '2026-11-01', '--days' => '30', '--months' => '2'])->assertFailed();
+
+    $this->artisan('retention', ['action' => 'validate', 'category' => 'H', '--by' => 'Avv. Prova', '--date' => '2026-11-01', '--months' => '2'])
+        ->expectsConfirmation(__('privacy.retention.confirm_validate'), 'yes')
+        ->expectsOutputToContain('2 mesi')
+        ->assertSuccessful();
+
+    $policy = RetentionPolicy::query()->where('category', 'H_PASSWORD_RESET_LINKS')->sole();
+    expect($policy->retention_days)->toBeNull()
+        ->and($policy->retention_months)->toBe(2)
+        // 30 aprile meno due mesi di calendario: 28 febbraio, senza sconfinare a marzo.
+        ->and($policy->cutoff(CarbonImmutable::parse('2027-04-30 03:00:00'))->toDateTimeString())->toBe('2027-02-28 03:00:00');
 });

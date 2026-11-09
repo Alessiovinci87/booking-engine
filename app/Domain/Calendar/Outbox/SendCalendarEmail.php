@@ -3,6 +3,7 @@
 namespace App\Domain\Calendar\Outbox;
 
 use App\Domain\Calendar\Models\ExternalCalendar;
+use App\Domain\Communications\EmailDates;
 use App\Domain\Communications\TransactionalEmail;
 use App\Domain\Communications\TransactionalMailer;
 use App\Domain\Inventory\Models\InventoryConflict;
@@ -32,7 +33,7 @@ final class SendCalendarEmail implements OutboxHandler
             }
 
             $unitId = $conflict->unit_id;
-            $replace = ['check_in' => $conflict->stay->checkIn->toDateString(), 'check_out' => $conflict->stay->checkOut->toDateString()];
+            $replace = ['check_in' => EmailDates::date($conflict->stay->checkIn, 'it'), 'check_out' => EmailDates::date($conflict->stay->checkOut, 'it')];
             $path = '/app/conflitti';
         } else {
             $calendar = ExternalCalendar::query()->find($message->payloadId('external_calendar_id'));

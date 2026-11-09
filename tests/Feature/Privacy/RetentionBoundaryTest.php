@@ -44,7 +44,7 @@ function boundaryAudit(string $tenant, string $occurredAt): string
     return $id;
 }
 
-it('B: ospite con check-out esattamente 730 giorni fa incluso, un giorno dopo escluso; audit applicato coerente e senza dati personali', function () {
+it('B: ospite con check-out esattamente 24 mesi di calendario fa incluso (730 giorni non bastano), un giorno dopo escluso; audit applicato coerente e senza dati personali', function () {
     $fx = bookableTenant();
     $onLimit = reservationIn($fx, ReservationStatus::CONFIRMED, '[2027-07-10,2027-07-14)');
     $dayAfter = reservationIn($fx, ReservationStatus::CONFIRMED, '[2027-07-20,2027-07-23)');
@@ -53,14 +53,19 @@ it('B: ospite con check-out esattamente 730 giorni fa incluso, un giorno dopo es
     // Secondo ospite: check-out il giorno dopo il limite.
     inTenant($fx['tenant'], fn () => DB::table('reservations')->where('id', $dayAfter->id)->update(['stay' => '[2027-07-12,2027-07-15)']));
 
+    // 24 mesi di calendario, non 730 giorni: con il 29 febbraio 2028 di mezzo, 730 giorni dopo il limite non è ancora raggiunto.
     $this->travelTo(CarbonImmutable::parse('2027-07-14 03:00:00')->addDays(730));
-    expect(boundaryRetention()->runTenant($fx['tenant'], now()->toImmutable())['B_GUEST_IDENTITY'])->toBe(['mode' => 'simulation', 'days' => 730, 'rows' => 1]);
+    expect(now()->toDateString())->toBe('2029-07-13')
+        ->and(boundaryRetention()->runTenant($fx['tenant'], now()->toImmutable())['B_GUEST_IDENTITY'])->toBe(['mode' => 'simulation', 'months' => 24, 'rows' => 0]);
+
+    $this->travelTo(CarbonImmutable::parse('2027-07-14 03:00:00')->addMonthsNoOverflow(24));
+    expect(boundaryRetention()->runTenant($fx['tenant'], now()->toImmutable())['B_GUEST_IDENTITY'])->toBe(['mode' => 'simulation', 'months' => 24, 'rows' => 1]);
 
     boundaryValidate(RetentionCategory::B_GUEST_IDENTITY);
     $report = boundaryRetention()->runTenant($fx['tenant'], now()->toImmutable());
 
     $anonymized = fn (string $guest) => inTenant($fx['tenant'], fn () => DB::table('guests')->where('id', $guest)->value('anonymized_at'));
-    expect($report['B_GUEST_IDENTITY'])->toBe(['mode' => 'applied', 'days' => 730, 'rows' => 1])
+    expect($report['B_GUEST_IDENTITY'])->toBe(['mode' => 'applied', 'months' => 24, 'rows' => 1])
         ->and($anonymized($onLimit->guest_id))->not->toBeNull()
         ->and($anonymized($dayAfter->guest_id))->toBeNull();
 
@@ -72,12 +77,12 @@ it('B: ospite con check-out esattamente 730 giorni fa incluso, un giorno dopo es
     expect(boundaryRetention()->runTenant($fx['tenant'], now()->toImmutable())['B_GUEST_IDENTITY']['rows'])->toBe(0);
 });
 
-it('G e F: messaggio inviato e riga di audit esattamente al limite inclusi, un secondo dopo esclusi', function () {
+it('G e F (30 giorni, 24 mesi): messaggio inviato e riga di audit esattamente al limite inclusi, un secondo dopo esclusi', function () {
     $fx = bookableTenant();
     $this->travelTo('2028-03-01 03:00:00');
     $now = now()->toImmutable();
     $g30 = $now->subDays(30);
-    $f730 = $now->subDays(730);
+    $f730 = $now->subMonthsNoOverflow(24); // 24 mesi di calendario
     $gOn = boundaryOutbox($fx['tenant'], $g30->toDateTimeString());
     $gAfter = boundaryOutbox($fx['tenant'], $g30->addSecond()->toDateTimeString());
     $fOn = boundaryAudit($fx['tenant'], $f730->toDateTimeString());
@@ -93,7 +98,7 @@ it('G e F: messaggio inviato e riga di audit esattamente al limite inclusi, un s
         ->and($exists('audit_log', $fOn))->toBeFalse()
         ->and($exists('audit_log', $fAfter))->toBeTrue()
         ->and($report['G_COMMUNICATIONS']['mode'])->toBe('applied')
-        ->and($report['F_SECURITY_AUDIT'])->toBe(['mode' => 'applied', 'days' => 730, 'rows' => 1]);
+        ->and($report['F_SECURITY_AUDIT'])->toBe(['mode' => 'applied', 'months' => 24, 'rows' => 1]);
 });
 
 it('E: evento importato con check-out esattamente 30 giorni fa incluso, un giorno dopo escluso', function () {

@@ -25,7 +25,8 @@ final class RetentionCommand extends Command
         {--tenant= : Slug del tenant per run}
         {--by= : Chi ha validato (nome del professionista, 3-100 caratteri)}
         {--date= : Data della validazione, AAAA-MM-GG, non nel futuro}
-        {--days= : Durata validata in giorni, se diversa da quella attuale}';
+        {--days= : Durata validata in giorni, se diversa da quella attuale}
+        {--months= : Durata validata in mesi di calendario, se diversa da quella attuale}';
 
     protected $description = 'Conservazione dei dati: stato delle categorie, esecuzione del job, validazione';
 
@@ -47,13 +48,13 @@ final class RetentionCommand extends Command
             $policy = $retention->policies()[$category->value] ?? null;
             $rows[] = [
                 $category->value,
-                $policy->retention_days ?? '-',
+                $policy === null ? '-' : self::duration($policy->duration()),
                 $policy?->action->value ?? '-',
                 $policy?->validated_at === null ? __('privacy.retention.simulation') : __('privacy.retention.validated', ['by' => $policy->validated_by, 'date' => $policy->validated_at->toDateString()]),
             ];
         }
 
-        $this->table(['categoria', 'giorni', 'azione', 'stato'], $rows);
+        $this->table(['categoria', 'durata', 'azione', 'stato'], $rows);
 
         return self::SUCCESS;
     }
@@ -90,6 +91,7 @@ final class RetentionCommand extends Command
         $by = trim((string) $this->option('by'));
         $date = (string) $this->option('date');
         $days = $this->option('days');
+        $months = $this->option('months');
 
         if ($category === null) {
             return $this->refuse(__('privacy.retention.unknown_category'));
@@ -109,6 +111,10 @@ final class RetentionCommand extends Command
             return $this->refuse(__('privacy.retention.invalid_days'));
         }
 
+        if ($months !== null && ($days !== null || ! ctype_digit((string) $months) || (int) $months < 1 || (int) $months > 1200)) {
+            return $this->refuse(__('privacy.retention.invalid_months'));
+        }
+
         $this->warn(__('privacy.retention.validate_warning', ['category' => $category->value]));
 
         if (! $this->confirm(__('privacy.retention.confirm_validate'))) {
@@ -117,21 +123,29 @@ final class RetentionCommand extends Command
             return self::FAILURE;
         }
 
-        $policy = $retention->validate($category, $by, $validatedAt, $days === null ? null : (int) $days);
-        $this->info(__('privacy.retention.validated_done', ['category' => $category->value, 'days' => $policy->retention_days]));
+        $policy = $retention->validate($category, $by, $validatedAt, $days === null ? null : (int) $days, $months === null ? null : (int) $months);
+        $this->info(__('privacy.retention.validated_done', ['category' => $category->value, 'duration' => self::duration($policy->duration())]));
 
         return self::SUCCESS;
     }
 
-    /** @param  array<string, array{mode: string, days: int, rows: int}>  $report */
+    /** @param  array<string, array{mode: string, days?: int, months?: int, rows: int}>  $report */
     private function report(string $scope, array $report): void
     {
         $this->line($scope);
-        $this->table(['categoria', 'modalità', 'giorni', 'righe'], array_map(
-            fn (string $category, array $row): array => [$category, $row['mode'], $row['days'], $row['rows']],
+        $this->table(['categoria', 'modalità', 'durata', 'righe'], array_map(
+            fn (string $category, array $row): array => [$category, $row['mode'], self::duration($row), $row['rows']],
             array_keys($report),
             $report,
         ));
+    }
+
+    /** @param  array{days?: int, months?: int}  $duration */
+    private static function duration(array $duration): string
+    {
+        return isset($duration['months'])
+            ? (string) __('privacy.retention.months', ['n' => $duration['months']])
+            : (string) __('privacy.retention.days', ['n' => $duration['days'] ?? 0]);
     }
 
     private static function category(string $value): ?RetentionCategory

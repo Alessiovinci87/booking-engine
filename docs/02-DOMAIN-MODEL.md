@@ -132,7 +132,7 @@ Sono personali anche i campi di testo libero che possono contenere dati dell'osp
 Come 1.0. `OutboxMessage.payload` viene svuotato 30 giorni dopo l'invio (09).
 
 ### RetentionPolicy
-Configurazione per categoria di dati (09): `category`, `retention_days`, `action` (`ANONYMIZE`, `DELETE`), `legal_basis_note`, `validated_by`, `validated_at`. Nessuna durata è scritta nel codice.
+Configurazione per categoria di dati (09): `category`, `retention_days` oppure `retention_months` (una sola delle due: le durate in mesi o anni di 09 si contano in mesi di calendario), `action` (`ANONYMIZE`, `DELETE`), `legal_basis_note`, `validated_by`, `validated_at`. Nessuna durata è scritta nel codice.
 
 ## Integrità tra tenant (ADR-0005)
 
