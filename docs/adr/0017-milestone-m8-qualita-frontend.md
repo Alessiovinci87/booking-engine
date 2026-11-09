@@ -1,8 +1,8 @@
 # ADR-0017 — Milestone M8 "Qualità del frontend"
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica di M8, 2026-11-09)
 - **Data**: 2026-11-07
-- **Autori**: Claude Code (stesura) su richiesta di Alessio
+- **Autori**: Claude Code (stesura) su richiesta di Alessio, verificata da Claude (chat) per Alessio
 - **Documenti di specifica toccati**: 11-MILESTONES (nuova sezione M8, versione 1.4), ADR-0006 (strumenti di test del frontend), 10-TRACEABILITY
 
 ## Contesto
