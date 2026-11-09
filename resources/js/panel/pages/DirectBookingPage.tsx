@@ -10,6 +10,7 @@ import { useErrorMessage } from '../auth/session';
 import { CopyField } from '../components/CopyField';
 import { FormError, inputClass, Loading } from '../components/Form';
 import { PageHeader, pageClass } from '../components/PageHeader';
+import { BUTTON_COLORS, buttonHtml, buttonStyle, contrast, isHexColor, reactStyle, textColorFor } from '../directBookingCode';
 
 /**
  * Prenotazioni dirette (M10, ADR-0022): tutto quello che serve al gestore per far arrivare gli ospiti
@@ -94,6 +95,7 @@ function DirectBookingContent({ propertyId }: { propertyId: string }) {
                 </Alert>
             )}
             <LinkSection data={data} />
+            <ButtonSection data={data} />
         </div>
     );
 }
@@ -142,6 +144,57 @@ function LinkSection({ data }: { data: DirectBooking }) {
                 </div>
                 <CopyField label={t('directBooking.link.label')} value={link} testId="direct-link-value" />
                 <p className="text-sm text-muted">{t('directBooking.link.sourceHint')}</p>
+            </div>
+        </Card>
+    );
+}
+
+/** 10.2: pulsante "Prenota" in HTML puro, con anteprima e tre colori. */
+function ButtonSection({ data }: { data: DirectBooking }) {
+    const { t } = useTranslation();
+    const [language, setLanguage] = useState<GuestLanguage>('it');
+    const [choice, setChoice] = useState<'page' | 'dark' | 'custom'>('page');
+    const [custom, setCustom] = useState('#1d4ed8');
+    const background = choice === 'custom' ? (isHexColor(custom) ? custom : BUTTON_COLORS.page) : BUTTON_COLORS[choice];
+    const label = t(`directBooking.button.text.${language}`);
+    const url = data.links[language].sito;
+    const lowContrast = contrast(background, textColorFor(background)) < 4.5;
+
+    return (
+        <Card title={t('directBooking.button.title')} testId="direct-button">
+            <div className="space-y-4">
+                <p className="text-sm text-muted">{t('directBooking.button.intro')}</p>
+                <div className="flex flex-wrap items-start gap-6">
+                    <LanguagePicker value={language} onChange={setLanguage} name="button-language" />
+                    <fieldset className="text-sm">
+                        <legend className="mb-1 font-medium text-ink">{t('directBooking.button.color')}</legend>
+                        <div className="flex flex-wrap items-center gap-4">
+                            {(['page', 'dark', 'custom'] as const).map((option) => (
+                                <label key={option} className="flex items-center gap-2">
+                                    <input type="radio" name="button-color" value={option} checked={choice === option} onChange={() => setChoice(option)} data-testid={`direct-button-color-${option}`} />
+                                    {t(`directBooking.button.colors.${option}`)}
+                                </label>
+                            ))}
+                            {choice === 'custom' && (
+                                <label className="flex items-center gap-2">
+                                    <span className="sr-only">{t('directBooking.button.customLabel')}</span>
+                                    <input type="color" value={custom} onChange={(e) => setCustom(e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-line" data-testid="direct-button-custom" />
+                                </label>
+                            )}
+                        </div>
+                    </fieldset>
+                </div>
+                <div>
+                    <p className="mb-2 text-sm font-medium text-ink">{t('directBooking.button.preview')}</p>
+                    <div className="rounded-card border border-dashed border-line bg-canvas p-6" data-testid="direct-button-preview">
+                        <a href={url} target="_blank" rel="noopener noreferrer" style={reactStyle(buttonStyle(background))}>
+                            {label}
+                        </a>
+                    </div>
+                    {lowContrast && <p className="mt-2 text-sm text-warning">{t('directBooking.button.lowContrast')}</p>}
+                </div>
+                <CopyField label={t('directBooking.button.code')} value={buttonHtml(url, label, background)} multiline testId="direct-button-code" />
+                <p className="text-sm text-muted">{t('directBooking.button.where')}</p>
             </div>
         </Card>
     );

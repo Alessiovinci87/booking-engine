@@ -1048,6 +1048,25 @@
             "noSource": "Non lo so / altro",
             "label": "Link da copiare",
             "sourceHint": "La parte finale del link (per esempio ?da=instagram) serve solo a sapere da dove arrivano le prenotazioni: la vedi nel dettaglio della prenotazione e nelle Metriche. Non salva cookie e non contiene dati degli ospiti."
+        },
+        "button": {
+            "title": "Pulsante \"Prenota\" per il tuo sito",
+            "intro": "Un pulsante che porta alla tua pagina di prenotazione. È solo un link con il suo stile: funziona incollato in qualsiasi sito (WordPress, Wix, Squarespace, Jimdo…), senza programmi da installare.",
+            "color": "Colore",
+            "colors": {
+                "page": "Colore della pagina di prenotazione",
+                "dark": "Scuro",
+                "custom": "Il colore del mio sito"
+            },
+            "customLabel": "Scegli il colore del pulsante",
+            "preview": "Anteprima",
+            "lowContrast": "Con questo colore il testo si legge poco: scegline uno più scuro o più chiaro.",
+            "code": "Codice del pulsante (HTML)",
+            "where": "Incollalo dove il tuo sito accetta del codice HTML: più sotto trovi le istruzioni per i costruttori di siti più usati.",
+            "text": {
+                "it": "Prenota ora",
+                "en": "Book now"
+            }
         }
     }
 }
