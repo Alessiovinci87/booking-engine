@@ -89,4 +89,4 @@ Oggi la vista incorporata è inquadrabile solo dalle origini registrate per il t
 - [ ] 08 "Header e frontend" alla sua accettazione
 - [ ] 02 e 07: `reservations.direct_source`, campo `source`, `by_source`, endpoint `direct-booking`
 - [x] 11: sezione M10
-- [ ] 10-TRACEABILITY a fine milestone
+- [x] 10-TRACEABILITY a fine milestone

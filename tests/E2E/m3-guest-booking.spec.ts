@@ -142,7 +142,7 @@ test.describe('M3', () => {
         });
 
         await test.step('elenco con filtro per codice', async () => {
-            await page.getByRole('link', { name: 'Prenotazioni' }).click();
+            await page.getByRole('link', { name: 'Prenotazioni', exact: true }).click();
             await expect(page.getByTestId('reservations-table')).toBeVisible();
             await snap(page, 'pannello-elenco');
             await page.getByLabel('Codice prenotazione').fill(reservationCode);
@@ -177,7 +177,7 @@ test.describe('M3', () => {
 
         // Verifica di M4 (ADR-0012 punto 24): la cancellazione con rimborso chiede la password.
         await test.step('cancellazione con rimborso: conferma della password, poi cancellata', async () => {
-            await page.getByRole('link', { name: 'Prenotazioni' }).click();
+            await page.getByRole('link', { name: 'Prenotazioni', exact: true }).click();
             await page.getByLabel('Codice prenotazione').fill(reservationCode);
             await page.getByRole('button', { name: 'Filtra' }).click();
             await page.getByRole('link', { name: reservationCode }).click();
