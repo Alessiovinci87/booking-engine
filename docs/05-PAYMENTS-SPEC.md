@@ -1,6 +1,6 @@
 # 05 — Pagamenti
 
-Versione: 1.1 · Data: 06/11/2026 · Modifiche: ADR-0004, [CHANGELOG-v1.1](CHANGELOG-v1.1.md)
+Versione: 1.2 · Data: 09/11/2026 · Modifiche: ADR-0004, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0012 (pagamenti Stripe dopo M4)
 
 ## Principi
 
