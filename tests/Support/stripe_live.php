@@ -24,6 +24,8 @@ use Stripe\StripeClient;
  * Suite Stripe/* (10-TRACEABILITY): API di Stripe in modalità test, mai in CI ordinaria.
  *
  * - Si attiva solo con STRIPE_LIVE_TESTS=1, così nessun giro locale chiama Stripe per sbaglio.
+ * - I test del gruppo stripe-slow (oggi Stripe/RefundFailureTest, fino a 15 minuti) richiedono anche
+ *   STRIPE_SLOW_TESTS=1 (ADR-0012 punto 26).
  * - STRIPE_SECRET deve essere una chiave sk_test_ (variabile d'ambiente o segreto della CI notturna);
  *   senza, i test vengono saltati. La chiave non viene mai stampata.
  * - L'account connesso è STRIPE_TEST_CONNECTED_ACCOUNT, oppure il primo account connesso con
@@ -65,7 +67,7 @@ final class LiveCheckoutGateway implements PaymentGateway
     public function expireSession(string $accountId, string $sessionId, string $idempotencyKey): CheckoutSessionState
     {
         if (isset($this->completed[$sessionId])) {
-            throw new SessionAlreadyCompleted;
+            throw new SessionAlreadyCompleted($sessionId);
         }
 
         return $this->inner->expireSession($accountId, $sessionId, $idempotencyKey);
@@ -142,6 +144,17 @@ function liveStripe(): string
     return $account;
 }
 
+/**
+ * Gruppo stripe-slow (ADR-0012 punto 26): test che aspettano eventi asincroni di Stripe per minuti.
+ * Girano solo con STRIPE_SLOW_TESTS=1, da lanciare a parte; dentro il test nessuno skip sui tempi.
+ */
+function liveStripeSlow(): void
+{
+    if (getenv('STRIPE_SLOW_TESTS') !== '1') {
+        test()->markTestSkipped('Test lento (gruppo stripe-slow): impostare STRIPE_SLOW_TESTS=1.');
+    }
+}
+
 function liveStripeClient(): StripeClient
 {
     return app(StripeClientFactory::class)->client();
@@ -176,7 +189,7 @@ function livePay(array $fx, Reservation $reservation, string $paymentMethod = 'p
         'amount' => $payment->amount_cents,
         'currency' => 'eur',
         'payment_method' => $paymentMethod,
-        'payment_method_types' => ['card'],
+        'allowed_payment_method_types' => ['card'],
         'confirm' => true,
         'capture_method' => strtolower($payment->capture_method->value),
         'metadata' => $session->metadata,

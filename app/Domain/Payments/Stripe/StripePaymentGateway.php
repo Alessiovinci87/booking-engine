@@ -51,7 +51,7 @@ final class StripePaymentGateway implements PaymentGateway
                     'product_data' => ['name' => $request->description],
                 ],
             ]],
-            'payment_method_types' => ['card'],
+            'allowed_payment_method_types' => ['card'],
             'payment_intent_data' => [
                 'capture_method' => strtolower($request->captureMethod->value),
                 'metadata' => $request->metadata,

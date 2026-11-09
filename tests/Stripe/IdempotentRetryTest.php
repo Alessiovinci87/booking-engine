@@ -23,6 +23,6 @@ it('capture e rimborso ripetuti con la stessa chiave: un solo effetto', function
     $refundB = liveGateway()->refund($fx['account'], $intent, 1000, $refundKey);
 
     $refunds = liveStripeClient()->refunds->all(['payment_intent' => $intent], ['stripe_account' => $fx['account']]);
-    expect($refundB->id)->toBe($refundA->id)
+    expect($refundB->refundId)->toBe($refundA->refundId)
         ->and($refunds->data)->toHaveCount(1);
 });

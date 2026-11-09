@@ -16,7 +16,7 @@ use Stripe\Util\CaseInsensitiveArray;
 
 final class FakeStripeHttp implements ClientInterface
 {
-    /** @var list<array{method: string, path: string, params: array<string, mixed>, account: ?string, idempotency_key: ?string}> */
+    /** @var list<array{method: string, path: string, params: array<string, mixed>, account: ?string, idempotency_key: ?string, stripe_version: ?string}> */
     public array $requests = [];
 
     /** @var list<array{method: string, pattern: string, status: int, body: array<string, mixed>|Closure, times: ?int}> */
@@ -26,7 +26,7 @@ final class FakeStripeHttp implements ClientInterface
      * Risposta per le richieste che corrispondono a metodo e percorso (espressione regolare sul percorso).
      * Le risposte registrate più tardi hanno la precedenza; con times la risposta vale per N richieste.
      *
-     * @param  array<string, mixed>|Closure(array<string, mixed>, array{method: string, path: string, params: array<string, mixed>, account: ?string, idempotency_key: ?string}): array<string, mixed>  $body
+     * @param  array<string, mixed>|Closure(array<string, mixed>, array{method: string, path: string, params: array<string, mixed>, account: ?string, idempotency_key: ?string, stripe_version: ?string}): array<string, mixed>  $body
      */
     public function on(string $method, string $pathPattern, array|Closure $body, int $status = 200, ?int $times = null): self
     {
@@ -44,7 +44,7 @@ final class FakeStripeHttp implements ClientInterface
     }
 
     /**
-     * @return list<array{method: string, path: string, params: array<string, mixed>, account: ?string, idempotency_key: ?string}>
+     * @return list<array{method: string, path: string, params: array<string, mixed>, account: ?string, idempotency_key: ?string, stripe_version: ?string}>
      */
     public function requestsTo(string $method, string $pathPattern): array
     {
@@ -61,6 +61,7 @@ final class FakeStripeHttp implements ClientInterface
             'params' => is_array($params) ? $params : [],
             'account' => self::header($headers, 'Stripe-Account'),
             'idempotency_key' => self::header($headers, 'Idempotency-Key'),
+            'stripe_version' => self::header($headers, 'Stripe-Version'),
         ];
         $this->requests[] = $request;
 
