@@ -30,7 +30,11 @@ Criteri di uscita di M10 (11):
 | 10.3 | Fatta | #107 | `896c932` | Calendario incorporabile da qualsiasi sito, altezza automatica, pagamento fuori dall'iframe. |
 | 10.4 | Fatta | #108 | `a12c615` | Istruzioni passo passo per destinazione, guida per esteso. |
 | 10.5 | Fatta | #109 | `086801c` | QR in PNG e SVG, cartoncino A6 in PDF, it/en. |
-| — | Chiusura | — | commit del rapporto | Rapporto, tracciabilità, `.gitignore` di `storage/m10`. |
+| — | Chiusura | — | `4138b75` | Rapporto in bozza, tracciabilità 2.0; selettore "Prenotazioni" esatto in m3 (la nuova voce di menu lo rendeva ambiguo). |
+| — | Correzione | — | `test(10.5)` | `{format}` delle rotte del QR in `TenantIsolationRouteSweepTest` (segnalato dalla CI). |
+| — | Correzione | — | `fix(test)` | Date degli E2E: m6 AC3 oltre i due mesi visibili, `pickDay` condiviso che aspetta il calendario, pre-pilota spostato dalle date di m6 AC17. |
+| — | Correzione | — | `test(M10)` | Spec rinominato `p10-prenota-dal-sito` per girare prima di `pre-pilot-flows`. |
+| — | Chiusura | — | commit finale | Rapporto completo con esito E2E e CI. |
 
 **10.1 — link e provenienza**
 - Pagina del pannello **"Prenotazioni dirette"** (`/app/prenotazioni-dirette/{struttura}`). Si raggiunge dal menu (gruppo Impostazioni) e dalla scheda della struttura ("Fai prenotare dal tuo sito →"). Una pagina per struttura; se le strutture sono più di una, c'è un selettore.
@@ -96,7 +100,7 @@ Cartella `storage/m10` (non committata):
 |---|---|
 | Pagina del pannello, computer (link, pulsante, calendario, QR) | `m10-prenotazioni-dirette-computer.png` |
 | Istruzioni aperte (WordPress, Google, WhatsApp, firma) | `m10-istruzioni.png` |
-| Pagina del pannello, telefono (390 px, senza scorrimento orizzontale) | `m10-prenotazioni-dirette-telefono.png` |
+| Pagina del pannello, telefono (390 px, senza scorrimento orizzontale, anteprima del QR) | `m10-prenotazioni-dirette-telefono.png` |
 | Pulsante incollato nel sito di prova | `m10-pulsante-sito-di-prova.png` |
 | Calendario incorporato nel sito di prova | `m10-calendario-sito-di-prova.png` |
 | Conferma dopo il pagamento simulato aperto dall'iframe | `m10-calendario-conferma.png` |
@@ -114,13 +118,24 @@ Cartella `storage/m10` (non committata):
     - ospite da `?lang=en&da=instagram` fino alla conferma, con la provenienza nel dettaglio del pannello;
     - pulsante incollato nel sito di prova;
     - calendario incorporato nel sito di prova, con altezza adattata e prenotazione fino a CONFIRMED.
-- **Test modificati**: in `SecurityHeadersTest`, i due test che si aspettavano `frame-ancestors` = origini registrate (o `'none'` senza origini) per la vista embed.
+- **Test modificati**:
+  - `SecurityHeadersTest`: i due test che si aspettavano `frame-ancestors` = origini registrate (o `'none'` senza origini) per la vista embed;
+  - `TenantIsolationRouteSweepTest`: valore per il parametro `{format}` delle nuove rotte del QR, così anche queste rotte rispondono 404 con gli ID di un altro tenant;
+  - `m3-guest-booking`: link "Prenotazioni" con `exact: true` (la voce "Prenotazioni dirette" rendeva ambiguo il selettore);
+  - `m6-acceptance` AC3 e `pre-pilot-flows`: `pickDay` condiviso (`tests/E2E/support/calendar.ts`), vedi sotto.
 
 ### Esecuzione
 - `composer lint`, `composer analyse` (Larastan livello 8) e `npm run typecheck` puliti.
-- Pest completo dopo 10.3: 1015 test passati. Dopo 10.4 e 10.5: `tests/Feature/{Frontend,DirectBooking}`, `SecurityHeadersTest`, `tests/Arch` e `tests/Feature/Architecture` verdi.
-- Serie E2E completa (`--workers=1`): RISULTATO_E2E
-- CI: RISULTATO_CI
+- Pest completo in CI: 1022 test passati (1015 in locale dopo 10.3).
+- Serie E2E completa (`npx playwright test --workers=1`): **31 passati, 4 saltati, 0 falliti** (15,2 minuti). Saltati come sempre: i 3 test di `m4-stripe-checkout` (girano solo con `E2E_PAYMENT_GATEWAY=stripe`) e Lighthouse (solo con `LIGHTHOUSE=1`).
+- axe: **0 violazioni, di qualsiasi gravità, sulle 98 pagine** registrate dalla serie completa (`storage/m10/axe.jsonl`). Le pagine nuove sono 6, telefono e computer: `m10-prenotazioni-dirette-computer`, `m10-istruzioni`, `m10-prenotazioni-dirette-telefono`, `m10-pulsante-sito-di-prova`, `m10-calendario-sito-di-prova`, `m10-calendario-conferma`. Dopo la serie completa ho rilanciato `m2-panel` e `p10-prenota-dal-sito` (5 passati) per far aspettare allo screenshot da telefono l'anteprima del QR, che arriva dopo la pagina.
+- CI: verde sul branch, https://github.com/Alessiovinci87/booking-engine/actions/runs/42664062055 (prima del commit finale). Il push precedente era rosso per `TenantIsolationRouteSweepTest` (run 42659647297); corretto in `test(10.5)`.
+
+### Correzioni dei test emerse dalla serie completa
+- **m6 AC3, uscita il 2027-01-01**: problema del test, non dell'app. Il calendario mostra due mesi a partire dal mese corrente (`startMonth={today}`, `numberOfMonths={2}`). Il 09/11 oggi+50 (29/12) è visibile, oggi+53 (01/01) cade nel terzo mese e si raggiunge con "Mese successivo", come fa l'ospite. Il test dava per scontato che entrambe le date fossero visibili, cosa vera solo in certi giorni del mese.
+- **`pickDay` condiviso**: aspetta prima il calendario, perché `isVisible()` non attende e subito dopo "Scegli le date" c'è ancora lo spinner della disponibilità. Prima della correzione, il helper scorreva fino all'ultimo mese. Sostituisce la copia identica di `pre-pilot-flows`.
+- **pre-pilota contro m6 AC17**: prenotavano entrambi il Bilocale a oggi+80…+83, e la prenotazione manuale di AC17 resta confermata. Prima non emergeva perché m6 si fermava ad AC3. Pre-pilota ora usa oggi+120…+123.
+- **Ordine degli spec**: `pre-pilot-flows` chiude il tenant demo e deve girare per ultimo; lo spec M10 è diventato `p10-prenota-dal-sito.spec.ts`. Un nome `m10-…` girerebbe prima di `m2-panel`, che configura la MFA.
 
 ## Scostamenti dalla specifica
 - **08 "Header e frontend" e ADR-0011 punto 19**: `frame-ancestors *` per le sole rotte `/e/`, come chiesto per M10 (ADR-0022, Proposta). Il testo di 08 si aggiorna all'accettazione.

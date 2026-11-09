@@ -202,6 +202,8 @@ test.describe('M10 prenota dal tuo sito', () => {
             await page.setViewportSize({ width: 390, height: 844 });
             await page.reload();
             await expect(page.getByTestId('direct-booking')).toBeVisible();
+            // L'anteprima del QR arriva dopo la pagina: lo screenshot la aspetta.
+            await expect(page.getByTestId('direct-qr-preview')).toBeVisible();
             await expectNoHorizontalScroll(page);
             await snap(page, 'm10-prenotazioni-dirette-telefono');
         });
