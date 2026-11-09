@@ -20,7 +20,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
-        "khanamiryan/qrcode-detector-decoder": "2.0",
+        "khanamiryan/qrcode-detector-decoder": "2.0.3",
         "larastan/larastan": "^3.14",
         "laravel/pail": "^1.2.5",
         "laravel/pint": "^1.27",
