@@ -1,6 +1,6 @@
 # Rapporto M7 — Completamento
 
-Data: 07/11/2026 · Branch: `m7-completamento` (da `m6-rilascio`) · PR verso `m6-rilascio` senza merge
+Data: 07/11/2026 · Branch: `m7-completamento` (da `m6-rilascio`) · PR #77, unita in `main` dopo la verifica del 09/11/2026
 
 ## Esito
 **Completata con eccezioni.** Fatte 7.1, 7.2, 7.4 e 7.5, con un commit per attività che riporta `Closes #N`. Resta fuori **7.3** (correzioni dal pilota, #64), come previsto: dipende dal pilota, che non è ancora partito.
@@ -10,7 +10,7 @@ Criteri di uscita di M7 (11):
 - **Job di conservazione con durate validate: non ancora.** Il job c'è e gira ogni notte, ma nessuna categoria è validata: per tutte gira in **simulazione**, come chiesto. Diventa effettivo categoria per categoria, quando il professionista convalida le durate con `php artisan retention validate`.
 - **Nessun problema grave aperto dal pilota**: non applicabile finché il pilota non parte.
 
-Tutte le decisioni sono nell'**ADR-0018 (Proposta, punti 1–25)**. Nessun comportamento concordato è cambiato. C'è **una deviazione dalla lettera di 08**, sul ruolo dell'accesso di supporto (punto 21, vedi "Scostamenti").
+Tutte le decisioni sono nell'**ADR-0018 (punti 1–25, Accettata alla verifica del 09/11/2026)**. Nessun comportamento concordato è cambiato. C'è **una deviazione dalla lettera di 08**, sul ruolo dell'accesso di supporto (punto 21, vedi "Scostamenti").
 
 ## Attività
 | # | Stato | Issue | Commit | Note |
@@ -64,7 +64,7 @@ Tutte le decisioni sono nell'**ADR-0018 (Proposta, punti 1–25)**. Nessun compo
 - Guida: `docs/guide/accesso-supporto.md`.
 
 Documentazione:
-- ADR-0018 (punti 1–25, Proposta);
+- ADR-0018 (punti 1–25, Accettata);
 - 07 ("Privacy", "Formato errori", "Accessi di supporto"), 08 ("Autenticazione"), 09 ("Uscita del cliente", "Conservazione");
 - 10 (servizi e righe 7.1, 7.2, 7.5);
 - `CLAUDE.md` e ADR-0006 (Larastan 8);
@@ -134,3 +134,9 @@ Tutti nell'ADR-0018. Quelli da guardare:
 
 ## Ore impiegate (stima) rispetto al previsto
 11 non stima le ore di M7: indica solo il periodo aprile – maggio 2027, 7.3 compresa. Impiegate senza 7.3: circa 2 giornate di sviluppo assistito.
+
+## Decisioni dopo la verifica (09/11/2026)
+
+- M7 approvata. ADR-0018 **Accettata** (verificata da Claude per Alessio), compresa la deviazione da 08 del punto 21: l'operatore di supporto usa `app_runtime` con il tenant dell'autorizzazione, non `app_admin_ops`.
+- PR #77 unita in `main` con merge commit. La milestone M7 resta aperta solo con 7.3 "Correzioni dal pilota" (#64), che dipende dal pilota.
+- I difetti trovati dopo, nella campagna pre-pilota, sono in ADR-0020 e nel [rapporto della verifica](verifica-pre-pilota.md).

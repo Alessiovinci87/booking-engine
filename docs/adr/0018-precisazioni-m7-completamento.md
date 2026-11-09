@@ -1,15 +1,15 @@
 # ADR-0018 — Precisazioni di M7 "Completamento"
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica di M7, 2026-11-09; compresa la deviazione da 08 del punto 21)
 - **Data**: 2026-11-07
-- **Autori**: Claude Code
+- **Autori**: Claude Code (stesura), verificata da Claude (chat) per Alessio
 - **Documenti di specifica toccati**: 06-CALENDAR-SYNC ("Ciclo di vita dei feed e uscita del cliente"), 07-API-CONTRACT ("Privacy", "Formato errori", "Accessi di supporto"), 08-SECURITY-OPERATIONS ("Livello database (RLS)", "Autenticazione"), 09-PRIVACY-GDPR ("Uscita del cliente", "Conservazione"), 10-TRACEABILITY, 11-MILESTONES (M7)
 
 Il numero 0017 è riservato all'ADR della milestone M8 "Qualità del frontend", chiesta insieme a M7.
 
 ## Contesto
 
-M7 completa le parti di 06 e 09 rimaste fuori dalla 1.0 del pilota: uscita del cliente (7.1), conservazione dei dati (7.2), analisi statica più severa (7.4) e accesso di supporto (7.5). La specifica descrive cosa deve succedere, ma lascia aperti alcuni dettagli tecnici: con quale ruolo PostgreSQL si cancella, come si cancellano righe legate da riferimenti circolari, cosa resta dopo la cancellazione, il formato dell'export e cosa può fare il gestore mentre l'uscita è in corso. Questa ADR raccoglie le scelte fatte durante la milestone. Resta **Proposta** finché la verifica di M7 non la accetta.
+M7 completa le parti di 06 e 09 rimaste fuori dalla 1.0 del pilota: uscita del cliente (7.1), conservazione dei dati (7.2), analisi statica più severa (7.4) e accesso di supporto (7.5). La specifica descrive cosa deve succedere, ma lascia aperti alcuni dettagli tecnici: con quale ruolo PostgreSQL si cancella, come si cancellano righe legate da riferimenti circolari, cosa resta dopo la cancellazione, il formato dell'export e cosa può fare il gestore mentre l'uscita è in corso. Questa ADR raccoglie le scelte fatte durante la milestone. Accettata alla verifica di M7 (2026-11-09), compresa la deviazione da 08 del punto 21.
 
 ## Decisione
 

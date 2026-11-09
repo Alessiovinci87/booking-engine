@@ -1,6 +1,6 @@
 # Rapporto M8 — Qualità del frontend
 
-Data: 07/11/2026 · Branch: `m8-qualita-frontend` (da `m7-completamento`) · PR verso `m7-completamento` senza merge
+Data: 07/11/2026 · Branch: `m8-qualita-frontend` (da `m7-completamento`) · PR #85, unita in `main` dopo la verifica del 09/11/2026
 
 ## Esito
 **Completata.** Fatte le attività 8.1–8.7, con un commit per attività che riporta `Closes #N` (milestone GitHub "M8 Qualità del frontend", issue #78–#84). Motivazione e confini in **ADR-0017 (Proposta)**: nessuna funzione nuova e nessun cambio di comportamento del backend. Le uniche modifiche lato server sono testi: messaggi di errore in `lang/{it,en}/api.php`, aggiunti dove mancavano e allineati al glossario.
@@ -181,3 +181,8 @@ Le ultime due violazioni del "prima" riguardavano la risposta JSON dell'API pubb
 
 ## Ore impiegate (stima) rispetto al previsto
 Circa 2 giornate di lavoro equivalenti, in linea con una milestone di sola presentazione.
+
+## Decisioni dopo la verifica (09/11/2026)
+
+- M8 approvata. ADR-0017 **Accettata** (verificata da Claude per Alessio).
+- Branch riallineato su `main` dopo il merge di M7; PR #85 unita in `main` con merge commit; milestone M8 chiusa.
