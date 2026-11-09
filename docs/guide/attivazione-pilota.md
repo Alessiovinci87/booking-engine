@@ -10,6 +10,8 @@ Chi la usa: la piattaforma (Alessio, con Giuseppe per il rapporto con il gestore
 - ☐ Produzione attiva e verificata **[6.4]**: configurazione obbligatoria del rapporto [M6-revisione-sicurezza](../reports/M6-revisione-sicurezza.md) (in particolare `APP_DEBUG=false`, `TRUSTED_PROXIES`, chiavi Stripe live, `MAIL_MAILER=resend`, `ALERT_EMAILS`); backup giornaliero attivo e un ripristino di prova riuscito (AC12).
 - ☐ Testi legali pubblicati e collegati: informativa della piattaforma (`PLATFORM_PRIVACY_NOTICE_URL`), elenco dei sub-responsabili (`PLATFORM_SUBPROCESSORS_URL`), modello di DPA e condizioni di servizio, con le fasce di supporto (08 "Gestione incidenti", 09).
 - ☐ Criteri di accettazione verdi su staging (6.6) e verifica dei calendari reali di Booking e Airbnb (6.9).
+- ☐ **Prova con lettori di schermo** (una volta prima del primo pilota, poi a ogni cambio importante della pagina ospite): pagina della struttura, scelta delle date, dati dell'ospite, riquadro "Prima di pagare" e arrivo al pagamento, con **NVDA** (Windows, Chrome o Firefox) e **VoiceOver** (iPhone, Safari). Ogni campo e pulsante ha un nome comprensibile, gli errori vengono letti, il calendario si usa senza mouse. I controlli automatici axe (M8) non sostituiscono questa prova.
+- ☐ **Revisione dei testi inglesi da parte di un madrelingua**: pagina ospite, pagina del preventivo, messaggi di errore ed email all'ospite (`resources/js/guest/locales/en.json`, `lang/en/`), con il [glossario](glossario.md) come riferimento. Le correzioni passano dal glossario prima che dai file.
 
 ## 1. Raccolta dei dati dal gestore (con Giuseppe)
 
