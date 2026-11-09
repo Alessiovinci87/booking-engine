@@ -6,6 +6,7 @@ import { enGB, it } from 'react-day-picker/locale';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
+import { arrivalSource } from '../arrival';
 import { ApiError, fieldErrors, publicApi, type CancellationPolicy, type GuestInput, type PriceQuote, type PublicProperty, type PublicUnit } from '../api';
 import { ContactLinks, Gallery, Notice, Shell, Spinner, useProperty } from '../components';
 import { addDays, COUNTRY_CODES, countryName, formatDate, formatMoney, toIsoDate } from '../format';
@@ -278,6 +279,8 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
             accepted_terms_version: property.terms_url !== null ? property.terms_version : null,
             accepted_privacy_version: property.privacy_version,
             expected_total_cents: quote.data.total.amount_cents,
+            // Provenienza dal link (?da=, 10.1): solo l'etichetta del canale, mai dati dell'ospite.
+            ...(arrivalSource !== null ? { source: arrivalSource } : {}),
         };
         // Stesso corpo → stessa Idempotency-Key (nuovo invio sicuro); corpo diverso → chiave nuova.
         const serialized = JSON.stringify(body);

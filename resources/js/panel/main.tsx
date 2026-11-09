@@ -24,6 +24,7 @@ const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ de
 const CalendarsPage = lazy(() => import('./pages/CalendarsPage').then((m) => ({ default: m.CalendarsPage })));
 const ConflictsPage = lazy(() => import('./pages/ConflictsPage').then((m) => ({ default: m.ConflictsPage })));
 const GuestDataPage = lazy(() => import('./pages/GuestDataPage').then((m) => ({ default: m.GuestDataPage })));
+const DirectBookingPage = lazy(() => import('./pages/DirectBookingPage').then((m) => ({ default: m.DirectBookingPage })));
 const MetricsPage = lazy(() => import('./pages/MetricsPage').then((m) => ({ default: m.MetricsPage })));
 const NewReservationPage = lazy(() => import('./pages/NewReservationPage').then((m) => ({ default: m.NewReservationPage })));
 const OffboardingPage = lazy(() => import('./pages/OffboardingPage').then((m) => ({ default: m.OffboardingPage })));
@@ -126,6 +127,8 @@ createRoot(container).render(
                             <Route path="conflitti" element={<ConflictsPage />} />
                             <Route path="calendari" element={<CalendarsPage />} />
                             <Route path="metriche" element={<MetricsPage />} />
+                            <Route path="prenotazioni-dirette" element={<DirectBookingPage />} />
+                            <Route path="prenotazioni-dirette/:propertyId" element={<DirectBookingPage />} />
                             <Route path="ospiti/:guestId/dati" element={<GuestDataPage />} />
                             <Route path="account" element={<AccountPage />} />
                             <Route path="uscita" element={<OffboardingPage />} />

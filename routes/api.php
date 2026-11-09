@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Admin\BlockController;
 use App\Http\Controllers\Api\V1\Admin\CalendarController;
 use App\Http\Controllers\Api\V1\Admin\ConflictController;
+use App\Http\Controllers\Api\V1\Admin\DirectBookingController;
 use App\Http\Controllers\Api\V1\Admin\DisputeController;
 use App\Http\Controllers\Api\V1\Admin\ExternalCalendarController;
 use App\Http\Controllers\Api\V1\Admin\GuestPrivacyController;
@@ -132,6 +133,8 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::get('me', MeController::class)->name('admin.me');
         Route::get('properties', [PropertyController::class, 'index'])->name('admin.properties.index');
         Route::get('properties/{property}', [PropertyController::class, 'show'])->name('admin.properties.show');
+        // Prenotazioni dirette (10.1–10.5, ADR-0022): link, vista incorporata, QR e cartoncino.
+        Route::get('properties/{property}/direct-booking', [DirectBookingController::class, 'show'])->name('admin.properties.direct-booking');
         Route::patch('properties/{property}', [PropertyController::class, 'update'])->name('admin.properties.update');
 
         Route::get('properties/{property}/units', [UnitController::class, 'index'])->name('admin.units.index');

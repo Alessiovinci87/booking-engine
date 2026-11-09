@@ -10,6 +10,7 @@ use App\Domain\Privacy\PersonalData;
 use App\Domain\Quotes\Models\Quote;
 use App\Domain\Reservations\Casts\StayRangeCast;
 use App\Domain\Reservations\Enums\ConfirmationKind;
+use App\Domain\Reservations\Enums\DirectSource;
 use App\Domain\Reservations\Enums\ReservationChannel;
 use App\Domain\Reservations\Enums\ReservationStatus;
 use App\Domain\Reservations\StayRange;
@@ -54,6 +55,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $cancel_reason
  * @property string|null $public_access_token_hash
  * @property int $version
+ * @property DirectSource|null $direct_source provenienza della prenotazione diretta (10.1)
  * @property-read Unit $unit relazione su FK NOT NULL (7.4)
  * @property-read Guest $guest relazione su FK NOT NULL (7.4)
  */
@@ -70,6 +72,7 @@ class Reservation extends TenantModel
     {
         return [
             'channel' => ReservationChannel::class,
+            'direct_source' => DirectSource::class,
             'stay' => StayRangeCast::class,
             'adults' => 'integer',
             'children' => 'integer',

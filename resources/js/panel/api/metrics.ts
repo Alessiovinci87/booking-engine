@@ -26,6 +26,8 @@ export interface Metrics {
     direct_discounts_cents: number;
     estimated_direct_benefit_cents: number;
     properties: PropertyMetrics[];
+    /** Prenotazioni dalla pagina ospite per provenienza (?da=, 10.1); source null = non indicata. */
+    by_source: { source: string | null; reservations: number; direct_revenue_cents: number }[];
 }
 
 export const metricsApi = {

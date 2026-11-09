@@ -37,6 +37,7 @@ final class ReservationResource
             'code' => $r->code,
             'status' => $r->status->value,
             'channel' => $r->channel->value,
+            'direct_source' => $r->direct_source?->value,
             'confirmation_kind' => $r->confirmation_kind?->value,
             'unit' => ['id' => $r->unit_id, 'name' => $r->unit->name],
             'guest' => ['first_name' => $r->guest->first_name, 'last_name' => $r->guest->last_name],

@@ -72,7 +72,8 @@
         "conflictsNote_one": "{{count}} conflitto di calendario aperto",
         "conflictsNote_other": "{{count}} conflitti di calendario aperti",
         "calendarsNote_one": "{{count}} calendario importato non sincronizzato",
-        "calendarsNote_other": "{{count}} calendari importati non sincronizzati"
+        "calendarsNote_other": "{{count}} calendari importati non sincronizzati",
+        "directBooking": "Prenotazioni dirette"
     },
     "notFound": {
         "title": "Pagina non trovata",
@@ -837,7 +838,10 @@
         "property": "Struttura",
         "otaPercent": "Percentuale OTA usata",
         "reservations": "Prenotazioni",
-        "otaPercentHint": "La percentuale OTA si cambia nelle impostazioni della struttura."
+        "otaPercentHint": "La percentuale OTA si cambia nelle impostazioni della struttura.",
+        "bySource": "Prenotazioni dirette per provenienza",
+        "bySourceHint": "Prenotazioni confermate dalla pagina di prenotazione, secondo il link da cui è arrivato l'ospite. È solo un conteggio: nessun dato degli ospiti, nessun cookie.",
+        "bySourceEmpty": "Nessuna prenotazione dalla pagina di prenotazione nel periodo."
     },
     "privacy": {
         "title": "Privacy dell'ospite",
@@ -1011,5 +1015,39 @@
             "block": "Blocco manuale"
         },
         "occupancyLine": "Occupazione dei prossimi 14 giorni: {{occupancy}}% · {{sold}} notti vendute (confermate e OTA) su {{available}} disponibili · {{pending}} in attesa, non contate"
+    },
+    "directSource": {
+        "label": "Provenienza",
+        "none": "Non indicata",
+        "sito": "Sito web",
+        "google": "Google",
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "whatsapp": "WhatsApp",
+        "qr": "QR code",
+        "email": "Email"
+    },
+    "directBooking": {
+        "title": "Prenotazioni dirette",
+        "description": "Tutto quello che serve per far arrivare gli ospiti alla tua pagina di prenotazione: dal tuo sito, da Google, dai social, da WhatsApp e dalla casa stessa. Copia, incolla, fatto.",
+        "property": "Struttura",
+        "noProperty": "Crea prima una struttura: qui troverai i link per farla prenotare.",
+        "unpublished": "La struttura non è ancora pubblicata: i link e il calendario funzioneranno solo dopo la pubblicazione (Strutture → Pubblica).",
+        "copy": "Copia",
+        "copied": "Copiato negli appunti.",
+        "copyFailed": "Copia non riuscita: seleziona il testo e copialo a mano.",
+        "language": "Lingua della pagina",
+        "languages": {
+            "it": "Italiano",
+            "en": "Inglese"
+        },
+        "link": {
+            "title": "Il tuo link di prenotazione",
+            "intro": "È l'indirizzo della tua pagina di prenotazione. Mettilo ovunque: sul sito, su Google, nella bio di Instagram, nei messaggi.",
+            "source": "Dove lo metti?",
+            "noSource": "Non lo so / altro",
+            "label": "Link da copiare",
+            "sourceHint": "La parte finale del link (per esempio ?da=instagram) serve solo a sapere da dove arrivano le prenotazioni: la vedi nel dettaglio della prenotazione e nelle Metriche. Non salva cookie e non contiene dati degli ospiti."
+        }
     }
 }

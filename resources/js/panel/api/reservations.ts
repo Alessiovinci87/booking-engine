@@ -39,6 +39,8 @@ export interface ReservationSummary {
     code: string;
     status: ReservationStatus;
     channel: 'DIRECT_WEB' | 'QUOTE' | 'MANUAL';
+    /** Provenienza dal link della struttura (?da=, 10.1): solo per DIRECT_WEB. */
+    direct_source: string | null;
     confirmation_kind: 'ONLINE_PAYMENT' | 'ADMINISTRATIVE' | null;
     unit: { id: string; name: string };
     guest: { first_name: string; last_name: string };

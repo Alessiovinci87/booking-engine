@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import { arrivalLanguage } from './arrival';
 import en from './locales/en.json';
 import it from './locales/it.json';
 
@@ -15,6 +16,11 @@ function isGuestLanguage(value: unknown): value is GuestLanguage {
 }
 
 function initialLanguage(): GuestLanguage {
+    // Lingua scelta dal link della struttura (?lang=, 10.1): ha la precedenza sulla preferenza salvata.
+    if (isGuestLanguage(arrivalLanguage)) {
+        return arrivalLanguage;
+    }
+
     try {
         const stored = window.localStorage.getItem(STORAGE_KEY);
         if (isGuestLanguage(stored)) {
