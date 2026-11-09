@@ -41,6 +41,7 @@ final class GuestPrivacyService
         private readonly InventoryService $inventory,
         private readonly AuditLogger $audit,
         private readonly OffboardingService $offboarding,
+        private readonly IdempotencyCacheIndex $idempotencyCache,
     ) {}
 
     /**
@@ -182,6 +183,9 @@ final class GuestPrivacyService
             'outbox_payloads' => $this->purgeOutbox($reservationIds, $refundIds, $quoteIds),
             // Export completi ancora scaricabili creati dopo l'ospite: lo contengono (09, I22; 7.1).
             'tenant_exports' => $this->offboarding->expireExportsContaining(CarbonImmutable::parse($guest->created_at)),
+            // Risposte salvate dall'Idempotency-Key con i dati dell'ospite (ADR-0020, #102).
+            'idempotency_cache' => $this->idempotencyCache->purge(IdempotencyCacheIndex::SUBJECT_GUEST, [$guest->id])
+                + $this->idempotencyCache->purge(IdempotencyCacheIndex::SUBJECT_QUOTE, $quoteIds->all()),
         ];
 
         $this->audit->record('guest.erased', 'guest', $guest->id, $counts);
@@ -203,6 +207,7 @@ final class GuestPrivacyService
 
         $updated = Quote::query()->whereIn('id', $quoteIds)->update(['guest_name' => self::REMOVED, 'guest_email' => null]);
         $this->purgeOutbox(collect(), collect(), collect($quoteIds));
+        $this->idempotencyCache->purge(IdempotencyCacheIndex::SUBJECT_QUOTE, $quoteIds);
 
         return $updated;
     }

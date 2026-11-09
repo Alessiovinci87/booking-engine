@@ -2,6 +2,7 @@
 
 use App\Domain\Inventory\Models\InventoryOccupancy;
 use App\Domain\Payments\Gateway\Fake\FakeCustomerAction;
+use App\Domain\Privacy\IdempotencyCacheIndex;
 use App\Domain\Privacy\PersonalDataRegistry;
 use App\Domain\Reservations\CancellationRefund;
 use App\Domain\Reservations\Enums\ReservationStatus;
@@ -124,6 +125,7 @@ beforeEach(function () {
     });
 
     $this->guestId = $r->guest_id;
+    $this->quoteId = $quote->id;
     $this->owner = panelUser($this->fx['tenant']);
 });
 afterEach(fn () => Carbon::setTestNow());
@@ -246,4 +248,27 @@ it('I22, verifica pre-pilota: nessuna colonna di testo o JSON di nessuna tabella
     });
 
     expect($found)->toBe([]);
+});
+
+it('I22, #102: erase cancella le risposte salvate dall\'Idempotency-Key collegate all\'ospite o al suo preventivo', function () {
+    $index = app(IdempotencyCacheIndex::class);
+    $store = $index->store();
+    $entries = [
+        'idempotency:user:x:guest' => ['guest' => ['id' => $this->guestId, 'last_name' => 'Unicorno']],
+        'idempotency:user:x:quote' => ['id' => $this->quoteId, 'guest_name' => 'Zelda Unicorno', 'guest_email' => 'zelda.unicorno@example.test'],
+        'idempotency:user:x:other' => ['guest' => ['id' => uuid7(), 'last_name' => 'Altro']],
+    ];
+    foreach ($entries as $key => $body) {
+        $content = json_encode($body, JSON_THROW_ON_ERROR);
+        $store->put($key, ['fingerprint' => 'f', 'status' => 201, 'content' => $content, 'content_type' => 'application/json'], 3600);
+        $index->link($key, IdempotencyCacheIndex::subjectsOf($content));
+    }
+
+    actingAsPanelUser($this, $this->owner['user'], passwordConfirmed: true);
+    panelPost($this, "/api/v1/admin/guests/{$this->guestId}/erase")->assertOk();
+
+    expect($store->get('idempotency:user:x:guest'))->toBeNull()
+        ->and($store->get('idempotency:user:x:quote'))->toBeNull()
+        ->and($store->get('idempotency:user:x:other'))->not->toBeNull()
+        ->and(inTenant($this->fx['tenant'], fn () => AuditLog::query()->where('action', 'guest.erased')->sole())->changes['idempotency_cache'])->toBeGreaterThanOrEqual(2);
 });

@@ -5,9 +5,9 @@ use App\Domain\Reservations\Models\Reservation;
 use Illuminate\Support\Carbon;
 
 /*
- * Verifica pre-pilota (8i, I22): dopo l'anonimizzazione nessuna copia restituisce i dati originali
- * dell'ospite. La cache dell'Idempotency-Key salva il corpo delle risposte per 24 ore (ADR-0011): un
- * replay della creazione manuale li restituisce ancora. Decisione aperta nella issue #102.
+ * Verifica pre-pilota (8i, I22) e ADR-0020 (issue #102): dopo l'anonimizzazione nessuna copia restituisce
+ * i dati originali dell'ospite. La cache dell'Idempotency-Key salva il corpo delle risposte per 24 ore
+ * (ADR-0011); le voci sono collegate all'ospite e l'anonimizzazione le cancella.
  */
 
 beforeEach(function () {
@@ -18,7 +18,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Carbon::setTestNow());
 
-it('#102: il replay di una POST dopo l\'anonimizzazione non restituisce i dati originali dell\'ospite', function () {
+it('#102: dopo l\'anonimizzazione la risposta salvata della creazione non si ripete più con i dati originali', function () {
     $key = uuid7();
     $body = [
         'unit_id' => $this->fx['unit'], 'check_in' => '2027-07-10', 'check_out' => '2027-07-14', 'adults' => 2, 'children' => 0,
@@ -29,16 +29,21 @@ it('#102: il replay di una POST dopo l\'anonimizzazione non restituisce i dati o
     $id = $created->json('id');
     $guestId = inTenant($this->fx['tenant'], fn () => Reservation::query()->findOrFail($id)->guest_id);
 
+    // Prima dell'anonimizzazione la stessa chiave ripete la risposta salvata, con i dati dell'ospite.
+    $this->withHeaders(['Referer' => TEST_PANEL_ORIGIN.'/app', 'Idempotency-Key' => $key])->postJson('/api/v1/admin/reservations', $body)
+        ->assertHeader('Idempotent-Replayed', 'true');
+
     inTenant($this->fx['tenant'], function () use ($id) {
         $reservation = Reservation::query()->findOrFail($id);
         machine()->cancel($reservation, CancellationRefund::for($reservation, null), null, null);
     });
     panelPost($this, "/api/v1/admin/guests/{$guestId}/erase")->assertOk();
 
-    // La risorsa riletta è anonimizzata: il controllo che conta è sul replay.
     expect(panelGet($this, "/api/v1/admin/reservations/{$id}")->assertOk()->getContent())->not->toContain('Brambilla');
 
-    $replay = $this->withHeaders(['Referer' => TEST_PANEL_ORIGIN.'/app', 'Idempotency-Key' => $key])->postJson('/api/v1/admin/reservations', $body);
-
-    expectedFailure('#102', fn () => expect($replay->getContent())->not->toContain('Brambilla')->not->toContain('ottavia.brambilla'));
+    // La voce della cache non c'è più: la richiesta con la stessa chiave non è un replay della risposta
+    // salvata (è una richiesta nuova, che contiene solo ciò che il client ha appena reinviato).
+    $again = $this->withHeaders(['Referer' => TEST_PANEL_ORIGIN.'/app', 'Idempotency-Key' => $key])->postJson('/api/v1/admin/reservations', $body);
+    expect($again->headers->has('Idempotent-Replayed'))->toBeFalse()
+        ->and($again->json('id'))->not->toBe($id);
 });

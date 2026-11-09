@@ -18,6 +18,7 @@ Convenzioni dei test: `Unit/…` (Pest, senza database), `Feature/…` (Pest con
 | `RatePlanService` | prezzo base e stagioni, avvisi di sovrapposizione a parità di priorità | 04, ADR-0010 |
 | `ReservationStateMachine` | transizioni T1–T18 | 03 |
 | `GuestPrivacyService` | export e anonimizzazione dell'ospite su tutte le copie (I22) | 09, ADR-0014 |
+| `IdempotencyCacheIndex` | collega le risposte salvate dall'Idempotency-Key a ospiti e preventivi; l'anonimizzazione e la conservazione dei preventivi le cancellano (I22) | ADR-0011, ADR-0020 |
 | `OperationalAlerts` | allerte interne di 08: log ed email alla piattaforma, con limite di frequenza | 08, ADR-0014 |
 | `MetricsService` | fatturato diretto, commissioni OTA evitate, beneficio diretto stimato | 01, ADR-0014 |
 | `TransactionalMailer` | email transazionali dall'outbox: driver `log` con anteprima locale, adattatore Resend | 01, 09, ADR-0014 |
@@ -105,7 +106,7 @@ Convenzioni dei test: `Unit/…` (Pest, senza database), `Feature/…` (Pest con
 | I19 | Feed disattivato mai vuoto | `IcsFeedLifecycle` | `ics_feeds.status` | `GET /ical/{token}.ics` | `Feature/Calendar/FrozenFeedNeverEmptyTest`, `Feature/Calendar/RetiredFeed410Test`, `E2E/pre-pilot-flows.spec` (verifica pre-pilota) |
 | I20 | Rimborso non comunicato prima dell'esito | `RefundService` | `refunds`, `outbox_messages` | `…/cancel` | `Feature/RefundEmailTimingTest` |
 | I21 | Un tentativo attivo per preventivo | `QuoteService` | `quotes.active_reservation_id` (unico) | `…/accept` | `Feature/Quotes/QuoteConcurrencyTest`, `Feature/MixedConcurrencyTest` (verifica pre-pilota) |
-| I22 | Anonimizzazione su tutte le copie | `GuestPrivacyService` | `guests`, `reservations`, `quotes`, `audit_log`, `outbox_messages`, export | `POST /admin/guests/{id}/erase` | `Feature/AnonymizationCoverageTest`, `Feature/AuditLogNoPersonalDataTest`, `Feature/Tenancy/TenantExportTest` (export completi), `Feature/Privacy/RetentionServiceTest` (categoria B), `E2E/m6-acceptance.spec` (pannello), `Feature/AnonymizationCoverageTest` (scansione di tutto il catalogo), `Feature/Privacy/IdempotencyCachePrivacyTest` (atteso-fallito, issue #102), `Feature/Privacy/RetentionBoundaryTest`, `tests/Support/scan-logs.php` (passo di CI) (verifica pre-pilota) |
+| I22 | Anonimizzazione su tutte le copie | `GuestPrivacyService`, `IdempotencyCacheIndex` (ADR-0020) | `guests`, `reservations`, `quotes`, `audit_log`, `outbox_messages`, export, cache dell'Idempotency-Key | `POST /admin/guests/{id}/erase` | `Feature/AnonymizationCoverageTest`, `Feature/AuditLogNoPersonalDataTest`, `Feature/Tenancy/TenantExportTest` (export completi), `Feature/Privacy/RetentionServiceTest` (categoria B), `E2E/m6-acceptance.spec` (pannello), `Feature/AnonymizationCoverageTest` (scansione di tutto il catalogo), `Feature/Privacy/IdempotencyCachePrivacyTest` e `Feature/AnonymizationCoverageTest` (cache dell'Idempotency-Key, #102), `Feature/Privacy/RetentionBoundaryTest`, `tests/Support/scan-logs.php` (passo di CI) (verifica pre-pilota) |
 
 ## Controlli statici in CI
 
