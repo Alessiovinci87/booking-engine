@@ -53,4 +53,4 @@ Attività:
 
 - [x] 11-MILESTONES: sezione M9, versione 1.5
 - [x] 10-TRACEABILITY: righe di M9 a fine milestone
-- [ ] Versione della specifica incrementata alla verifica di M9
+- [x] Versione della specifica incrementata alla verifica di M9 (specifica 1.2, 11-MILESTONES 1.6)
