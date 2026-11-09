@@ -124,6 +124,10 @@ return [
     // Casella di anteprima (6.1): funziona solo con APP_ENV=local anche se abilitata qui.
     'preview' => [
         'enabled' => (bool) env('MAIL_PREVIEW', true),
+        // Staging dimostrativo (ADR-0021): casella attiva solo se esplicitamente richiesta, con i
+        // messaggi in uno store della cache condiviso tra web e worker (Redis). Mai in produzione.
+        'staging' => (bool) env('MAIL_PREVIEW_STAGING', false),
+        'store' => env('MAIL_PREVIEW_STORE'),
         'path' => storage_path('app/mail-preview'),
         'limit' => 200,
     ],

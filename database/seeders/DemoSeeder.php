@@ -40,6 +40,7 @@ use App\Domain\Tenancy\Enums\Locale;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\TenantProvisioning;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -66,6 +67,14 @@ use RuntimeException;
  *
  * La password del proprietario è casuale e si mostra una sola volta; la MFA si configura al primo
  * accesso come per ogni altro proprietario.
+ *
+ * Staging dimostrativo (ADR-0021): lì il gateway è Stripe in modalità test e quello finto non è
+ * ammesso. Con un gateway diverso da "fake" il seeder non crea l'account Stripe finto, lascia la
+ * struttura in bozza e salta le prenotazioni online e il preventivo pagato, che richiedono il
+ * pagamento simulato. Restano struttura, unità, tariffe, prenotazioni manuali, pagamenti offline,
+ * calendari, feed e un preventivo inviato. Il proprietario collega un account Stripe di test dal
+ * pannello (onboarding vero di Stripe Connect) e pubblica: da lì gli ospiti pagano su Stripe Checkout
+ * con le carte di test. Nessuna chiamata a Stripe dal seeder.
  */
 final class DemoSeeder extends Seeder
 {
@@ -96,10 +105,12 @@ final class DemoSeeder extends Seeder
         $created = $provisioning->create(self::TENANT_SLUG, 'Demo Alghero', self::OWNER_EMAIL, $password);
         $tenantId = $created['tenant']->id;
 
-        $setup = $tenantContext->run($tenantId, function (): array {
+        $simulated = self::simulatedPayments();
+
+        $setup = $tenantContext->run($tenantId, function () use ($simulated): array {
             // DPA firmato prima della pubblicazione (09 requisito 1, 6.3).
             app(DpaService::class)->record('demo-1', CarbonImmutable::now()->startOfDay());
-            $accountId = $this->stripeAccount();
+            $accountId = $simulated ? $this->stripeAccount() : null;
             $property = $this->property();
 
             $seaView = $this->unit($property, BookingMode::INSTANT, base: 2, max: 3, nightly: 9500, cleaning: 4000, names: [
@@ -112,7 +123,9 @@ final class DemoSeeder extends Seeder
                 Locale::EN->value => ['Garden Apartment', 'Ground-floor two-bedroom apartment with a private garden, ideal for families.'],
             ]);
 
-            app(PropertySetupService::class)->publish($property->refresh());
+            if ($simulated) {
+                app(PropertySetupService::class)->publish($property->refresh());
+            }
 
             return ['account' => $accountId, 'sea_view' => $seaView, 'garden' => $garden];
         });
@@ -123,6 +136,19 @@ final class DemoSeeder extends Seeder
         $this->command?->warn(__('demo.created', ['slug' => self::TENANT_SLUG, 'email' => self::OWNER_EMAIL]));
         $this->command?->line(__('demo.password_once', ['password' => $password]));
         $this->command?->line(__('demo.reference_date', ['date' => self::today()->toDateString()]));
+
+        if (! $simulated) {
+            $this->command?->warn(__('demo.connect_stripe'));
+        }
+    }
+
+    /**
+     * Pagamenti simulati solo con il gateway finto (locale e test). Altrove, cioè nello staging con
+     * Stripe in modalità test, il seeder crea solo i dati che non passano da un pagamento (ADR-0021).
+     */
+    public static function simulatedPayments(): bool
+    {
+        return config('payments.gateway') === 'fake';
     }
 
     /**
@@ -254,7 +280,7 @@ final class DemoSeeder extends Seeder
      * richieste da approvare o rifiutate, manuali con e senza pagamento offline, una cancellata e un
      * blocco manuale. Ospiti inventati, email @example.test.
      */
-    private function reservations(string $tenantId, string $accountId, string $seaView, string $garden, TenantContext $tenants): void
+    private function reservations(string $tenantId, ?string $accountId, string $seaView, string $garden, TenantContext $tenants): void
     {
         $day = fn (int $days): string => self::today()->addDays($days)->toDateString();
         $stay = fn (int $from, int $nights): StayRange => StayRange::of($day($from), $day($from + $nights));
@@ -263,15 +289,10 @@ final class DemoSeeder extends Seeder
         );
         $machine = app(ReservationStateMachine::class);
 
-        // Online, Bilocale (immediata): confermata, ancora in pagamento, pagamento rifiutato.
-        $this->online($tenantId, $accountId, $seaView, $stay(5, 3), 2, $guest('Giulia', 'Ferri', 'IT', Locale::IT, '+39 333 000 0101'), FakeCustomerAction::PAY);
-        $this->online($tenantId, $accountId, $seaView, $stay(12, 3), 2, $guest('Luca', 'Moretti', 'IT', Locale::IT, '+39 333 000 0102'), null);
-        $this->online($tenantId, $accountId, $seaView, $stay(40, 3), 2, $guest('Sofia', 'Bianchi', 'IT', Locale::IT, '+39 333 000 0103'), FakeCustomerAction::DECLINE);
-
-        // Su richiesta, Trilocale: una da approvare e una rifiutata (autorizzazione annullata).
-        $this->online($tenantId, $accountId, $garden, $stay(7, 4), 4, $guest('Hans', 'Weber', 'DE', Locale::EN, '+49 151 0000 0104'), FakeCustomerAction::PAY);
-        $rejected = $this->online($tenantId, $accountId, $garden, $stay(14, 3), 3, $guest('Elena', 'Pinna', 'IT', Locale::IT, '+39 333 000 0105'), FakeCustomerAction::PAY);
-        $tenants->run($tenantId, fn () => $machine->reject(Reservation::query()->findOrFail($rejected), 'Date non disponibili per lavori'));
+        // Online, solo con il pagamento simulato (ADR-0021).
+        if ($accountId !== null) {
+            $this->onlineReservations($tenantId, $accountId, $seaView, $garden, $stay, $guest, $machine, $tenants);
+        }
 
         $tenants->run($tenantId, function () use ($seaView, $garden, $stay, $guest, $machine, $day): void {
             // Manuali: non pagata, con pagamento offline parziale, cancellata.
@@ -287,10 +308,28 @@ final class DemoSeeder extends Seeder
     }
 
     /**
+     * Prenotazioni online con il pagamento simulato: Bilocale (immediata) confermata, ancora in
+     * pagamento e con pagamento rifiutato; Trilocale (su richiesta) da approvare e rifiutata.
+     *
+     * @param  Closure(int, int): StayRange  $stay
+     * @param  Closure(string, string, string, Locale, string): GuestDetails  $guest
+     */
+    private function onlineReservations(string $tenantId, string $accountId, string $seaView, string $garden, Closure $stay, Closure $guest, ReservationStateMachine $machine, TenantContext $tenants): void
+    {
+        $this->online($tenantId, $accountId, $seaView, $stay(5, 3), 2, $guest('Giulia', 'Ferri', 'IT', Locale::IT, '+39 333 000 0101'), FakeCustomerAction::PAY);
+        $this->online($tenantId, $accountId, $seaView, $stay(12, 3), 2, $guest('Luca', 'Moretti', 'IT', Locale::IT, '+39 333 000 0102'), null);
+        $this->online($tenantId, $accountId, $seaView, $stay(40, 3), 2, $guest('Sofia', 'Bianchi', 'IT', Locale::IT, '+39 333 000 0103'), FakeCustomerAction::DECLINE);
+
+        $this->online($tenantId, $accountId, $garden, $stay(7, 4), 4, $guest('Hans', 'Weber', 'DE', Locale::EN, '+49 151 0000 0104'), FakeCustomerAction::PAY);
+        $rejected = $this->online($tenantId, $accountId, $garden, $stay(14, 3), 3, $guest('Elena', 'Pinna', 'IT', Locale::IT, '+39 333 000 0105'), FakeCustomerAction::PAY);
+        $tenants->run($tenantId, fn () => $machine->reject(Reservation::query()->findOrFail($rejected), 'Date non disponibili per lavori'));
+    }
+
+    /**
      * Dati di M5 (ADR-0013 punto 44). Trilocale: prenotazione manuale confermata ai giorni 25–30,
      * richiesta in attesa ai giorni 7–11. L'evento Booking ai giorni 27–29 apre un conflitto.
      */
-    private function calendarsAndQuotes(string $tenantId, string $accountId, string $seaView, string $garden, TenantContext $tenants): void
+    private function calendarsAndQuotes(string $tenantId, ?string $accountId, string $seaView, string $garden, TenantContext $tenants): void
     {
         $stay = fn (int $from, int $nights): StayRange => StayRange::of(
             self::today()->addDays($from)->toDateString(), self::today()->addDays($from + $nights)->toDateString(),
@@ -326,7 +365,12 @@ final class DemoSeeder extends Seeder
             return ['accepted' => $accepted->refresh()];
         });
 
-        // L'ospite accetta il secondo preventivo e paga sulla pagina di pagamento simulato.
+        // L'ospite accetta il secondo preventivo e paga sulla pagina di pagamento simulato. Senza il
+        // gateway finto (staging, ADR-0021) il preventivo resta inviato: l'ospite lo paga su Stripe.
+        if ($accountId === null) {
+            return;
+        }
+
         $quote = $quoteIds['accepted'];
         $property = $tenants->run($tenantId, fn () => Unit::query()->with('property')->findOrFail($seaView)->property);
         $result = app(QuoteService::class)->accept(
