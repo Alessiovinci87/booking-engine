@@ -13,7 +13,7 @@ Criteri di uscita di M10 (11):
 
 | Criterio | Esito |
 |---|---|
-| Test per ogni attività | Provenienza salvata e mostrata, CSP per superficie, QR decodificato uguale al link, PDF A6: `DirectSourceTest`, `SecurityHeadersTest`, `QrCodeTest` e lo spec E2E `prenota-dal-sito.spec.ts` |
+| Test per ogni attività | Provenienza salvata e mostrata, CSP per superficie, QR decodificato uguale al link, PDF A6: `DirectSourceTest`, `SecurityHeadersTest`, `QrCodeTest` e lo spec E2E `p10-prenota-dal-sito.spec.ts` |
 | E2E della prenotazione dalla vista incorporata | Un sito di prova su un'altra origine incorpora il calendario; la prenotazione arriva fino a CONFIRMED con il gateway finto |
 | Zero violazioni axe serie o critiche sulle pagine nuove, telefono e computer | Vedi "Esecuzione" |
 | Testi solo da chiavi di traduzione | Pannello `it.json` (`directBooking.*`, `directSource.*`, `metrics.bySource*`); cartoncino `lang/{it,en}/direct_booking.php`. `tests/Feature/Frontend` verde |
@@ -109,7 +109,7 @@ Cartella `storage/m10` (non committata):
   - `Feature/DirectBooking/DirectSourceTest` (7): provenienza salvata o vuota, nessun cookie, valore fuori elenco 400, `CHECK` del database (valore e canale), dettaglio admin, `by_source` nelle metriche, link dell'endpoint senza dati degli ospiti, 404 per un altro tenant.
   - `Feature/DirectBooking/QrCodeTest` (7): PNG decodificato uguale al link in it e in en, SVG con la stessa matrice, PDF A6 con nome, testi nelle due lingue e stessa matrice, xref coerente, 400/404/401.
   - `Feature/SecurityHeadersTest`: `/e/` con `frame-ancestors *` anche con origini registrate; sette superfici con `'none'`; controlli di `embed.js`.
-  - E2E `tests/E2E/prenota-dal-sito.spec.ts` (4 test, axe su ogni screenshot):
+  - E2E `tests/E2E/p10-prenota-dal-sito.spec.ts` (4 test, axe su ogni screenshot):
     - pagina del pannello su computer e telefono: link, "Copia" negli appunti, pulsante e colori, QR e download, istruzioni, collegamento dalla scheda della struttura;
     - ospite da `?lang=en&da=instagram` fino alla conferma, con la provenienza nel dettaglio del pannello;
     - pulsante incollato nel sito di prova;

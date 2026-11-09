@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 
 import { expect, type Page, test } from '@playwright/test';
 
+import { pickDay } from './support/calendar';
 import { inDays } from './support/dates';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
@@ -14,7 +15,9 @@ import { secondsLeftInStep, totp } from './support/totp';
  * - 10.3 calendario incorporato nel sito di prova: altezza adattata dallo script, prenotazione
  *   completata con il pagamento simulato aperto fuori dall'iframe e ritorno alla conferma.
  * axe gira su ogni screenshot (support/screenshots.ts), computer (1440) e telefono (390).
- * Gira dopo m2-panel nello stesso processo (MFA del proprietario demo).
+ * Gira dopo m2-panel nello stesso processo (MFA del proprietario demo) e prima di pre-pilot-flows, che
+ * chiude il tenant demo e deve restare l'ultimo: da qui il nome p10-… (ordine alfabetico dei file;
+ * m10-… girerebbe prima di m2-panel).
  */
 
 const OWNER_EMAIL = 'proprietario.demo@example.test';
@@ -63,15 +66,6 @@ async function signIn(page: Page): Promise<void> {
 async function expectNoHorizontalScroll(page: Page): Promise<void> {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, 'scorrimento orizzontale della pagina').toBeLessThanOrEqual(0);
-}
-
-/** Sceglie un giorno del calendario ospite, passando ai mesi successivi se serve. */
-async function pickDay(page: Page, day: string, nextMonthLabel: string): Promise<void> {
-    const button = page.locator(`[data-day="${day}"] button`);
-    for (let i = 0; i < 12 && !(await button.isVisible()); i++) {
-        await page.getByRole('button', { name: nextMonthLabel }).click();
-    }
-    await button.click();
 }
 
 /** Prenotazione del Bilocale dalla pagina ospite in inglese, fino al pagamento simulato riuscito. */
@@ -287,13 +281,8 @@ test.describe('M10 prenota dal tuo sito', () => {
 
         await test.step("scelta delle date e dati dell'ospite dentro l'iframe", async () => {
             await frame.getByTestId('unit-card').filter({ hasText: 'Bilocale Vista Mare' }).getByRole('link', { name: 'Scegli le date' }).click();
-            for (const day of [inDays(110), inDays(115)]) {
-                const button = frame.locator(`[data-day="${day}"] button`);
-                for (let i = 0; i < 12 && !(await button.isVisible()); i++) {
-                    await frame.getByRole('button', { name: 'Mese successivo' }).click();
-                }
-                await button.click();
-            }
+            await pickDay(frame, inDays(110));
+            await pickDay(frame, inDays(115));
             await expect(frame.getByTestId('price-total')).toHaveText(/€/);
             await frame.getByLabel('Nome', { exact: true }).fill('Chiara');
             await frame.getByLabel('Cognome', { exact: true }).fill('Incorporata');
