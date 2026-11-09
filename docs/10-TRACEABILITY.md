@@ -174,7 +174,7 @@ Aggiornato a fine M4 (07/11/2026): pagamenti Stripe (Connect, checkout, webhook,
 | Riconciliazione (4.8) | `App\Domain\Payments\PaymentReconciler`, `Jobs\{DispatchPaymentReconciliationJob, ReconcilePaymentsJob}` (`payments:reconcile` ogni 15 min, `payments:reconcile-capturing` ogni 5), `InventoryService::i15Violations` | `Feature/Payments/PaymentReconciliationTest` |
 | Pagina ospite con Stripe (4.9) | `resources/js/guest/pages/{BookingPage, ReservationPage}.tsx` (checkout a pagina intera, polling) | `Feature/Payments/GuestReturnPageTest`, `E2E/m4-stripe-checkout.spec` |
 | Pannello Pagamenti (4.10) | `resources/js/panel/pages/PaymentsPage.tsx`, `resources/js/panel/api/payments.ts`, `resources/js/panel/components/Reauth.tsx`, `Admin\DisputeController` (`GET /admin/disputes`) | `Feature/Payments/DisputeApiTest`, `Feature/Frontend/SpaRoutesTest` |
-| Suite Stripe in modalità test (4.11) | `tests/Stripe/*`, `tests/Support/stripe_live.php`, `phpunit.stripe.xml`, `.github/workflows/stripe-nightly.yml` | `Stripe/*` (notturna, `STRIPE_LIVE_TESTS=1`) |
+| Suite Stripe in modalità test (4.11) | `tests/Stripe/*`, `tests/Support/stripe_live.php`, `phpunit.stripe.xml`, `.github/workflows/stripe-nightly.yml` | `Stripe/*` (notturna, `STRIPE_LIVE_TESTS=1`; gruppo `stripe-slow` con `STRIPE_SLOW_TESTS=1`, ADR-0012 punto 26) |
 | `SafeHttpFetcher` | `App\Domain\Calendar\SafeHttpFetcher` (segnaposto fino a 5.1) | `Arch/ExternalHttpTest` |
 | Struttura del codice (ADR-0006) | `app/Domain/<Area>`, `app/Http/Controllers/Api/V1/{Admin,Public}` | `Arch/DomainStructureTest` |
 | SPA pannello e ospite | `resources/js/panel/main.tsx` su `/app`, `resources/js/guest/main.tsx` su `/p/{t}/{p}` | `Feature/Frontend/SpaRoutesTest` |

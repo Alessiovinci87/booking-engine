@@ -374,6 +374,14 @@ $env:STRIPE_LIVE_TESTS='1'; php vendor/bin/pest -c phpunit.stripe.xml
 
 Usa `STRIPE_SECRET` di `.env` e il primo account connesso con i pagamenti attivi (oppure `STRIPE_TEST_CONNECTED_ACCOUNT`). In CI gira ogni notte (`.github/workflows/stripe-nightly.yml`, segreto `STRIPE_SECRET`).
 
+Test lenti (gruppo `stripe-slow`, ADR-0012 punto 26): `Stripe/RefundFailureTest` aspetta che Stripe porti a `failed` un rimborso fatto con la carta `refundFail`. In sandbox abbiamo osservato **da 2 a oltre 6 minuti**; il test attende fino a **15 minuti**, controllando ogni 10 secondi, e allo scadere fallisce (non si salta). Senza `STRIPE_SLOW_TESTS=1` risulta saltato. Da lanciare a parte:
+
+```powershell
+$env:STRIPE_LIVE_TESTS='1'; $env:STRIPE_SLOW_TESTS='1'; php vendor/bin/pest -c phpunit.stripe.xml --group stripe-slow
+```
+
+Suite completa, lenti compresi: le stesse due variabili senza `--group` (conta fino a 15 minuti in più).
+
 E2E con Stripe Checkout vero (server E2E sulla porta 8001):
 
 ```powershell
