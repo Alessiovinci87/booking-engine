@@ -29,7 +29,8 @@ export default function globalSetup(): void {
     }
 
     artisan(['migrate:fresh', '--database=pgsql_migrator', '--force']);
-    const output = artisan(['db:seed', '--class=DemoSeeder', '--force']);
+    // Il seeder crea pagamenti con il gateway finto anche per la spec con Stripe; l'account vero si collega dopo.
+    const output = artisan(['db:seed', '--class=DemoSeeder', '--force'], { PAYMENT_GATEWAY: 'fake' });
     const password = /:\s*(\S+)\s*$/m.exec(output.split('\n').find((line) => line.includes('mostrata una sola volta')) ?? '')?.[1];
 
     if (password === undefined) {
@@ -49,7 +50,7 @@ export default function globalSetup(): void {
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
 }
 
-function artisan(args: string[]): string {
+function artisan(args: string[], env: Record<string, string> = {}): string {
     // Argomenti costanti di questo file: nessun input esterno nella riga di comando.
-    return execSync(['php', 'artisan', ...args, '--no-ansi'].join(' '), { encoding: 'utf8', env: { ...process.env, ...E2E_ENV } });
+    return execSync(['php', 'artisan', ...args, '--no-ansi'].join(' '), { encoding: 'utf8', env: { ...process.env, ...E2E_ENV, ...env } });
 }

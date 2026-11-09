@@ -47,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Fornitore di pagamento (05), scelto con PAYMENT_GATEWAY: "stripe" (Stripe Connect) oppure
         // "fake" (checkout simulato, che rifiuta di partire fuori da local e testing).
-        $this->app->singleton(StripeClientFactory::class, fn (): StripeClientFactory => new StripeClientFactory(config('services.stripe.secret')));
+        $this->app->singleton(StripeClientFactory::class, fn (): StripeClientFactory => new StripeClientFactory(config('services.stripe.secret'), config('services.stripe.api_version')));
 
         $this->app->singleton(PaymentGateway::class, function ($app): PaymentGateway {
             return match (config('payments.gateway')) {

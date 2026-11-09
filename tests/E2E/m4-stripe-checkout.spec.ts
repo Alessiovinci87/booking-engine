@@ -28,6 +28,7 @@ function inDays(days: number): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+// Date libere per "Bilocale Vista Mare" nel DemoSeeder (occupati: +5…+8, +12…+15, +20…+24, +28…+31, blocco +45…+48).
 test.describe.configure({ mode: 'serial' });
 
 test.skip(
@@ -83,7 +84,7 @@ function threeDsChallenge(page: Page): FrameLocator {
 
 test.describe('M4 con Stripe', () => {
     test('carta 4242: pagamento riuscito e conferma dal webhook', async ({ page }) => {
-        await bookAndOpenCheckout(page, inDays(20), inDays(22), 'chiara.4242@example.test');
+        await bookAndOpenCheckout(page, inDays(16), inDays(18), 'chiara.4242@example.test');
         await snap(page, 'stripe-checkout');
         await fillCard(page, '4242 4242 4242 4242');
         await expectConfirmedOnReturn(page);
@@ -101,7 +102,7 @@ test.describe('M4 con Stripe', () => {
     });
 
     test('carta 9995: rifiutata, la prenotazione resta in attesa di pagamento', async ({ page }) => {
-        await bookAndOpenCheckout(page, inDays(28), inDays(30), 'chiara.9995@example.test');
+        await bookAndOpenCheckout(page, inDays(31), inDays(33), 'chiara.9995@example.test');
         await fillCard(page, '4000 0000 0000 9995');
 
         await expect(page.getByText(/insufficient funds|fondi insufficienti|declined|rifiutata/i).first()).toBeVisible({ timeout: 30_000 });
