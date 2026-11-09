@@ -1,6 +1,6 @@
 # Rapporto M9 — Nuovo pannello
 
-Data: 08/11/2026 · Branch: `m9-nuovo-pannello` (da `m8-qualita-frontend`) · PR verso `m8-qualita-frontend` senza merge
+Data: 08/11/2026 · Branch: `m9-nuovo-pannello` (da `m8-qualita-frontend`) · PR #91, unita in `main` dopo la verifica del 09/11/2026
 
 ## Esito
 **Completata.** Fatte le attività 9.1–9.5, con un commit per attività che riporta `Closes #N` (issue #86–#90). Motivazione e confini sono in **ADR-0019 (Proposta)**: il pannello riprende l'impostazione del prototipo approvato l'08/11/2026. Cambia solo la presentazione del pannello: nessun cambio del backend, nessuna API nuova, nessuna libreria nuova.
@@ -104,3 +104,8 @@ Criteri di uscita di M9 (11):
 
 ## Ore impiegate (stima) rispetto al previsto
 Circa una giornata e mezza di lavoro equivalente, in linea con una milestone di sola presentazione.
+
+## Decisioni dopo la verifica (09/11/2026)
+
+- M9 approvata. ADR-0019 **Accettata** (verificata da Claude per Alessio).
+- Branch riallineato su `main` dopo i merge di M7 e M8; PR #91 unita in `main` con merge commit; milestone M9 chiusa.
