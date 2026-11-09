@@ -1,8 +1,8 @@
 # ADR-0019 — Milestone M9 "Nuovo pannello"
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica di M9, 2026-11-09)
 - **Data**: 2026-11-08
-- **Autori**: Claude Code (stesura) su richiesta di Alessio
+- **Autori**: Claude Code (stesura) su richiesta di Alessio, verificata da Claude (chat) per Alessio
 - **Documenti di specifica toccati**: 11-MILESTONES (nuova sezione M9, versione 1.5), 10-TRACEABILITY
 
 ## Contesto
@@ -52,5 +52,5 @@ Attività:
 ## Aggiornamento della specifica
 
 - [x] 11-MILESTONES: sezione M9, versione 1.5
-- [ ] 10-TRACEABILITY: righe di M9 a fine milestone
+- [x] 10-TRACEABILITY: righe di M9 a fine milestone
 - [ ] Versione della specifica incrementata alla verifica di M9
