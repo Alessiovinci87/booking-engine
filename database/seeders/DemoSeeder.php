@@ -77,6 +77,9 @@ final class DemoSeeder extends Seeder
 
     public const STRIPE_ACCOUNT_PREFIX = 'acct_demo_';
 
+    /** Fuso della struttura demo: i giorni dei dati demo partono da "oggi" in questo fuso (issue #92). */
+    public const TIMEZONE = 'Europe/Rome';
+
     public function run(TenantProvisioning $provisioning, TenantContext $tenantContext): void
     {
         if (app()->environment('production')) {
@@ -119,6 +122,16 @@ final class DemoSeeder extends Seeder
 
         $this->command?->warn(__('demo.created', ['slug' => self::TENANT_SLUG, 'email' => self::OWNER_EMAIL]));
         $this->command?->line(__('demo.password_once', ['password' => $password]));
+        $this->command?->line(__('demo.reference_date', ['date' => self::today()->toDateString()]));
+    }
+
+    /**
+     * "Oggi" nel fuso della struttura demo, come data senza orario. Gli E2E calcolano gli stessi
+     * giorni nello stesso fuso (tests/E2E/support/dates.ts) e global-setup confronta le due date.
+     */
+    public static function today(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(CarbonImmutable::now(self::TIMEZONE)->toDateString());
     }
 
     private function stripeAccount(): string
@@ -147,7 +160,7 @@ final class DemoSeeder extends Seeder
             'city' => 'Alghero',
             'province' => 'SS',
             'country_code' => 'IT',
-            'timezone' => 'Europe/Rome',
+            'timezone' => self::TIMEZONE,
             'contact_email' => 'info.demo@example.test',
             'privacy_policy_url' => 'https://demo.example.test/privacy',
             'terms_url' => 'https://demo.example.test/condizioni',
@@ -243,7 +256,7 @@ final class DemoSeeder extends Seeder
      */
     private function reservations(string $tenantId, string $accountId, string $seaView, string $garden, TenantContext $tenants): void
     {
-        $day = fn (int $days): string => CarbonImmutable::today()->addDays($days)->toDateString();
+        $day = fn (int $days): string => self::today()->addDays($days)->toDateString();
         $stay = fn (int $from, int $nights): StayRange => StayRange::of($day($from), $day($from + $nights));
         $guest = fn (string $first, string $last, string $country, Locale $locale, string $phone): GuestDetails => new GuestDetails(
             $first, $last, Str::lower($first.'.'.$last).'@example.test', $phone, $country, $locale,
@@ -280,7 +293,7 @@ final class DemoSeeder extends Seeder
     private function calendarsAndQuotes(string $tenantId, string $accountId, string $seaView, string $garden, TenantContext $tenants): void
     {
         $stay = fn (int $from, int $nights): StayRange => StayRange::of(
-            CarbonImmutable::today()->addDays($from)->toDateString(), CarbonImmutable::today()->addDays($from + $nights)->toDateString(),
+            self::today()->addDays($from)->toDateString(), self::today()->addDays($from + $nights)->toDateString(),
         );
 
         $quoteIds = $tenants->run($tenantId, function () use ($seaView, $garden, $stay): array {

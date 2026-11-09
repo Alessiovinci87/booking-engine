@@ -6,6 +6,7 @@ import { chromium, devices, expect, type Page, test } from '@playwright/test';
 import { startGzipProxy } from './support/gzip-proxy';
 import { checkAccessibility, SCREENSHOT_DIR, snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { inDays } from './support/dates';
 
 /*
  * M8 "Qualità del frontend" (ADR-0017):
@@ -38,13 +39,6 @@ function check(condition: boolean, message: string): void {
     if (STRICT) {
         expect(condition, message).toBe(true);
     }
-}
-
-function inDays(days: number): string {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 /**

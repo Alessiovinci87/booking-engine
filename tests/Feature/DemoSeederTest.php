@@ -179,3 +179,26 @@ it('in produzione si ferma senza scrivere nulla', function () {
     expect(demoTenantId())->toBeNull()
         ->and(User::query()->where('email', DemoSeeder::OWNER_EMAIL)->exists())->toBeFalse();
 });
+
+// Issue #92: i giorni dei dati demo partono da "oggi" nel fuso della struttura, anche tra le 00:00 e
+// le 01:00 ora italiana, quando in UTC è ancora il giorno prima. Gli E2E usano lo stesso fuso.
+it('conta i giorni dei dati demo da oggi nel fuso della struttura, anche alle 00:30 ora italiana', function (string $utc, string $romeToday) {
+    $this->travelTo(CarbonImmutable::parse($utc, 'UTC'));
+
+    $this->artisan('db:seed', ['--class' => DemoSeeder::class])
+        ->expectsOutputToContain($romeToday)
+        ->assertSuccessful();
+
+    expect(DemoSeeder::today()->toDateString())->toBe($romeToday);
+
+    inTenant(demoTenantId(), function () use ($romeToday) {
+        // Blocco manuale ai giorni 45–48 (DemoSeeder::reservations).
+        $block = DB::table('inventory_occupancies')->where('kind', 'MANUAL_BLOCK')->where('status', 'ACTIVE')->value('stay');
+        $start = CarbonImmutable::parse($romeToday, 'UTC');
+        expect($block)->toBe('['.$start->addDays(45)->toDateString().','.$start->addDays(48)->toDateString().')');
+    });
+})->with([
+    'ora solare, 00:30 a Roma' => ['2026-11-09 23:30:00', '2026-11-10'],
+    'ora legale, 01:30 a Roma' => ['2026-07-09 23:30:00', '2026-07-10'],
+    'giorno bisestile' => ['2028-02-28 23:30:00', '2028-02-29'],
+]);
