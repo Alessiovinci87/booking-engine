@@ -1,6 +1,6 @@
 # ADR-0020 — Difetti aperti della verifica pre-pilota (#99–#102)
 
-- **Stato**: Proposta
+- **Stato**: Accettata (merge della verifica pre-pilota, 2026-11-09)
 - **Data**: 2026-11-09
 - **Autori**: Alessio (decisioni), Claude (implementazione)
 - **Documenti di specifica toccati**: 03-BOOKING-STATE-MACHINE, 07-API-CONTRACT, 08-SECURITY-OPERATIONS, 09-PRIVACY-GDPR, 10-TRACEABILITY
