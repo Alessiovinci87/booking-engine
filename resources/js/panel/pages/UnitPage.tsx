@@ -27,6 +27,7 @@ import { NotFoundPage } from './NotFoundPage';
 import { PricePreviewSection } from './unit/PricePreviewSection';
 import { UnitPhotosSection } from './unit/UnitPhotosSection';
 import { UnitRatesSection } from './unit/UnitRatesSection';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 /** Unità: dati, testi IT/EN, vendite, foto, tariffe, stagioni e anteprima prezzo (07). */
 export function UnitPage() {
@@ -44,18 +45,18 @@ export function UnitPage() {
         return unit.error instanceof ApiError && unit.error.status === 404 ? (
             <NotFoundPage />
         ) : (
-            <main className="mx-auto max-w-5xl px-4 py-8">
+            <main className={pageClass}>
                 <FormError message={errorMessage(unit.error)} />
             </main>
         );
     }
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+        <main className={pageClass}>
             <Link to={`/strutture/${unit.data.property_id}`} className="text-sm text-brand-800 hover:underline">
                 ← {t('unit.backToProperty')}
             </Link>
-            <h1 className="text-2xl font-semibold text-ink">{unit.data.name}</h1>
+            <PageHeader title={unit.data.name} />
             <SalesSection unit={unit.data} onNotice={setNotice} />
             <UnitForm key={unit.data.version} unit={unit.data} notice={notice} onNotice={setNotice} />
             <UnitPhotosSection unitId={unit.data.id} />

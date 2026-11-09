@@ -18,6 +18,7 @@ import {
     Section,
 } from '../components/Form';
 import { formatDate, formatDateTime } from '../dates';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 const OPEN: ConflictStatus[] = ['OPEN', 'INVESTIGATING'];
 
@@ -34,9 +35,8 @@ export function ConflictsPage() {
     const conflicts = useQuery({ queryKey: ['conflicts', statuses], queryFn: () => calendarsApi.conflicts(statuses) });
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <h1 className="text-2xl font-semibold text-ink">{t('conflicts.title')}</h1>
-            <p className="text-sm text-muted">{t('conflicts.intro')}</p>
+        <main className={pageClass}>
+            <PageHeader title={t('conflicts.title')} description={t('conflicts.intro')} />
             <Section
                 title={showClosed ? t('conflicts.closed') : t('conflicts.open')}
                 actions={

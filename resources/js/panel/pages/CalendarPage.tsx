@@ -21,6 +21,7 @@ import {
 } from '../components/Form';
 import { statusColors, UnitSelect, useAllUnits } from '../components/Reservations';
 import { addDays, coversNight, formatDate, formatMonth, fromIsoDate, monthStart, today, weekdayNames } from '../dates';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 /**
  * Calendario mensile per unità (3.8): ogni notte mostra l'occupazione che la copre, colorata per tipo
@@ -70,21 +71,23 @@ export function CalendarPage() {
 
     if (options.length === 0) {
         return (
-            <main className="mx-auto max-w-5xl px-4 py-8">
+            <main className={pageClass}>
                 <EmptyState title={t('calendar.noUnits')} />
             </main>
         );
     }
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <h1 className="text-2xl font-semibold text-ink">{t('calendar.title')}</h1>
-                <label className="text-sm font-medium text-ink">
-                    {t('calendar.unit')}
-                    <UnitSelect options={options} value={unitId} onChange={setUnit} className={`${inputClass} min-w-56`} />
-                </label>
-            </div>
+        <main className={pageClass}>
+            <PageHeader
+                title={t('calendar.title')}
+                actions={
+                    <label className="text-sm font-medium text-ink">
+                        {t('calendar.unit')}
+                        <UnitSelect options={options} value={unitId} onChange={setUnit} className={`${inputClass} min-w-56`} />
+                    </label>
+                }
+            />
 
             <Section
                 title={formatMonth(month)}

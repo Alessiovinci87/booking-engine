@@ -10,6 +10,7 @@ import { dangerButton, EmptyState, FormError, inputClass, Loading, primaryButton
 import { ReauthPrompt, needsReauth } from '../components/Reauth';
 import { formatDateTime } from '../dates';
 import { formatMoney } from '../money';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 /**
  * Pagamenti (4.10): collegamento Stripe con onboarding ospitato, richieste da approvare con il tempo
@@ -21,8 +22,8 @@ export function PaymentsPage() {
     const { t } = useTranslation();
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <h1 className="text-2xl font-semibold text-ink">{t('payments.title')}</h1>
+        <main className={pageClass}>
+            <PageHeader title={t('payments.title')} />
             <DisputesNotice />
             <StripeAccountSection />
             <ApprovalRequestsSection />

@@ -12,6 +12,7 @@ import { UnitSelect, useAllUnits } from '../components/Reservations';
 import { addDays, today } from '../dates';
 import { formatMoney, parseEuroToCents } from '../money';
 import { COUNTRY_CODES } from '../../shared/countries';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 /**
  * Prenotazione manuale (3.8, T2): confermata subito, anche senza pagamento (stato economico UNPAID).
@@ -105,12 +106,11 @@ export function NewReservationPage() {
     }
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+        <main className={pageClass}>
             <Link to="/prenotazioni" className="text-sm text-brand-800 hover:underline">
                 {`← ${t('reservation.back')}`}
             </Link>
-            <h1 className="text-2xl font-semibold text-ink">{t('newReservation.title')}</h1>
-            <p className="text-sm text-muted">{t('newReservation.intro')}</p>
+            <PageHeader title={t('newReservation.title')} description={t('newReservation.intro')} />
 
             <form onSubmit={submit} className="space-y-6" data-testid="manual-reservation-form" noValidate>
                 <Section title={t('newReservation.stay')}>

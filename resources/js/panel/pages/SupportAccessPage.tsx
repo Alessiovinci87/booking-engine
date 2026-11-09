@@ -7,6 +7,7 @@ import { useErrorMessage } from '../auth/session';
 import { dangerButton, FormError, secondaryButton } from '../components/Form';
 import { ReauthPrompt, needsReauth } from '../components/Reauth';
 import { Badge, EmptyState, Skeleton, type Tone } from '../../shared/ui';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 const dateTime = (iso: string | null) => (iso === null ? '—' : new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }));
 
@@ -21,7 +22,7 @@ export function SupportAccessPage() {
 
     if (grants.isPending) {
         return (
-            <main className="mx-auto max-w-5xl px-4 py-6">
+            <main className={pageClass}>
                 <Skeleton label={t('support.loading')} />
             </main>
         );
@@ -29,7 +30,7 @@ export function SupportAccessPage() {
 
     if (grants.isError) {
         return (
-            <main className="mx-auto max-w-5xl px-4 py-6">
+            <main className={pageClass}>
                 <FormError message={errorMessage(grants.error)} />
             </main>
         );
@@ -38,11 +39,8 @@ export function SupportAccessPage() {
     const items = grants.data.data;
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-6" data-testid="support-access-page">
-            <div>
-                <h1 className="text-xl font-semibold text-ink">{t('support.title')}</h1>
-                <p className="mt-1 text-sm text-muted">{t('support.intro')}</p>
-            </div>
+        <main className={pageClass} data-testid="support-access-page">
+            <PageHeader title={t('support.title')} description={t('support.intro')} />
             {items.length === 0 ? (
                 <EmptyState title={t('support.empty')} testId="support-access-empty" />
             ) : (

@@ -33,6 +33,7 @@ const PropertyPage = lazy(() => import('./pages/PropertyPage').then((m) => ({ de
 const QuotesPage = lazy(() => import('./pages/QuotesPage').then((m) => ({ default: m.QuotesPage })));
 const ReservationDetailPage = lazy(() => import('./pages/ReservationDetailPage').then((m) => ({ default: m.ReservationDetailPage })));
 const ReservationsPage = lazy(() => import('./pages/ReservationsPage').then((m) => ({ default: m.ReservationsPage })));
+const TodayPage = lazy(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
 const SupportAccessPage = lazy(() => import('./pages/SupportAccessPage').then((m) => ({ default: m.SupportAccessPage })));
 const UnitPage = lazy(() => import('./pages/UnitPage').then((m) => ({ default: m.UnitPage })));
 
@@ -112,7 +113,8 @@ createRoot(container).render(
                                 </AuthGate>
                             }
                         >
-                            <Route index element={<PropertiesPage />} />
+                            <Route index element={<TodayPage />} />
+                            <Route path="strutture" element={<PropertiesPage />} />
                             <Route path="strutture/:propertyId" element={<PropertyPage />} />
                             <Route path="unita/:unitId" element={<UnitPage />} />
                             <Route path="calendario" element={<CalendarPage />} />

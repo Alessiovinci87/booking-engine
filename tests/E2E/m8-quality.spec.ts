@@ -78,7 +78,7 @@ async function signIn(page: Page): Promise<void> {
     await page.waitForTimeout(secondsLeftInStep() * 1000 + 500);
     await page.getByLabel('Codice a 6 cifre').fill(totp(process.env.E2E_DEMO_MFA_SECRET ?? ''));
     await page.getByRole('button', { name: 'Verifica' }).click();
-    await expect(page.getByRole('heading', { name: 'Strutture', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Oggi', level: 1 })).toBeVisible();
 }
 
 /** Larghezza del documento oltre il viewport e controlli interattivi visibili più piccoli di 44×44 px. */
@@ -254,9 +254,10 @@ test.describe('M8 qualità del frontend', () => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         const page = await context.newPage();
         await signIn(page);
-        await snap(page, 'm8-pannello-strutture');
+        await snap(page, 'm8-pannello-oggi');
 
         const pages: Array<[string, string]> = [
+            ['/app/strutture', 'strutture'],
             ['/app/calendario', 'calendario'],
             ['/app/prenotazioni', 'prenotazioni'],
             ['/app/prenotazioni/nuova', 'nuova-prenotazione'],
@@ -277,7 +278,7 @@ test.describe('M8 qualità del frontend', () => {
             await snap(page, `m8-pannello-${name}`);
         }
 
-        await page.goto('/app');
+        await page.goto('/app/strutture');
         await page.getByRole('main').getByRole('link').first().click();
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await page.waitForLoadState('networkidle');

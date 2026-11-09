@@ -22,6 +22,7 @@ import {
 import { UnitSelect, useAllUnits } from '../components/Reservations';
 import { addDays, formatDate, formatDateTime, today } from '../dates';
 import { formatMoney, parseEuroToCents } from '../money';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 const OPEN: QuoteStatus[] = ['DRAFT', 'SENT', 'IN_CHECKOUT'];
 
@@ -47,9 +48,8 @@ export function QuotesPage() {
     const errorMessage = useErrorMessage();
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <h1 className="text-2xl font-semibold text-ink">{t('quotes.title')}</h1>
-            <p className="text-sm text-muted">{t('quotes.intro')}</p>
+        <main className={pageClass}>
+            <PageHeader title={t('quotes.title')} description={t('quotes.intro')} />
 
             <NewQuoteForm />
 

@@ -24,6 +24,7 @@ import {
 } from '../components/Form';
 import { parseEuroToCents } from '../money';
 import { NotFoundPage } from './NotFoundPage';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 /** Struttura: dati, testi IT/EN, politica di cancellazione predefinita, pubblicazione e unità (07). */
 
@@ -48,16 +49,18 @@ export function PropertyPage() {
     }
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-            <Link to="/" className="text-sm text-brand-800 hover:underline">
+        <main className={pageClass}>
+            <Link to="/strutture" className="text-sm text-brand-800 hover:underline">
                 ← {t('properties.title')}
             </Link>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold text-ink">{property.data.name}</h1>
-                <span className="rounded-full bg-surface-muted px-3 py-1 text-sm text-ink" data-testid="property-status">
-                    {t(`properties.status.${property.data.status}`)}
-                </span>
-            </div>
+            <PageHeader
+                title={property.data.name}
+                actions={
+                    <span className="rounded-full bg-surface-muted px-3 py-1 text-sm text-ink" data-testid="property-status">
+                        {t(`properties.status.${property.data.status}`)}
+                    </span>
+                }
+            />
             <PublishSection property={property.data} />
             {/* key: dopo un salvataggio o un 412 il modulo riparte dai dati aggiornati; l'avviso resta qui. */}
             <PropertyForm key={property.data.version} property={property.data} notice={notice} onNotice={setNotice} />
@@ -70,7 +73,7 @@ function ErrorPage({ error }: { error: unknown }) {
     const errorMessage = useErrorMessage();
 
     return (
-        <main className="mx-auto max-w-5xl px-4 py-8">
+        <main className={pageClass}>
             <FormError message={errorMessage(error)} />
         </main>
     );

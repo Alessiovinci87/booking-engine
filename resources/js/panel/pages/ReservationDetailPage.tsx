@@ -33,6 +33,7 @@ import { StatusBadge } from '../components/Reservations';
 import { formatDate, formatDateTime } from '../dates';
 import { centsToEuroInput, formatMoney, parseEuroToCents } from '../money';
 import { NotFoundPage } from './NotFoundPage';
+import { pageClass } from '../components/PageHeader';
 
 /** Ogni azione risponde con il dettaglio aggiornato. */
 type DetailRequest = Promise<ReservationDetail>;
@@ -56,7 +57,7 @@ export function ReservationDetailPage() {
         return reservation.error instanceof ApiError && reservation.error.status === 404 ? (
             <NotFoundPage />
         ) : (
-            <main className="mx-auto max-w-5xl px-4 py-8">
+            <main className={pageClass}>
                 <FormError message={errorMessage(reservation.error)} />
             </main>
         );
@@ -65,12 +66,12 @@ export function ReservationDetailPage() {
     const r = reservation.data;
 
     return (
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+        <main className={pageClass}>
             <Link to="/prenotazioni" className="text-sm text-brand-800 hover:underline">
                 {`← ${t('reservation.back')}`}
             </Link>
             <div className="flex flex-wrap items-center gap-3">
-                <h1 className="font-mono text-2xl font-semibold text-ink" data-testid="reservation-code">
+                <h1 className="font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl" data-testid="reservation-code">
                     {r.code}
                 </h1>
                 <StatusBadge status={r.status} />

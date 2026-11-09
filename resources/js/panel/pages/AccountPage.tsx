@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { api, ApiError, fieldErrors } from '../api/client';
 import { useErrorMessage } from '../auth/session';
 import { buttonClass, FormError, inputClass } from '../components/AuthCard';
+import { PageHeader, pageClass } from '../components/PageHeader';
 
 /**
  * Account del gestore (6.11): cambio password con la password attuale. La MFA è già verificata nella
@@ -36,10 +37,9 @@ export function AccountPage() {
     const errors = fieldErrors(change.error);
 
     return (
-        <main className="mx-auto max-w-5xl px-4 py-6">
-            <h1 className="text-xl font-semibold text-ink">{t('account.title')}</h1>
-            {me.data && <p className="mt-1 text-sm text-muted">{me.data.user.email}</p>}
-            <section className="mt-6 max-w-md rounded-card border border-line-soft bg-surface p-6">
+        <main className={pageClass}>
+            <PageHeader title={t('account.title')} description={me.data?.user.email} />
+            <section className="max-w-md rounded-card border border-line-soft bg-surface p-6">
                 <h2 className="font-semibold text-ink">{t('account.changePassword')}</h2>
                 <p className="mt-1 text-sm text-muted">{t('account.changeIntro')}</p>
                 <form className="mt-4 space-y-4" onSubmit={submit} noValidate>
