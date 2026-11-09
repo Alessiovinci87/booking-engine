@@ -32,7 +32,7 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 - M6: aperta con 6.4 (staging e produzione), 6.6 (E2E su staging), 6.8 (attivazione dei piloti) e 6.9 (calendari reali di Booking e Airbnb).
 - M7: verificata (ADR-0018 accettata); aperta solo con 7.3 (correzioni dal pilota).
 - M8 e M9: verificate e chiuse (ADR-0017 e ADR-0019 accettate).
-- M10: in sviluppo sul branch `m10-prenota-dal-sito` (ADR-0022 proposta).
+- M10: verificata e chiusa (ADR-0022 accettata).
 - Campagna di verifica pre-pilota: unita; difetti #99–#102 decisi in ADR-0020 ([rapporto](reports/verifica-pre-pilota.md)).
 
 Le milestone dopo il pilota (abbonamenti, channel manager, adempimenti) si pianificano a giugno 2027 con lo stesso formato.

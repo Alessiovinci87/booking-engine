@@ -1,6 +1,6 @@
 # 08 — Sicurezza e operatività
 
-Versione: 1.6 · Data: 09/11/2026 · Modifiche: ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (webhook, ri-autenticazione dei rimborsi, allerte della riconciliazione); 1.4: ADR-0013 (SSRF: solo porta 443, nomi riservati, tutti gli indirizzi risolti pubblici, reti bloccate aggiuntive, `CURLOPT_RESOLVE`; token dei feed e dei preventivi cercati per hash con funzioni SECURITY DEFINER); 1.5: ADR-0016 (gestione password del gestore); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (negazione predefinita per i ruoli diversi da `OWNER`)
+Versione: 1.7 · Data: 09/11/2026 · Modifiche: ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (webhook, ri-autenticazione dei rimborsi, allerte della riconciliazione); 1.4: ADR-0013 (SSRF: solo porta 443, nomi riservati, tutti gli indirizzi risolti pubblici, reti bloccate aggiuntive, `CURLOPT_RESOLVE`; token dei feed e dei preventivi cercati per hash con funzioni SECURITY DEFINER); 1.5: ADR-0016 (gestione password del gestore); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (negazione predefinita per i ruoli diversi da `OWNER`); 1.7: [ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md) (vista embed incorporabile da qualsiasi sito)
 
 > Le precisazioni di sicurezza di [ADR-0013](adr/0013-precisazioni-m5-calendari-preventivi.md) (punti 1–6, 24, 36) valgono come parte di questo documento.
 
@@ -83,7 +83,7 @@ Vedi 06. Implementazione in un unico client HTTP dedicato (`SafeHttpFetcher`) us
 
 - Pagina ospite e pannello: CSP restrittiva (`default-src 'self'`, Stripe solo dove serve), `X-Content-Type-Options: nosniff`.
 - Pannello: `frame-ancestors 'none'`.
-- Vista embed (iframe): `frame-ancestors` consentito solo ai domini registrati dal gestore per quella struttura; nessun cookie di sessione nell'iframe; il pagamento si apre sempre top-level.
+- Vista embed (iframe, solo le rotte `/e/`): `frame-ancestors *`, incorporabile da qualsiasi sito ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)); nessun cookie di sessione nell'iframe; il pagamento si apre sempre fuori dall'iframe (finestra principale, nuova scheda o link `target="_top"`). Pagina ospite, preventivo, pannello e API restano `frame-ancestors 'none'`. Le origini registrate dal gestore (`embed_allowed_origins`) servono solo al controllo `Origin` dell'API pubblica. L'altezza arriva al sito con `postMessage` (solo un numero) e `/embed.js` la accetta solo dalla nostra origine e da iframe marcati `data-booking-engine`.
 
 ## Audit log
 

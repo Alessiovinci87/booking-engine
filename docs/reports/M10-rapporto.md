@@ -161,3 +161,9 @@ Cartella `storage/m10` (non committata):
 
 ## Ore impiegate (stima) rispetto al previsto
 Circa due giornate di lavoro equivalente: la parte più lunga è stata il calendario incorporato (CSP, altezza, pagamento fuori dall'iframe, E2E su un'altra origine).
+
+## Decisioni dopo la verifica (09/11/2026)
+
+- M10 approvata. ADR-0022 **Accettata** (verificata da Claude per Alessio); 08 (1.7), 02 (1.5) e 07 (1.7) aggiornati come previsto dall'ADR.
+- PR #110 unita in `main` con merge commit; issue #105–#109 chiuse; milestone M10 chiusa; branch cancellato.
+- Deploy sullo staging da `main` con la migration di `reservations.direct_source`.

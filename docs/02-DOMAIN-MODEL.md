@@ -1,6 +1,6 @@
 # 02 — Domain model
 
-Versione: 1.4 · Data: 09/11/2026 · Modifiche rispetto alla 1.0: ADR-0002, ADR-0004, ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (`properties.approval_window_hours`); 1.4: `retention_policies.retention_months` (verifica pre-pilota)
+Versione: 1.5 · Data: 09/11/2026 · Modifiche rispetto alla 1.0: ADR-0002, ADR-0004, ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (`properties.approval_window_hours`); 1.4: `retention_policies.retention_months` (verifica pre-pilota); 1.5: `reservations.direct_source` ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md))
 
 Tutte le tabelle tenant-scoped hanno `tenant_id UUID NOT NULL`, sono protette da RLS (08) e collegate ai genitori con **chiavi esterne composite** (vedi "Integrità tra tenant"). Colonne comuni non ripetute: `id UUID PK (v7)`, `created_at`, `updated_at` (`TIMESTAMPTZ`).
 
@@ -87,7 +87,7 @@ Regole:
 - `ExternalCalendarEvent` e `InventoryConflict` **non** sono occupazioni interne: sono fatti esterni o segnalazioni e possono sovrapporsi tra loro e alle occupazioni.
 
 ### Reservation
-`unit_id`, `guest_id`, `quote_id` (nullable), `code` (pubblico, 8 caratteri, univoco), `channel` (`DIRECT_WEB`, `QUOTE`, `MANUAL`), `stay DATERANGE`, `adults`, `children`, `status` (03), `confirmation_kind` (`ONLINE_PAYMENT` \| `ADMINISTRATIVE`, valorizzato alla conferma), `booking_mode_snapshot`, `payment_mode_snapshot`, `cancellation_policy_snapshot JSONB`, `contract_total_cents`, `deposit_due_cents`, `balance_due_cents`, `currency`, `guest_locale`, `approval_deadline`, `decision_deadline` (dopo capture fallita), `recovery_deadline`, `confirmed_at`, `cancelled_at`, `cancel_reason`, `public_access_token_hash`, `version` (concorrenza ottimistica).
+`unit_id`, `guest_id`, `quote_id` (nullable), `code` (pubblico, 8 caratteri, univoco), `channel` (`DIRECT_WEB`, `QUOTE`, `MANUAL`), `direct_source` (nullable: `sito`, `google`, `instagram`, `facebook`, `whatsapp`, `qr`, `email`; solo per `DIRECT_WEB`, scritta alla creazione dal parametro `da` del link; etichetta di canale, non un dato dell'ospite; [ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)), `stay DATERANGE`, `adults`, `children`, `status` (03), `confirmation_kind` (`ONLINE_PAYMENT` \| `ADMINISTRATIVE`, valorizzato alla conferma), `booking_mode_snapshot`, `payment_mode_snapshot`, `cancellation_policy_snapshot JSONB`, `contract_total_cents`, `deposit_due_cents`, `balance_due_cents`, `currency`, `guest_locale`, `approval_deadline`, `decision_deadline` (dopo capture fallita), `recovery_deadline`, `confirmed_at`, `cancelled_at`, `cancel_reason`, `public_access_token_hash`, `version` (concorrenza ottimistica).
 
 Stati **derivati** (non memorizzati, calcolati da `Payment` e `Refund`):
 - `economic_status`: `UNPAID`, `AUTHORIZED`, `DEPOSIT_PAID`, `PAID`, `PARTIALLY_REFUNDED`, `REFUNDED`

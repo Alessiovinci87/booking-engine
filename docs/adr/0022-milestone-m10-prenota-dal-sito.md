@@ -1,6 +1,6 @@
 # ADR-0022 — Milestone M10 "Fai prenotare dal tuo sito"
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica di M10, 2026-11-09)
 - **Data**: 2026-11-09
 - **Autori**: Claude Code, su indicazione di Alessio
 - **Documenti di specifica toccati**: 01 (metriche), 02 (`reservations`), 07 (API pubblica e admin), 08 ("Header e frontend"), 11 (M10); ADR-0011 punto 19
@@ -86,7 +86,7 @@ Oggi la vista incorporata è inquadrabile solo dalle origini registrate per il t
 
 ## Aggiornamento della specifica
 
-- [ ] 08 "Header e frontend" alla sua accettazione
-- [ ] 02 e 07: `reservations.direct_source`, campo `source`, `by_source`, endpoint `direct-booking`
+- [x] 08 "Header e frontend" alla sua accettazione (08 versione 1.7)
+- [x] 02 e 07: `reservations.direct_source`, campo `source`, `by_source`, endpoint `direct-booking` (02 versione 1.5, 07 versione 1.7)
 - [x] 11: sezione M10
 - [x] 10-TRACEABILITY a fine milestone
