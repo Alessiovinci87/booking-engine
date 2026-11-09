@@ -44,7 +44,7 @@ it('crea un\'unità con il piano tariffario attivo', function () {
     $owner = signedInOwner($this);
     $property = createPropertyRow($owner['tenant']);
 
-    $id = $this->postJson("/api/v1/admin/properties/{$property}/units", unitPayload())
+    $id = panelPost($this, "/api/v1/admin/properties/{$property}/units", unitPayload())
         ->assertCreated()
         ->assertHeader('ETag', '"1"')
         ->assertJsonPath('property_id', $property)
@@ -81,7 +81,7 @@ it('risponde 404 per unità e strutture di un altro tenant', function () {
     $this->getJson("/api/v1/admin/units/{$b['unit']}")->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
     panelPatch($this, "/api/v1/admin/units/{$b['unit']}", ['name' => 'X'], 1)->assertNotFound();
     $this->getJson("/api/v1/admin/properties/{$b['property']}/units")->assertNotFound();
-    $this->postJson("/api/v1/admin/properties/{$b['property']}/units", unitPayload())->assertNotFound();
+    panelPost($this, "/api/v1/admin/properties/{$b['property']}/units", unitPayload())->assertNotFound();
 
     expect(inTenant($b['tenant'], fn () => DB::table('units')->where('property_id', $b['property'])->count()))->toBe(1);
 });
@@ -127,7 +127,7 @@ it('valida i campi dell\'unità', function (array $overrides, string $field) {
     $owner = signedInOwner($this);
     $property = createPropertyRow($owner['tenant']);
 
-    $this->postJson("/api/v1/admin/properties/{$property}/units", unitPayload($overrides))
+    panelPost($this, "/api/v1/admin/properties/{$property}/units", unitPayload($overrides))
         ->assertStatus(400)
         ->assertJsonPath('error.code', 'VALIDATION_FAILED')
         ->assertJsonStructure(['error' => ['details' => ['fields' => [$field]]]]);

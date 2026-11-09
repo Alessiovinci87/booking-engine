@@ -8,6 +8,8 @@ use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use LogicException;
@@ -130,7 +132,13 @@ final class EnforceIdempotencyKey
     {
         $body = $request->isJson() ? $request->json()->all() : $request->request->all();
 
-        return hash('sha256', $request->method()."\n".$request->path()."\n".json_encode($this->canonical($body), JSON_THROW_ON_ERROR));
+        // File caricati (foto): conta il contenuto, così un file diverso con la stessa chiave è un riuso.
+        $files = array_map(
+            fn (mixed $file): ?string => $file instanceof UploadedFile ? (string) hash_file('sha256', (string) $file->getRealPath()) : null,
+            Arr::dot($request->allFiles()),
+        );
+
+        return hash('sha256', $request->method()."\n".$request->path()."\n".json_encode($this->canonical(['body' => $body, 'files' => $files]), JSON_THROW_ON_ERROR));
     }
 
     private function canonical(mixed $value): mixed

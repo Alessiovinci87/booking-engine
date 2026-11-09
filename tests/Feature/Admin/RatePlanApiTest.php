@@ -50,7 +50,7 @@ it('legge e modifica il prezzo base con If-Match', function () {
 });
 
 it('crea, elenca, modifica ed elimina le stagioni', function () {
-    $created = $this->postJson("{$this->base}/seasons", season())
+    $created = panelPost($this, "{$this->base}/seasons", season())
         ->assertCreated()
         ->assertJsonPath('first_night', '2027-08-01')
         ->assertJsonPath('last_night', '2027-08-31')
@@ -79,15 +79,15 @@ it('crea, elenca, modifica ed elimina le stagioni', function () {
 });
 
 it('accetta una stagione di una sola notte', function () {
-    $this->postJson("{$this->base}/seasons", season(['first_night' => '2027-08-15', 'last_night' => '2027-08-15']))
+    panelPost($this, "{$this->base}/seasons", season(['first_night' => '2027-08-15', 'last_night' => '2027-08-15']))
         ->assertCreated()
         ->assertJsonPath('last_night', '2027-08-15');
 });
 
 it('consente sovrapposizioni con la stessa priorità ma restituisce un avviso', function () {
-    $august = $this->postJson("{$this->base}/seasons", season())->json('id');
+    $august = panelPost($this, "{$this->base}/seasons", season())->json('id');
 
-    $response = $this->postJson("{$this->base}/seasons", season(['name' => 'Metà agosto', 'first_night' => '2027-08-10', 'last_night' => '2027-08-20']))
+    $response = panelPost($this, "{$this->base}/seasons", season(['name' => 'Metà agosto', 'first_night' => '2027-08-10', 'last_night' => '2027-08-20']))
         ->assertCreated()
         ->assertJsonCount(1, 'warnings')
         ->assertJsonPath('warnings.0.code', 'SEASON_OVERLAP_SAME_PRIORITY')
@@ -103,18 +103,18 @@ it('consente sovrapposizioni con la stessa priorità ma restituisce un avviso', 
 });
 
 it('non avvisa per priorità diverse o periodi che si toccano senza sovrapporsi', function () {
-    $this->postJson("{$this->base}/seasons", season());
+    panelPost($this, "{$this->base}/seasons", season());
 
-    $this->postJson("{$this->base}/seasons", season(['name' => 'Ferragosto', 'first_night' => '2027-08-13', 'last_night' => '2027-08-17', 'priority' => 20]))
+    panelPost($this, "{$this->base}/seasons", season(['name' => 'Ferragosto', 'first_night' => '2027-08-13', 'last_night' => '2027-08-17', 'priority' => 20]))
         ->assertCreated()->assertJsonPath('warnings', []);
-    $this->postJson("{$this->base}/seasons", season(['name' => 'Settembre', 'first_night' => '2027-09-01', 'last_night' => '2027-09-30']))
+    panelPost($this, "{$this->base}/seasons", season(['name' => 'Settembre', 'first_night' => '2027-09-01', 'last_night' => '2027-09-30']))
         ->assertCreated()->assertJsonPath('warnings', []);
 
     $this->getJson("{$this->base}/seasons")->assertJsonPath('warnings', []);
 });
 
 it('valida le stagioni', function (array $overrides, string $field) {
-    $this->postJson("{$this->base}/seasons", season($overrides))
+    panelPost($this, "{$this->base}/seasons", season($overrides))
         ->assertStatus(400)
         ->assertJsonPath('error.code', 'VALIDATION_FAILED')
         ->assertJsonStructure(['error' => ['details' => ['fields' => [$field]]]]);
@@ -128,7 +128,7 @@ it('valida le stagioni', function (array $overrides, string $field) {
 ]);
 
 it('rifiuta in modifica un\'ultima notte precedente alla prima', function () {
-    $id = $this->postJson("{$this->base}/seasons", season())->json('id');
+    $id = panelPost($this, "{$this->base}/seasons", season())->json('id');
 
     panelPatch($this, "{$this->base}/seasons/{$id}", ['first_night' => '2027-09-15'], 1)
         ->assertStatus(400)
@@ -142,7 +142,7 @@ it('risponde 404 per tariffe e stagioni di un altro tenant', function () {
     $this->getJson("{$foreign}/rate-plan")->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
     panelPatch($this, "{$foreign}/rate-plan", ['base_nightly_cents' => 1], 1)->assertNotFound();
     $this->getJson("{$foreign}/seasons")->assertNotFound();
-    $this->postJson("{$foreign}/seasons", season())->assertNotFound();
+    panelPost($this, "{$foreign}/seasons", season())->assertNotFound();
 
     $seasonB = inTenant($b['tenant'], function () use ($b) {
         $plan = DB::table('rate_plans')->where('unit_id', $b['unit'])->value('id');

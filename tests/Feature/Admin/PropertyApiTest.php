@@ -25,7 +25,7 @@ function propertyPayload(array $overrides = []): array
 it('crea una struttura con le traduzioni e le politiche standard', function () {
     $owner = signedInOwner($this);
 
-    $response = $this->postJson('/api/v1/admin/properties', propertyPayload())
+    $response = panelPost($this, '/api/v1/admin/properties', propertyPayload())
         ->assertCreated()
         ->assertHeader('ETag', '"1"')
         ->assertJsonPath('slug', 'casa-prova-api')
@@ -49,7 +49,7 @@ it('ignora tenant_id e status inviati dal client', function () {
     $owner = signedInOwner($this);
     $other = createTenantRow();
 
-    $id = $this->postJson('/api/v1/admin/properties', propertyPayload(['tenant_id' => $other, 'status' => 'PUBLISHED']))
+    $id = panelPost($this, '/api/v1/admin/properties', propertyPayload(['tenant_id' => $other, 'status' => 'PUBLISHED']))
         ->assertCreated()
         ->assertJsonPath('status', 'DRAFT')
         ->json('id');
@@ -87,7 +87,7 @@ it('risponde 404 a un identificativo che non è un UUID', function () {
 
 it('modifica campi e traduzioni con If-Match e incrementa la versione', function () {
     signedInOwner($this);
-    $id = $this->postJson('/api/v1/admin/properties', propertyPayload())->json('id');
+    $id = panelPost($this, '/api/v1/admin/properties', propertyPayload())->json('id');
 
     panelPatch($this, "/api/v1/admin/properties/{$id}", [
         'cin_code' => 'IT090003C2000000001',
@@ -109,7 +109,7 @@ it('modifica campi e traduzioni con If-Match e incrementa la versione', function
 
 it('risponde 412 VERSION_MISMATCH con versione diversa o senza If-Match', function (?int $version) {
     signedInOwner($this);
-    $id = $this->postJson('/api/v1/admin/properties', propertyPayload())->json('id');
+    $id = panelPost($this, '/api/v1/admin/properties', propertyPayload())->json('id');
 
     panelPatch($this, "/api/v1/admin/properties/{$id}", ['name' => 'Nuovo nome'], $version)
         ->assertStatus(412)
@@ -124,8 +124,8 @@ it('risponde 412 VERSION_MISMATCH con versione diversa o senza If-Match', functi
 
 it('sceglie la politica predefinita solo tra quelle della struttura', function () {
     signedInOwner($this);
-    $first = $this->postJson('/api/v1/admin/properties', propertyPayload())->json();
-    $second = $this->postJson('/api/v1/admin/properties', propertyPayload(['slug' => 'altra-casa']))->json();
+    $first = panelPost($this, '/api/v1/admin/properties', propertyPayload())->json();
+    $second = panelPost($this, '/api/v1/admin/properties', propertyPayload(['slug' => 'altra-casa']))->json();
     $url = '/api/v1/admin/properties/'.$first['id'];
 
     panelPatch($this, $url, ['default_cancellation_policy_id' => $second['cancellation_policies'][0]['id']], 1)
@@ -142,7 +142,7 @@ it('sceglie la politica predefinita solo tra quelle della struttura', function (
 it('valida i campi della struttura', function (array $payload, string $field) {
     signedInOwner($this);
 
-    $this->postJson('/api/v1/admin/properties', $payload)
+    panelPost($this, '/api/v1/admin/properties', $payload)
         ->assertStatus(400)
         ->assertJsonPath('error.code', 'VALIDATION_FAILED')
         ->assertJsonStructure(['error' => ['details' => ['fields' => [$field]]]]);
@@ -162,11 +162,11 @@ it('rifiuta uno slug già usato nello stesso tenant ma lo consente in un altro',
     signedInOwner($this, $tenants['a']['tenant']);
 
     // casa-prova esiste già nel tenant A (fixture) e nel tenant B.
-    $this->postJson('/api/v1/admin/properties', propertyPayload(['slug' => 'casa-prova']))
+    panelPost($this, '/api/v1/admin/properties', propertyPayload(['slug' => 'casa-prova']))
         ->assertStatus(400)
         ->assertJsonStructure(['error' => ['details' => ['fields' => ['slug']]]]);
 
-    $this->postJson('/api/v1/admin/properties', propertyPayload(['slug' => 'casa-prova-2']))->assertCreated();
+    panelPost($this, '/api/v1/admin/properties', propertyPayload(['slug' => 'casa-prova-2']))->assertCreated();
 });
 
 it('richiede la MFA verificata nella sessione', function () {

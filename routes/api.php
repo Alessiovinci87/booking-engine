@@ -95,6 +95,15 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::post('tenant/offboarding/start', [TenantOffboardingController::class, 'start'])->middleware('reauth')->name('admin.tenant.offboarding.start');
         Route::post('tenant/offboarding/channels/{feed}/confirm-removed', [TenantOffboardingController::class, 'confirmRemoved'])->middleware('reauth')->name('admin.tenant.offboarding.confirm-removed');
         Route::post('support-access/{grant}/revoke', [SupportAccessController::class, 'revoke'])->middleware('reauth')->name('admin.support-access.revoke');
+
+        // POST che creano risorse di configurazione (ADR-0020, issue #99): Idempotency-Key obbligatoria.
+        Route::post('properties', [PropertyController::class, 'store'])->name('admin.properties.store');
+        Route::post('properties/{property}/units', [UnitController::class, 'store'])->name('admin.units.store');
+        Route::post('units/{unit}/photos', [UnitPhotoController::class, 'store'])->name('admin.units.photos.store');
+        Route::post('units/{unit}/seasons', [RatePlanController::class, 'storeSeason'])->name('admin.units.seasons.store');
+        Route::post('units/{unit}/calendar-checklist/confirm', [ExternalCalendarController::class, 'confirmChecklist'])->name('admin.units.calendar-checklist.confirm');
+        Route::post('units/{unit}/ics-feeds', [IcsFeedController::class, 'store'])->name('admin.units.ics-feeds.store');
+        Route::post('tenant/export', [TenantOffboardingController::class, 'export'])->middleware('reauth')->name('admin.tenant.export');
     });
 
     // Chiamate al servizio di pagamento fuori transazione (05): il servizio apre i propri passi.
@@ -103,40 +112,40 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
     });
 
     // Calendari importati (5.6): download con SafeHttpFetcher fuori transazione, il servizio apre i propri passi.
-    Route::middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'support', 'throttle:admin', 'tenant:panel,steps', 'tenant.writable'])->group(function (): void {
+    Route::middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'support', 'throttle:admin', 'idempotent', 'tenant:panel,steps', 'tenant.writable'])->group(function (): void {
         Route::post('units/{unit}/external-calendars', [ExternalCalendarController::class, 'store'])->name('admin.units.external-calendars.store');
-        Route::patch('external-calendars/{calendar}', [ExternalCalendarController::class, 'update'])->name('admin.external-calendars.update');
         Route::post('external-calendars/{calendar}/sync-now', [ExternalCalendarController::class, 'syncNow'])->name('admin.external-calendars.sync-now');
+    });
+    Route::middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'support', 'throttle:admin', 'tenant:panel,steps', 'tenant.writable'])->group(function (): void {
+        Route::patch('external-calendars/{calendar}', [ExternalCalendarController::class, 'update'])->name('admin.external-calendars.update');
     });
 
     // Collegamento Stripe (4.1): letture e link di onboarding con chiamate a Stripe fuori transazione.
     Route::middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'support', 'throttle:admin', 'tenant:panel,steps', 'tenant.writable'])->group(function (): void {
         Route::get('stripe/account', [StripeAccountController::class, 'show'])->name('admin.stripe.account');
+    });
+    Route::middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'support', 'throttle:admin', 'idempotent', 'tenant:panel,steps', 'tenant.writable'])->group(function (): void {
         Route::post('stripe/onboarding-link', [StripeAccountController::class, 'onboardingLink'])->middleware('reauth')->name('admin.stripe.onboarding-link');
     });
 
     Route::middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'support', 'throttle:admin', 'tenant', 'tenant.writable'])->group(function (): void {
         Route::get('me', MeController::class)->name('admin.me');
         Route::get('properties', [PropertyController::class, 'index'])->name('admin.properties.index');
-        Route::post('properties', [PropertyController::class, 'store'])->name('admin.properties.store');
         Route::get('properties/{property}', [PropertyController::class, 'show'])->name('admin.properties.show');
         Route::patch('properties/{property}', [PropertyController::class, 'update'])->name('admin.properties.update');
 
         Route::get('properties/{property}/units', [UnitController::class, 'index'])->name('admin.units.index');
-        Route::post('properties/{property}/units', [UnitController::class, 'store'])->name('admin.units.store');
         Route::get('units/{unit}', [UnitController::class, 'show'])->name('admin.units.show');
         Route::patch('units/{unit}', [UnitController::class, 'update'])->name('admin.units.update');
         Route::patch('units/{unit}/sales', [UnitController::class, 'sales'])->name('admin.units.sales');
 
         Route::get('units/{unit}/photos', [UnitPhotoController::class, 'index'])->name('admin.units.photos.index');
-        Route::post('units/{unit}/photos', [UnitPhotoController::class, 'store'])->name('admin.units.photos.store');
         Route::put('units/{unit}/photos/order', [UnitPhotoController::class, 'reorder'])->name('admin.units.photos.order');
         Route::delete('units/{unit}/photos/{photo}', [UnitPhotoController::class, 'destroy'])->name('admin.units.photos.destroy');
 
         Route::get('units/{unit}/rate-plan', [RatePlanController::class, 'show'])->name('admin.units.rate-plan.show');
         Route::patch('units/{unit}/rate-plan', [RatePlanController::class, 'update'])->name('admin.units.rate-plan.update');
         Route::get('units/{unit}/seasons', [RatePlanController::class, 'seasons'])->name('admin.units.seasons.index');
-        Route::post('units/{unit}/seasons', [RatePlanController::class, 'storeSeason'])->name('admin.units.seasons.store');
         Route::patch('units/{unit}/seasons/{season}', [RatePlanController::class, 'updateSeason'])->name('admin.units.seasons.update');
         Route::delete('units/{unit}/seasons/{season}', [RatePlanController::class, 'destroySeason'])->name('admin.units.seasons.destroy');
         Route::post('units/{unit}/price-preview', PricePreviewController::class)->name('admin.units.price-preview');
@@ -154,10 +163,8 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::delete('external-calendars/{calendar}', [ExternalCalendarController::class, 'destroy'])->name('admin.external-calendars.destroy');
         Route::get('external-calendars/{calendar}/runs', [ExternalCalendarController::class, 'runs'])->name('admin.external-calendars.runs');
         Route::get('units/{unit}/calendar-checklist', [ExternalCalendarController::class, 'checklist'])->name('admin.units.calendar-checklist');
-        Route::post('units/{unit}/calendar-checklist/confirm', [ExternalCalendarController::class, 'confirmChecklist'])->name('admin.units.calendar-checklist.confirm');
 
         Route::get('units/{unit}/ics-feeds', [IcsFeedController::class, 'index'])->name('admin.units.ics-feeds.index');
-        Route::post('units/{unit}/ics-feeds', [IcsFeedController::class, 'store'])->name('admin.units.ics-feeds.store');
 
         Route::get('conflicts', [ConflictController::class, 'index'])->name('admin.conflicts.index');
 
@@ -171,7 +178,6 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
 
         // Uscita del cliente (7.1; 06, 09, ADR-0018).
         Route::get('tenant/offboarding', [TenantOffboardingController::class, 'show'])->name('admin.tenant.offboarding');
-        Route::post('tenant/export', [TenantOffboardingController::class, 'export'])->middleware('reauth')->name('admin.tenant.export');
         Route::get('tenant/exports', [TenantOffboardingController::class, 'exports'])->name('admin.tenant.exports');
         Route::get('tenant/exports/{export}/download', [TenantOffboardingController::class, 'download'])->middleware(['signed:relative', 'reauth'])->name('admin.tenant.exports.download');
         Route::get('quotes/{quote}', [QuoteController::class, 'show'])->name('admin.quotes.show');

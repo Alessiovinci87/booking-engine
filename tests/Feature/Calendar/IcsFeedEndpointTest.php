@@ -89,9 +89,9 @@ it('API: crea un feed per destinazione accoppiato al calendario dello stesso can
     $booking = calendarOn($fx, 'BOOKING');
     signedInOwner($this, $fx['tenant']);
 
-    $created = $this->postJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertCreated()->json('data');
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertStatus(409)->assertJsonPath('error.code', 'ICS_FEED_EXISTS');
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'ALTRO'])->assertStatus(400);
+    $created = panelPost($this, "/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertCreated()->json('data');
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertStatus(409)->assertJsonPath('error.code', 'ICS_FEED_EXISTS');
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'ALTRO'])->assertStatus(400);
 
     $list = $this->getJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds")->assertOk()->json('data');
 
