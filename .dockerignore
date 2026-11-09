@@ -19,10 +19,10 @@ storage/framework/sessions/*
 storage/framework/views/*
 storage/framework/testing
 storage/logs/*
+# Screenshot e resoconti locali (come in .gitignore): fuori dall'immagine.
 storage/resoconti
 storage/e2e-screenshots
-storage/m8-*
-storage/m9-*
+storage/m[0-9]*
 storage/pail
 bootstrap/cache/*.php
 playwright-report
