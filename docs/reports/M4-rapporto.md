@@ -9,6 +9,8 @@ Il codice è completo e verificato con Stripe simulato a livello HTTP; le verifi
 
 Entrambe sono scritte e pronte. Come da istruzioni non le ho lanciate stanotte: vedi **Da fare domattina**.
 
+**Aggiornamento 09/11/2026:** suite `tests/Stripe/*` (10/10) ed E2E `m4-stripe-checkout` (3/3) eseguite con Stripe vero e verdi; ADR-0012 accettata (vedi "Esiti con Stripe vero"). I punti aperti 1 e 2 sono chiusi dalle decisioni dopo la verifica.
+
 Gli scostamenti dalla specifica sono precisazioni di casi che 05 lascia aperti, raccolte nell'**ADR-0012 (punti 1–21)**. Nessun comportamento concordato è cambiato. Ci sono due punti aperti, descritti più sotto: la ri-autenticazione sulla cancellazione con rimborso e la carta `refundFail`.
 
 ## Attività
@@ -96,11 +98,39 @@ Tutti nell'**ADR-0012**, in sintesi:
    - Allerte: `CAPTURING` da oltre 1 h, autorizzazione non annullata dopo 24 h, `capture_before` vicina.
 6. **Ri-autenticazione (08).** Applicata a "Riprova", "Segna come rimborsato" e al link di onboarding Stripe.
 
+## Esiti con Stripe vero (09/11/2026)
+Account connesso di prova con onboarding completato, chiavi `sk_test_` solo in `.env`, versione dell'API `2026-09-30.endive`.
+
+Suite `tests/Stripe/*` con `STRIPE_LIVE_TESTS=1` e `STRIPE_SLOW_TESTS=1`: **10/10 verdi** (210 s in tutto).
+
+| Test | Esito |
+|---|---|
+| CancelRefundTest | ✓ 25.9 s |
+| CaptureFailureRecoveryTest | ✓ 9.6 s |
+| CheckoutCrashRecoveryTest | ✓ 2.2 s |
+| IdempotentRetryTest | ✓ 6.3 s |
+| InstantBookingFlowTest | ✓ 4.2 s |
+| LatePaymentRefundTest | ✓ 6.0 s |
+| RefundFailureTest (gruppo `stripe-slow`) | ✓ 141 s, rimborso `failed` su Stripe dopo 134 s |
+| ReleaseJobCompletedSessionTest | ✓ 4.1 s |
+| RequestApproveCaptureTest | ✓ 5.2 s |
+| RequestRejectTest | ✓ 4.8 s |
+
+E2E `m4-stripe-checkout` con Stripe Checkout vero e `stripe listen`: **3/3 verdi**: carta 4242 (28.1 s), 3D Secure 3155 (20.1 s), carta rifiutata 9995 (12.9 s). I 21 webhook arrivati al server E2E hanno tutti risposto 200.
+
+ADR-0012 è **Accettata**.
+
 ## Decisioni dopo la verifica di M4
-Applicate con Stripe simulato; le prove con Stripe vero (onboarding, `tests/Stripe/*`, E2E `m4-stripe-checkout`) restano da fare. ADR-0012 resta "Proposta" fino ad allora.
+Prima applicate con Stripe simulato, poi confermate con Stripe vero (sopra).
 - **3a — Ri-autenticazione dei rimborsi** (ADR-0012 punto 24): cancellazione con rimborso > 0 → `403 REAUTH_REQUIRED` senza password confermata negli ultimi 15 minuti; "Riprova" e "Segna come rimborsato" la richiedevano già. Il pannello chiede la password e ripete la cancellazione. Test: `Payments/RefundReauthTest`, `CancelHistoryTest`, E2E `m3-guest-booking` (passo "cancellazione con rimborso"). Chiude il punto aperto 1.
 - **3b — Rimborso `SUCCEEDED → FAILED`** (ADR-0012 punto 23, 03 sezione 3): solo su evento di Stripe sul rimborso riletto via API; rimborsato e `refund_status` ricalcolati, allerta `critical` ed email urgente al gestore, nessuna email all'ospite, nessun tentativo automatico. Test: `Payments/RefundReversedTest` (simulato); `Stripe/RefundFailureTest` copre entrambi i percorsi della carta `refundFail` (da eseguire). Chiude il punto aperto 2.
 - **3c — Finestra di approvazione per struttura**: già completata dopo la verifica di M3 (sotto).
+- **`allowed_payment_method_types`** (ADR-0012 punto 25): con la versione `2026-09-30.endive` Stripe rifiuta `payment_method_types` con un `400`, quindi ogni sessione di pagamento falliva (`503 PAYMENT_PROVIDER_UNAVAILABLE`). Il gateway finto e il simulatore non lo mostravano. Checkout e PaymentIntent della suite usano `allowed_payment_method_types: ['card']`. Commit `cc83a5b`.
+- **Versione dell'API fissata** (ADR-0012 punto 25): `services.stripe.api_version` = `2026-09-30.endive` in `config/services.php`, non più `ApiVersion::CURRENT` della libreria. Si cambia solo con suite `Stripe/*` ed E2E verdi. Test: `Payments/StripeApiVersionTest`. Commit `cc83a5b`.
+- **Test lento del rimborso** (ADR-0012 punto 26): Stripe porta a `failed` un rimborso fatto con la carta `refundFail` dopo un tempo variabile (osservato da 2 a oltre 6 minuti). `Stripe/RefundFailureTest` attende fino a 15 minuti, con un controllo ogni 10 s, senza skip; è nel gruppo `stripe-slow` (`STRIPE_SLOW_TESTS=1`), in un passo separato del workflow notturno (tempo massimo del job 50 minuti). Commit `8a78f6c`, `8425dca`.
+- **Correzioni ai test**:
+  - suite `Stripe/*`: correzioni emerse al primo giro con Stripe vero (`8a78f6c`);
+  - E2E: il `DemoSeeder` gira con il gateway finto anche per la spec con Stripe e l'account vero si collega dopo; date della spec spostate su notti libere del seeder (`8425dca`).
 
 ## Decisioni dopo la verifica di M3
 - **Finestra di approvazione per struttura** (ADR-0012 punto 22): `properties.approval_window_hours` 1–48 h (predefinita 12), impostabile nella scheda della struttura nel pannello; la scadenza resta limitata a `capture_before − 6 h`. Test: `Payments/ApprovalWindowTest`.

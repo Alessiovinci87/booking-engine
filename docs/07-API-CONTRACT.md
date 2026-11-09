@@ -1,6 +1,6 @@
 # 07 — Contratto API
 
-Versione: 1.3 · Data: 06/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`)
+Versione: 1.4 · Data: 06/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi)
 
 REST JSON, prefisso `/api/v1`. Tre superfici con autenticazione diversa:
 

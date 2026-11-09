@@ -1,6 +1,6 @@
 # 08 — Sicurezza e operatività
 
-Versione: 1.2 · Data: 06/11/2026 · Modifiche: ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009
+Versione: 1.3 · Data: 09/11/2026 · Modifiche: ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (webhook, ri-autenticazione dei rimborsi, allerte della riconciliazione)
 
 ## Multi-tenancy: due livelli
 

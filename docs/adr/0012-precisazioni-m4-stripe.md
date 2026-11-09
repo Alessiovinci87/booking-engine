@@ -1,8 +1,8 @@
 # ADR-0012 — Precisazioni dei pagamenti Stripe dopo M4
 
-- **Stato**: Proposta (da accettare con la verifica di M4, regola 2 di `CLAUDE.md`)
+- **Stato**: Accettata (verifica di M4 con Stripe in modalità test, 2026-11-09)
 - **Data**: 2026-11-07
-- **Autori**: Alessio Vinci, Claude Code
+- **Autori**: Claude Code (stesura), verificata da Claude (chat) per Alessio
 - **Documenti di specifica toccati**: 05-PAYMENTS-SPEC, 07-API-CONTRACT, 08-SECURITY-OPERATIONS
 
 ## Contesto
@@ -91,4 +91,4 @@ L'integrazione con Stripe (M4) ha incontrato punti che 05 lascia aperti o che di
 ## Aggiornamento della specifica
 
 - [x] 05-PAYMENTS-SPEC e 07-API-CONTRACT aggiornati con riferimento a questa ADR
-- [ ] Versione della specifica incrementata (alla chiusura di M4, dopo il merge)
+- [x] Versione della specifica incrementata alla chiusura di M4 (05 → 1.2, 07 → 1.4, 08 → 1.3; 02 e 03 già con ADR-0012)
