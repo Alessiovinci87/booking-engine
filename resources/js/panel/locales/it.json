@@ -1067,6 +1067,17 @@
                 "it": "Prenota ora",
                 "en": "Book now"
             }
+        },
+        "calendar": {
+            "title": "Calendario da incorporare nel tuo sito",
+            "intro": "Il calendario con prezzi e disponibilità, dentro una pagina del tuo sito. L'ospite sceglie le date e scrive i suoi dati senza uscire dal sito; per pagare si apre la pagina sicura di Stripe, fuori dal tuo sito, e alla fine torna alla conferma della prenotazione.",
+            "code": "Codice del calendario (HTML)",
+            "where": "Incolla entrambe le righe insieme, in un blocco che accetta codice HTML. La seconda riga adatta l'altezza del calendario: senza, il calendario funziona lo stesso ma può avere una sua barra di scorrimento.",
+            "frameTitle": {
+                "it": "Prenota {{name}}",
+                "en": "Book {{name}}"
+            },
+            "builders": "Alcuni costruttori di siti, nei piani gratuiti, non permettono di incollare codice: in quel caso usa il pulsante o il link."
         }
     }
 }

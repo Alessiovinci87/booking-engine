@@ -11,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 /*
  * 3.7, 08 "Header e frontend", ADR-0009 e ADR-0010:
  * - CSP con default-src 'self' e nonce sugli script; frame-ancestors 'none' per pannello, pagina
- *   ospite e API; vista embed con frame-ancestors = embed_allowed_origins del tenant;
+ *   ospite, preventivo e API; vista embed (/e/) con frame-ancestors * (ADR-0022, modifica di 08);
  * - pagina ospite, vista embed e API pubblica senza cookie di sessione;
  * - API pubblica: chiamate da un'altra origine ammesse solo dagli embed_allowed_origins.
  */
@@ -62,22 +62,51 @@ it('la pagina ospite non imposta cookie', function () {
     expect($response->headers->getCookies())->toBe([]);
 });
 
-it('vista embed: frame-ancestors = domini registrati, niente cookie, flag embed per la SPA', function () {
-    allowEmbed($this->fx['tenant'], ['https://www.casa-esempio.test', 'https://blog.casa-esempio.test:8443']);
-
-    $response = $this->get("/e/{$this->fx['slug']}/{$this->fx['property_slug']}")
+it('vista embed: incorporabile da qualsiasi sito (frame-ancestors *), niente cookie, flag embed per la SPA', function () {
+    $response = $this->get("/e/{$this->fx['slug']}/{$this->fx['property_slug']}?lang=en&da=sito")
         ->assertOk()
         ->assertSee('data-embed="1"', escape: false);
+    $policy = csp($response);
 
-    expect(csp($response)['frame-ancestors'])->toBe(['https://www.casa-esempio.test', 'https://blog.casa-esempio.test:8443'])
+    expect($policy['frame-ancestors'])->toBe(['*'])
+        ->and($policy['default-src'])->toBe(["'self'"])
+        ->and($policy['script-src'])->not->toContain("'unsafe-inline'")
         ->and($response->headers->getCookies())->toBe([]);
+
+    // Le origini registrate non restringono più l'incorporamento: servono solo al controllo Origin dell'API.
+    allowEmbed($this->fx['tenant'], ['https://www.casa-esempio.test']);
+    expect(csp($this->get("/e/{$this->fx['slug']}/{$this->fx['property_slug']}/alloggi/x")->assertOk())['frame-ancestors'])->toBe(['*']);
 });
 
-it('vista embed senza domini registrati: non incorporabile; struttura inesistente: 404', function () {
-    expect(csp($this->get("/e/{$this->fx['slug']}/{$this->fx['property_slug']}")->assertOk())['frame-ancestors'])->toBe(["'none'"]);
+it('solo le rotte /e/ sono incorporabili: pannello, pagina ospite, preventivo, conferma e API no', function (string $path) {
+    $path = strtr($path, ['{t}' => $this->fx['slug'], '{p}' => $this->fx['property_slug']]);
+    $response = $this->get($path);
 
+    expect(csp($response)['frame-ancestors'] ?? null)->toBe(["'none'"]);
+})->with([
+    'pannello' => '/app',
+    'pannello, pagina interna' => '/app/prenotazioni-dirette',
+    'pagina ospite' => '/p/{t}/{p}',
+    'prenotazione dalla pagina ospite' => '/p/{t}/{p}/alloggi/x',
+    'conferma dopo il pagamento' => '/p/{t}/{p}/prenotazione/ABCDEFGH',
+    'preventivo' => '/p/{t}/{p}/q/token-di-prova',
+    'API pubblica' => '/api/v1/public/{t}/{p}',
+]);
+
+it('vista embed di una struttura inesistente: 404', function () {
     $this->get("/e/{$this->fx['slug']}/inesistente")->assertNotFound();
     $this->get("/e/tenant-inesistente/{$this->fx['property_slug']}")->assertNotFound();
+});
+
+it('lo script /embed.js accetta solo messaggi dalla nostra origine e da iframe marcati', function () {
+    $script = (string) file_get_contents(public_path('embed.js'));
+
+    expect($script)->toContain('event.origin !== origin')
+        ->and($script)->toContain('iframe[data-booking-engine]')
+        ->and($script)->toContain('contentWindow === event.source')
+        ->and($script)->not->toContain('document.cookie')
+        ->and($script)->not->toContain('localStorage')
+        ->and($script)->not->toContain('fetch(');
 });
 
 it('API: CSP che vieta tutto e nessun cookie sulle rotte pubbliche', function () {

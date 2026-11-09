@@ -14,8 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * - CSP restrittiva con `default-src 'self'`; gli script ammessi sono quelli dell'applicazione con un
  *   nonce per richiesta (anche quelli che `@vite` genera);
- * - `frame-ancestors 'none'` per pannello, pagina ospite e API; la vista embed (`embed`) imposta le
- *   origini registrate dal gestore con `frame-ancestors` (attributo `embed_frame_ancestors`);
+ * - `frame-ancestors 'none'` per pannello, pagina ospite, preventivo e API; la vista embed (`embed`,
+ *   solo le rotte /e/) è incorporabile da qualsiasi sito con `frame-ancestors *` (ADR-0022): non ha
+ *   sessione né cookie e il pagamento si apre sempre fuori dall'iframe;
  * - `X-Content-Type-Options: nosniff` e `Referrer-Policy` ovunque;
  * - `Strict-Transport-Security` sulle risposte https (08 "Dati e cifratura", 6.7), con
  *   `security.hsts_max_age`; dietro un proxy serve `TRUSTED_PROXIES` perché la richiesta risulti https.
@@ -26,8 +27,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class SecurityHeaders
 {
-    public const EMBED_ANCESTORS_ATTRIBUTE = 'embed_frame_ancestors';
-
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -51,7 +50,7 @@ final class SecurityHeaders
         }
         $response->headers->set('Content-Security-Policy', $surface === 'api'
             ? "default-src 'none'; frame-ancestors 'none'"
-            : self::policy($nonce, $surface === 'embed' ? self::embedAncestors($request) : "'none'"));
+            : self::policy($nonce, $surface === 'embed' ? '*' : "'none'"));
 
         return $response;
     }
@@ -88,12 +87,5 @@ final class SecurityHeaders
         $origin = CheckPublicOrigin::normalize($url);
 
         return $origin;
-    }
-
-    private static function embedAncestors(Request $request): string
-    {
-        $origins = $request->attributes->get(self::EMBED_ANCESTORS_ATTRIBUTE);
-
-        return is_array($origins) && $origins !== [] ? implode(' ', array_filter($origins, 'is_string')) : "'none'";
     }
 }

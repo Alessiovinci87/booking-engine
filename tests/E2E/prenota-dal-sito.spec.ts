@@ -1,3 +1,5 @@
+import { createServer, type Server } from 'node:http';
+
 import { expect, type Page, test } from '@playwright/test';
 
 import { inDays } from './support/dates';
@@ -8,17 +10,43 @@ import { secondsLeftInStep, totp } from './support/totp';
  * M10 "Fai prenotare dal tuo sito" (ADR-0022), con i dati del seeder demo:
  * - 10.1 pagina "Prenotazioni dirette": link per lingua e provenienza con "Copia"; l'ospite che arriva
  *   da ?da=instagram&lang=en prenota in inglese e il pannello mostra la provenienza;
- * - 10.2 pulsante "Prenota" in HTML puro, incollato in un sito di prova su un'altra origine.
+ * - 10.2 pulsante "Prenota" in HTML puro, incollato in un sito di prova su un'altra origine;
+ * - 10.3 calendario incorporato nel sito di prova: altezza adattata dallo script, prenotazione
+ *   completata con il pagamento simulato aperto fuori dall'iframe e ritorno alla conferma.
  * axe gira su ogni screenshot (support/screenshots.ts), computer (1440) e telefono (390).
  * Gira dopo m2-panel nello stesso processo (MFA del proprietario demo).
  */
 
 const OWNER_EMAIL = 'proprietario.demo@example.test';
 const GUEST_PAGE = '/p/demo-alghero/casa-demo-alghero';
-/** Sito di prova del gestore su un'altra origine: le richieste si servono qui, senza rete. */
-const TEST_SITE = 'https://sito-prova.example';
+/**
+ * Sito di prova del gestore su un'altra origine (altra porta): un vero server HTTP locale avviato dallo
+ * spec, che serve il codice copiato dal pannello. Non page.route: Chrome tratta le risposte intercettate
+ * come pagine pubbliche e blocca (Local Network Access) iframe e script verso il server E2E su 127.0.0.1.
+ * In http come il server E2E, altrimenti l'iframe http in una pagina https sarebbe bloccato.
+ */
+const TEST_SITE_PORT = 8002;
+const TEST_SITE = `http://127.0.0.1:${TEST_SITE_PORT}`;
+let testSiteBody = '';
+let testSite: Server | undefined;
+
+function testSitePage(body: string): string {
+    return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sito di prova</title></head><body style="margin:0;font-family:Georgia,serif"><main style="max-width:960px;margin:0 auto;padding:24px"><h1>B&amp;B di prova</h1><p>Il nostro sito, fatto con un costruttore di siti qualsiasi.</p>${body}</main></body></html>`;
+}
 
 test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(async () => {
+    testSite = createServer((_request, response) => {
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        response.end(testSitePage(testSiteBody));
+    });
+    await new Promise<void>((resolve) => testSite?.listen(TEST_SITE_PORT, '127.0.0.1', resolve));
+});
+
+test.afterAll(async () => {
+    await new Promise<void>((resolve) => (testSite ? testSite.close(() => resolve()) : resolve()));
+});
 
 async function signIn(page: Page): Promise<void> {
     await page.goto('/app');
@@ -169,17 +197,87 @@ test.describe('M10 prenota dal tuo sito', () => {
 
         const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const visitor = await visitorContext.newPage();
-        await visitor.route(`${TEST_SITE}/**`, (route) =>
-            route.fulfill({
-                contentType: 'text/html; charset=utf-8',
-                body: `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Sito di prova</title></head><body><main><h1>B&amp;B di prova</h1><p>Il nostro sito.</p>${buttonCode}</main></body></html>`,
-            }),
-        );
+        testSiteBody = buttonCode;
         await visitor.goto(`${TEST_SITE}/`);
         await snap(visitor, 'm10-pulsante-sito-di-prova');
         await visitor.getByRole('link', { name: 'Prenota ora' }).click();
         await expect(visitor).toHaveURL(new RegExp(`127\\.0\\.0\\.1:\\d+${GUEST_PAGE}\\?lang=it&da=sito$`));
         await expect(visitor.getByRole('heading', { name: 'Casa Demo Alghero', level: 1 })).toBeVisible();
+        await visitorContext.close();
+    });
+
+    test("10.3: calendario incorporato in un sito di prova su un'altra origine, prenotazione fino alla conferma", async ({ browser }) => {
+        const owner = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        await signIn(owner);
+        await owner.goto('/app/prenotazioni-dirette');
+        const calendarCode = await owner.getByTestId('direct-calendar-code').locator('textarea').inputValue();
+        await owner.close();
+        expect(calendarCode).toMatch(
+            /^<iframe src="http:\/\/127\.0\.0\.1:\d+\/e\/demo-alghero\/casa-demo-alghero\?lang=it&amp;da=sito" title="Prenota Casa Demo Alghero" data-booking-engine [^>]*><\/iframe>\n<script src="http:\/\/127\.0\.0\.1:\d+\/embed\.js" async><\/script>$/,
+        );
+
+        const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const visitor = await visitorContext.newPage();
+        testSiteBody = calendarCode;
+        await visitor.goto(`${TEST_SITE}/prenota`);
+
+        const iframe = visitor.locator('iframe[data-booking-engine]');
+        const frame = visitor.frameLocator('iframe[data-booking-engine]');
+
+        await test.step("il calendario si carica nel sito e lo script ne adatta l'altezza", async () => {
+            await expect(frame.getByRole('heading', { name: 'Casa Demo Alghero', level: 1 })).toBeVisible();
+            // Altezza impostata da /embed.js con il messaggio della vista: uguale al contenuto, senza barra interna.
+            await expect.poll(async () => iframe.evaluate((el: HTMLIFrameElement) => el.style.height)).toMatch(/^\d+px$/);
+            const [frameHeight, contentHeight] = await Promise.all([
+                iframe.evaluate((el: HTMLIFrameElement) => el.getBoundingClientRect().height),
+                frame.locator('body').evaluate((body) => Math.ceil(body.getBoundingClientRect().height)),
+            ]);
+            expect(Math.abs(frameHeight - Math.max(contentHeight, 640))).toBeLessThanOrEqual(2);
+            await snap(visitor, 'm10-calendario-sito-di-prova');
+        });
+
+        await test.step("scelta delle date e dati dell'ospite dentro l'iframe", async () => {
+            await frame.getByTestId('unit-card').filter({ hasText: 'Bilocale Vista Mare' }).getByRole('link', { name: 'Scegli le date' }).click();
+            for (const day of [inDays(110), inDays(115)]) {
+                const button = frame.locator(`[data-day="${day}"] button`);
+                for (let i = 0; i < 12 && !(await button.isVisible()); i++) {
+                    await frame.getByRole('button', { name: 'Mese successivo' }).click();
+                }
+                await button.click();
+            }
+            await expect(frame.getByTestId('price-total')).toHaveText(/€/);
+            await frame.getByLabel('Nome', { exact: true }).fill('Chiara');
+            await frame.getByLabel('Cognome', { exact: true }).fill('Incorporata');
+            await frame.getByLabel('Email', { exact: true }).fill('chiara.calendario@example.test');
+            await frame.getByLabel('Telefono', { exact: true }).fill('+39 333 000 0199');
+            await frame.locator('select[name="country_code"]').selectOption('IT');
+            await frame.locator('input[name="accept_terms"]').check();
+            await frame.locator('input[name="accept_privacy"]').check();
+        });
+
+        await test.step("il pagamento si apre fuori dall'iframe e il ritorno va alla conferma", async () => {
+            await frame.getByRole('button', { name: 'Prosegui al pagamento' }).click();
+            // Il browser può consentire la navigazione della finestra principale o lasciarla al link
+            // "Apri la pagina di pagamento" (target="_top"): in entrambi i casi il pagamento è a pagina intera.
+            const checkout = visitor.getByRole('heading', { name: 'Pagamento simulato' });
+            const openPayment = frame.getByTestId('open-payment');
+            const outcome = await Promise.race([
+                checkout.waitFor({ timeout: 15_000 }).then(() => 'checkout', () => null),
+                openPayment.waitFor({ timeout: 15_000 }).then(() => 'link', () => null),
+            ]);
+            if (outcome === 'link') {
+                await openPayment.click();
+            }
+            await expect(checkout).toBeVisible();
+            expect(new URL(visitor.url()).origin).not.toBe(TEST_SITE);
+            await expect(visitor.locator('iframe[data-booking-engine]')).toHaveCount(0);
+
+            await visitor.getByRole('button', { name: 'Pagamento riuscito' }).click();
+            await expect(visitor).toHaveURL(new RegExp(`${GUEST_PAGE}/prenotazione/[A-Z0-9]{8}\\?session=`));
+            await expect(visitor.getByTestId('reservation-status')).toHaveAttribute('data-status', 'CONFIRMED', { timeout: 15_000 });
+            await snap(visitor, 'm10-calendario-conferma');
+        });
+
         await visitorContext.close();
     });
 });

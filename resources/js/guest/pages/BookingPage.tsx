@@ -231,9 +231,15 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
             return;
         }
 
+        // Se dopo un attimo la pagina è ancora qui (navigazione ignorata dal browser o pagamento aperto
+        // in un'altra scheda) compare il link "Apri la pagina di pagamento" con target="_top": con il
+        // clic dell'ospite è sempre consentito (ADR-0022).
+        const fallback = () => window.setTimeout(() => setPendingCheckout(url), 1500);
+
         try {
             if (window.top !== null) {
                 window.top.location.href = url;
+                fallback();
 
                 return;
             }
@@ -241,12 +247,22 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
             // Navigazione della pagina che incorpora non consentita: nuova scheda.
         }
 
-        const opened = window.open(url, '_blank', 'noopener');
+        // Senza 'noopener' nelle opzioni per sapere se la scheda si è aperta; il legame si taglia subito.
+        const opened = window.open(url, '_blank');
 
         if (opened === null) {
             setPendingCheckout(url);
             setNotice({ tone: 'warning', text: t('booking.popupBlocked') });
+
+            return;
         }
+
+        try {
+            opened.opener = null;
+        } catch {
+            // La scheda ha già cambiato origine: nulla da tagliare da qui.
+        }
+        fallback();
     };
 
     const submit = (event: FormEvent) => {
@@ -453,7 +469,7 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
 
                 {notice !== null && <Notice tone={notice.tone}>{notice.text}</Notice>}
                 {pendingCheckout !== null && (
-                    <a href={pendingCheckout} target="_top" className="block rounded-card bg-brand-700 px-4 py-3 text-center font-medium text-white">
+                    <a href={pendingCheckout} target="_top" data-testid="open-payment" className="block rounded-card bg-brand-700 px-4 py-3 text-center font-medium text-white">
                         {t('booking.openPayment')}
                     </a>
                 )}

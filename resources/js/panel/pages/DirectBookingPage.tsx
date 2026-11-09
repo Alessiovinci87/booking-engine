@@ -10,7 +10,7 @@ import { useErrorMessage } from '../auth/session';
 import { CopyField } from '../components/CopyField';
 import { FormError, inputClass, Loading } from '../components/Form';
 import { PageHeader, pageClass } from '../components/PageHeader';
-import { BUTTON_COLORS, buttonHtml, buttonStyle, contrast, isHexColor, reactStyle, textColorFor } from '../directBookingCode';
+import { BUTTON_COLORS, buttonHtml, buttonStyle, contrast, embedHtml, isHexColor, reactStyle, textColorFor } from '../directBookingCode';
 
 /**
  * Prenotazioni dirette (M10, ADR-0022): tutto quello che serve al gestore per far arrivare gli ospiti
@@ -96,6 +96,7 @@ function DirectBookingContent({ propertyId }: { propertyId: string }) {
             )}
             <LinkSection data={data} />
             <ButtonSection data={data} />
+            <CalendarSection data={data} />
         </div>
     );
 }
@@ -199,3 +200,23 @@ function ButtonSection({ data }: { data: DirectBooking }) {
         </Card>
     );
 }
+
+/** 10.3: calendario incorporato (iframe della vista /e/… e script dell'altezza). */
+function CalendarSection({ data }: { data: DirectBooking }) {
+    const { t } = useTranslation();
+    const [language, setLanguage] = useState<GuestLanguage>('it');
+    const code = embedHtml(data.embed[language], data.embed.script, t(`directBooking.calendar.frameTitle.${language}`, { name: data.property_name }));
+
+    return (
+        <Card title={t('directBooking.calendar.title')} testId="direct-calendar">
+            <div className="space-y-4">
+                <p className="text-sm text-muted">{t('directBooking.calendar.intro')}</p>
+                <LanguagePicker value={language} onChange={setLanguage} name="calendar-language" />
+                <CopyField label={t('directBooking.calendar.code')} value={code} multiline testId="direct-calendar-code" />
+                <p className="text-sm text-muted">{t('directBooking.calendar.where')}</p>
+                <p className="text-sm text-muted">{t('directBooking.calendar.builders')}</p>
+            </div>
+        </Card>
+    );
+}
+
