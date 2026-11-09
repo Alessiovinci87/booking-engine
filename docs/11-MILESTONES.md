@@ -1,6 +1,6 @@
 # 11 — Piano di sviluppo a milestone
 
-Versione: 1.5 · Data: 08/11/2026 · Modifiche 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
+Versione: 1.6 · Data: 09/11/2026 · Modifiche 1.6: verifica di M7, M8 e M9 e campagna pre-pilota ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)); stato delle milestone · 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
 
 Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta, nell'ordine indicato, e si passa alla successiva solo quando i criteri di uscita sono soddisfatti. Le decisioni tecniche sono già prese (specifica 01–10 e ADR-0006). Durante lo sviluppo non si discutono scelte, salvo i casi elencati in "Quando ci si ferma".
 
@@ -24,6 +24,14 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 | M7 | Completamento durante il pilota | apr – 31 mag 2027 | uscita del cliente, conservazione automatica, correzioni | M6 | — |
 | M8 | Qualità del frontend | dopo M7 (sviluppo anticipato, ADR-0017) | aspetto coerente, accessibilità, telefono, velocità, messaggi e testi; nessuna funzione nuova | M7 (senza 7.3) | pagina ospite e pannello per le demo ai gestori |
 | M9 | Nuovo pannello | dopo M8 (sviluppo anticipato, ADR-0019) | menu laterale, pagina "Oggi", prenotazioni con schede, calendari OTA guidati, pagine uniformi; nessun cambio del backend | M8 | pannello per le demo ai gestori |
+
+**Stato al 09/11/2026** (tutto unito in `main`):
+
+- M0–M5: completate e chiuse.
+- M6: aperta con 6.4 (staging e produzione), 6.6 (E2E su staging), 6.8 (attivazione dei piloti) e 6.9 (calendari reali di Booking e Airbnb).
+- M7: verificata (ADR-0018 accettata); aperta solo con 7.3 (correzioni dal pilota).
+- M8 e M9: verificate e chiuse (ADR-0017 e ADR-0019 accettate).
+- Campagna di verifica pre-pilota: unita; difetti #99–#102 decisi in ADR-0020 ([rapporto](reports/verifica-pre-pilota.md)).
 
 Le milestone dopo il pilota (abbonamenti, channel manager, adempimenti) si pianificano a giugno 2027 con lo stesso formato.
 

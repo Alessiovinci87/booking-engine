@@ -150,4 +150,4 @@ M7 completa le parti di 06 e 09 rimaste fuori dalla 1.0 del pilota: uscita del c
 ## Aggiornamento della specifica
 
 - [x] 07 "Privacy", "Formato errori" e "Accessi di supporto", 08 "Autenticazione", 09 "Uscita del cliente", 10 con riferimento a questa ADR
-- [ ] Versione della specifica incrementata alla verifica di M7
+- [x] Versione della specifica incrementata alla verifica di M7 (specifica 1.2, 11-MILESTONES 1.6)

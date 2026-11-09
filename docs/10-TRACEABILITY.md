@@ -1,6 +1,6 @@
 # 10 — Matrice di tracciabilità
 
-Versione: 1.8 · Data: 09/11/2026 · Modifiche: servizi, tabelle, endpoint e test di M1; stato dell'implementazione a fine M1; decisioni dopo la verifica di M1 (ADR-0008, ADR-0009); servizi, endpoint e test di M2 e stato a fine M2; 1.6: decisioni dopo la verifica di M2 (ADR-0010 accettata), primo test E2E; 1.7: servizi, endpoint e test di M3 (ADR-0011) e stato a fine M3; 1.8: verifica pre-pilota (nuovi test per area, nomi degli E2E inesistenti corretti, `Ops/BackupRestoreCheck` segnato come non ancora scritto)
+Versione: 1.9 · Data: 09/11/2026 · Modifiche: servizi, tabelle, endpoint e test di M1; stato dell'implementazione a fine M1; decisioni dopo la verifica di M1 (ADR-0008, ADR-0009); servizi, endpoint e test di M2 e stato a fine M2; 1.6: decisioni dopo la verifica di M2 (ADR-0010 accettata), primo test E2E; 1.7: servizi, endpoint e test di M3 (ADR-0011) e stato a fine M3; 1.8: verifica pre-pilota (nuovi test per area, nomi degli E2E inesistenti corretti, `Ops/BackupRestoreCheck` segnato come non ancora scritto); 1.9: decisioni dopo la verifica (ADR-0020: `IdempotencyCacheIndex`, `RequireOwnerRole`, `PropertyClock`, `EmailDates`, test iCal Airbnb)
 
 Ogni requisito (criteri di accettazione `AC` da 01, invarianti `I` da 02) è collegato a servizio, tabelle, endpoint e test. I nomi di servizi e test sono quelli da usare nel codice; Claude Code aggiorna questa matrice quando li crea o li rinomina.
 

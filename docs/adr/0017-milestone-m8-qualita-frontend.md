@@ -67,4 +67,4 @@ Componenti interni, nessuna libreria di componenti:
 
 - [x] 11-MILESTONES: sezione M8, versione 1.4
 - [x] ADR-0006: `@axe-core/playwright` e Lighthouse
-- [ ] Versione della specifica incrementata alla verifica di M8
+- [x] Versione della specifica incrementata alla verifica di M8 (specifica 1.2, 11-MILESTONES 1.6)

@@ -1,6 +1,6 @@
-# Booking Engine — Specifica tecnica v1.1
+# Booking Engine — Specifica tecnica v1.2
 
-Versione: **1.1** · Data: 06/11/2026 · Stato: **decisioni di prodotto chiuse; incoerenze della revisione tecnica v1.0 corrette** · Modifiche: [CHANGELOG-v1.1](docs/CHANGELOG-v1.1.md)
+Versione: **1.2** · Data: 09/11/2026 · Stato: **M0–M5, M8 e M9 completate; M6 e M7 aperte solo con le attività che dipendono da staging e pilota** · Modifiche: [CHANGELOG-v1.2](docs/CHANGELOG-v1.2.md), [CHANGELOG-v1.1](docs/CHANGELOG-v1.1.md)
 
 Questa cartella è la fonte di verità del comportamento del sistema. Il codice deriva da questi documenti, non il contrario. Ogni modifica a un comportamento concordato passa da una ADR in `docs/adr/`.
 
@@ -18,7 +18,8 @@ Questa cartella è la fonte di verità del comportamento del sistema. Il codice 
 | 08 | [SECURITY-OPERATIONS](docs/08-SECURITY-OPERATIONS.md) | Multi-tenancy, RLS, autenticazione, backup, incidenti |
 | 09 | [PRIVACY-GDPR](docs/09-PRIVACY-GDPR.md) | Ruoli, DPA, retention, diritti, data breach |
 | 10 | [TRACEABILITY](docs/10-TRACEABILITY.md) | Matrice requisito → servizio → tabella → endpoint → test |
-| 11 | [MILESTONES](docs/11-MILESTONES.md) | Piano di sviluppo vincolante: milestone M0–M7, attività, criteri di uscita |
+| 11 | [MILESTONES](docs/11-MILESTONES.md) | Piano di sviluppo vincolante: milestone M0–M9, attività, criteri di uscita |
+| — | [CHANGELOG-v1.2](docs/CHANGELOG-v1.2.md) | Le decisioni prese durante lo sviluppo (ADR-0008–ADR-0020) |
 | — | [CHANGELOG-v1.1](docs/CHANGELOG-v1.1.md) | Le 10 correzioni della revisione tecnica, una per una |
 | — | [ADR-0001](docs/adr/0001-decisioni-v1.md) | Decisioni fondative v1.0 e fatti verificati |
 | — | [ADR-0002](docs/adr/0002-inventario-unico.md) | Occupazione unica come garanzia anti-overbooking |
@@ -27,7 +28,9 @@ Questa cartella è la fonte di verità del comportamento del sistema. Il codice 
 | — | [ADR-0005](docs/adr/0005-fk-composite-tenant.md) | Chiavi esterne composite per l'integrità tra tenant |
 | — | [ADR-0006](docs/adr/0006-scelte-di-implementazione.md) | Scelte di implementazione: ambiente Windows, librerie, struttura del codice |
 | — | [ADR-0007](docs/adr/0007-sviluppo-anticipato.md) | Sviluppo anticipato: lo sviluppo non attende la decisione della Fase 0, nuove scadenze M1–M7 |
+| — | ADR-0008 – ADR-0020 | Decisioni prese durante lo sviluppo: elenco e stato in [CHANGELOG-v1.2](docs/CHANGELOG-v1.2.md) |
 | — | [ADR template](docs/adr/0000-template.md) | Modello per le decisioni successive |
+| — | [Prompt](docs/prompt/README.md) | Testi dei prompt ricorrenti dati a Claude Code |
 | — | [CLAUDE.md](CLAUDE.md) | Istruzioni per Claude Code |
 
 ## Stack definitivo
