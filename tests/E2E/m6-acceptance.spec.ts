@@ -1,6 +1,7 @@
 ﻿import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 
 import { runOutbox } from './support/artisan';
+import { pickDay } from './support/calendar';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
 import { inDays } from './support/dates';
@@ -110,8 +111,9 @@ test.describe('M6 criteri di accettazione', () => {
         await test.step('ospite: richiesta sul Trilocale (su richiesta), autorizzazione simulata', async () => {
             await guest.goto(GUEST_PAGE);
             await guest.getByTestId('unit-card').filter({ hasText: 'Trilocale Giardino' }).getByRole('link', { name: 'Scegli le date' }).click();
-            await guest.locator(`[data-day="${inDays(50)}"] button`).click();
-            await guest.locator(`[data-day="${inDays(53)}"] button`).click();
+            // Le due date possono cadere in mesi diversi, anche oltre i due mesi visibili.
+            await pickDay(guest, inDays(50));
+            await pickDay(guest, inDays(53));
             await expect(guest.getByTestId('price-total')).toHaveText(/€/);
             await guest.getByLabel('Nome', { exact: true }).fill('Rita');
             await guest.getByLabel('Cognome', { exact: true }).fill('Esempio');

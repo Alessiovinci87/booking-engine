@@ -1,6 +1,7 @@
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 
 import { runOutbox } from './support/artisan';
+import { pickDay } from './support/calendar';
 import { inDays } from './support/dates';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
@@ -13,7 +14,7 @@ import { secondsLeftInStep, totp } from './support/totp';
  * - cancellazione con rimborso dal telefono ed email all'ospite;
  * - uscita dalla piattaforma: pagina ospite offline, feed FROZEN che serve ancora le date occupate,
  *   poi RETIRED (410) dopo la conferma del gestore.
- * Gira per ultimo (ordine alfabetico, dopo m9): l'uscita lascia il tenant demo in OFFBOARDING.
+ * Gira per ultimo (ordine alfabetico, dopo m9 e p10): l'uscita lascia il tenant demo in OFFBOARDING.
  * Serve la MFA configurata dallo spec di M2 nello stesso processo:
  *     npx playwright test m2-panel pre-pilot-flows
  * Preventivo scaduto: non riproducibile nel browser senza spostare l'orologio del server; coperto dai
@@ -80,17 +81,6 @@ async function expectStatus(page: Page, label: string): Promise<void> {
     }).toPass({ timeout: 20_000 });
 }
 
-/** Sceglie un giorno sul calendario, andando avanti di mese se non è visibile. */
-async function pickDay(page: Page, day: string): Promise<void> {
-    const button = page.locator(`[data-day="${day}"] button`);
-
-    for (let i = 0; i < 12 && !(await button.isVisible()); i++) {
-        await page.getByRole('button', { name: 'Mese successivo' }).click();
-    }
-
-    await button.click();
-}
-
 async function guestFillsForm(page: Page, first: string, last: string, email: string): Promise<void> {
     await page.getByLabel('Nome', { exact: true }).fill(first);
     await page.getByLabel('Cognome', { exact: true }).fill(last);
@@ -117,8 +107,9 @@ test.describe('Verifica pre-pilota: flussi su telefono e desktop', () => {
         await snap(page, 'pp-desktop-struttura');
 
         await page.getByTestId('unit-card').filter({ hasText: 'Bilocale Vista Mare' }).getByRole('link', { name: 'Scegli le date' }).click();
-        await pickDay(page, inDays(80));
-        await pickDay(page, inDays(83));
+        // Date diverse da quelle di m6 (AC17 lascia confermata una prenotazione manuale del Bilocale a +80…+83).
+        await pickDay(page, inDays(120));
+        await pickDay(page, inDays(123));
         await expect(page.getByText('3 notti')).toBeVisible();
         await expect(page.getByTestId('price-total')).toHaveText(/€/);
         await guestFillsForm(page, 'Desk', 'Topprova', 'desk.topprova@example.test');
