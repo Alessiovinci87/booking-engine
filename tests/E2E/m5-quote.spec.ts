@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { inDays } from './support/dates';
 
 /*
  * Verifica di M5 (preventivi) nel browser, sul database demo appena rigenerato e con il gateway finto:
@@ -13,13 +14,6 @@ import { secondsLeftInStep, totp } from './support/totp';
  */
 
 const OWNER_EMAIL = 'proprietario.demo@example.test';
-
-function inDays(days: number): string {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
 
 async function signIn(page: Page): Promise<void> {
     await page.goto('/app');

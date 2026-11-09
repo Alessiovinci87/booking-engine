@@ -2,6 +2,7 @@
 
 namespace App\Domain\Reservations\Outbox;
 
+use App\Domain\Communications\EmailDates;
 use App\Domain\Communications\TransactionalEmail;
 use App\Domain\Communications\TransactionalMailer;
 use App\Domain\Payments\Models\Payment;
@@ -58,8 +59,8 @@ final class SendReservationEmail implements OutboxHandler
             'code' => $reservation->code,
             'property' => $property->name,
             'unit' => $reservation->unit->name,
-            'check_in' => $reservation->stay->checkIn->toDateString(),
-            'check_out' => $reservation->stay->checkOut->toDateString(),
+            'check_in' => EmailDates::date($reservation->stay->checkIn, $locale),
+            'check_out' => EmailDates::date($reservation->stay->checkOut, $locale),
             'amount' => $this->amount($message, $reservation, $locale),
             // Solo nelle email al gestore, titolare del trattamento (09).
             'guest' => $toManager ? trim($guest->first_name.' '.$guest->last_name) : '',

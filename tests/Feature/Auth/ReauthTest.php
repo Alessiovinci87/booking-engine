@@ -19,7 +19,7 @@ it('richiede la conferma della password per le azioni sensibili', function () {
     $p = panelUser();
     actingAsPanelUser($this, $p['user']);
 
-    $this->postJson('/api/v1/admin/_test/sensitive')
+    panelPost($this, '/api/v1/admin/_test/sensitive')
         ->assertForbidden()
         ->assertJsonPath('error.code', 'REAUTH_REQUIRED');
 
@@ -29,7 +29,7 @@ it('richiede la conferma della password per le azioni sensibili', function () {
 
     $this->postJson('/api/v1/admin/auth/confirm-password', ['password' => TEST_PANEL_PASSWORD])->assertNoContent();
 
-    $this->postJson('/api/v1/admin/_test/sensitive')->assertOk();
+    panelPost($this, '/api/v1/admin/_test/sensitive')->assertOk();
 });
 
 it('chiede di nuovo la password dopo 15 minuti', function () {
@@ -39,10 +39,10 @@ it('chiede di nuovo la password dopo 15 minuti', function () {
     $this->postJson('/api/v1/admin/auth/confirm-password', ['password' => TEST_PANEL_PASSWORD])->assertNoContent();
 
     $this->travel(14)->minutes();
-    $this->postJson('/api/v1/admin/_test/sensitive')->assertOk();
+    panelPost($this, '/api/v1/admin/_test/sensitive')->assertOk();
 
     $this->travel(2)->minutes();
-    $this->postJson('/api/v1/admin/_test/sensitive')->assertForbidden();
+    panelPost($this, '/api/v1/admin/_test/sensitive')->assertForbidden();
 });
 
 it('non permette la conferma della password senza MFA verificata', function () {

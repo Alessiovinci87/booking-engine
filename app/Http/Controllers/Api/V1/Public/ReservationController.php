@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Domain\Inventory\AvailabilityService;
 use App\Domain\Inventory\Models\Property;
+use App\Domain\Inventory\PropertyClock;
 use App\Domain\Inventory\PublicCatalog;
 use App\Domain\Inventory\Translations;
 use App\Domain\Payments\CheckoutService;
@@ -25,7 +26,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetGuestLocale;
 use App\Http\Requests\PublicReservationRequest;
 use App\Http\Resources\PriceQuoteResource;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -104,7 +104,8 @@ final class ReservationController extends Controller
         $reservation = Reservation::query()->with(['unit.translations', 'unit.property.translations'])->where('code', $code)->firstOrFail();
 
         // Link scaduto: stessa risposta di un codice o token sbagliato (nessuna informazione sull'esistenza).
-        if (CarbonImmutable::now()->startOfDay()->gt($reservation->stay->checkOut->addDays(self::GUEST_LINK_DAYS_AFTER_CHECK_OUT))) {
+        // "Oggi" nel fuso della struttura, non in UTC.
+        if (PropertyClock::today($reservation->unit->property->timezone)->gt($reservation->stay->checkOut->addDays(self::GUEST_LINK_DAYS_AFTER_CHECK_OUT))) {
             throw BusinessRuleViolation::make(404, 'NOT_FOUND');
         }
         $locale = SetGuestLocale::of($request);

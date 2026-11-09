@@ -65,7 +65,7 @@ it('risponde 404 per un\'unità di un altro tenant', function () {
     $other = createTenantRow();
     $foreign = goldenUnitRows($other);
 
-    $this->postJson("/api/v1/admin/units/{$foreign['unit']}/price-preview", ['check_in' => '2027-08-10', 'check_out' => '2027-08-17', 'adults' => 2])
+    panelPost($this, "/api/v1/admin/units/{$foreign['unit']}/price-preview", ['check_in' => '2027-08-10', 'check_out' => '2027-08-17', 'adults' => 2])
         ->assertNotFound()
         ->assertJsonPath('error.code', 'NOT_FOUND');
 });

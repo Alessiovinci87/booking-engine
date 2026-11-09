@@ -49,7 +49,7 @@ function uploadPhoto(TestCase $test, string $unit, string $bytes, string $name =
 {
     return $test->post("/api/v1/admin/units/{$unit}/photos", [
         'photo' => UploadedFile::fake()->createWithContent($name, $bytes),
-    ], ['Accept' => 'application/json']);
+    ], ['Accept' => 'application/json', 'Idempotency-Key' => uuid7()]);
 }
 
 beforeEach(function () {
@@ -127,7 +127,7 @@ it('accetta solo JPEG, PNG e WebP', function (string $name, string $bytes) {
 it('rifiuta file oltre 10 MB', function () {
     $this->post("/api/v1/admin/units/{$this->a['unit']}/photos", [
         'photo' => UploadedFile::fake()->image('enorme.jpg')->size(10241),
-    ], ['Accept' => 'application/json'])
+    ], ['Accept' => 'application/json', 'Idempotency-Key' => uuid7()])
         ->assertStatus(400)
         ->assertJsonStructure(['error' => ['details' => ['fields' => ['photo']]]]);
 });

@@ -100,7 +100,7 @@ return [
     ],
     'quote_sent' => [
         'subject' => 'Il tuo preventivo per :property',
-        'lines' => ['Ecco il preventivo per :unit dal :check_in al :check_out: totale :amount.', 'Il preventivo è valido fino al :expires_at (UTC). Puoi accettarlo e pagare dal link qui sotto.'],
+        'lines' => ['Ecco il preventivo per :unit dal :check_in al :check_out: totale :amount.', 'Il preventivo è valido fino al :expires_at (ora della struttura, :timezone). Puoi accettarlo e pagare dal link qui sotto.'],
     ],
     // Account del gestore (6.11): testi del pannello, solo in italiano.
     'account' => [

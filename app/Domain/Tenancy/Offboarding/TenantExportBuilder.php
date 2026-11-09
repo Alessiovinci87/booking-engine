@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tenancy\Offboarding;
 
+use App\Domain\Inventory\PropertyClock;
 use App\Domain\Reservations\Enums\ReservationStatus;
 use App\Domain\Reservations\Metrics\ReservationCsvExport;
 use App\Domain\Tenancy\Models\Tenant;
@@ -88,7 +89,6 @@ final class TenantExportBuilder
             ));
         }
 
-        $today = $now->startOfDay();
         $occupying = array_map(
             static fn (ReservationStatus $s): string => $s->value,
             array_values(array_filter(ReservationStatus::cases(), static fn (ReservationStatus $s): bool => $s->occupies())),
@@ -100,15 +100,24 @@ final class TenantExportBuilder
         }
 
         $units = [];
+        $timezones = [];
+        $propertyTimezones = [];
+
+        foreach ($tables['properties'] as $property) {
+            $propertyTimezones[(string) $property['id']] = (string) ($property['timezone'] ?? 'UTC');
+        }
 
         foreach ($tables['units'] as $unit) {
             $units[(string) $unit['id']] = (string) ($unit['name'] ?? '');
+            $timezones[(string) $unit['id']] = $propertyTimezones[(string) ($unit['property_id'] ?? '')] ?? 'UTC';
         }
 
         $future = [];
 
         foreach ($tables['reservations'] as $index => $reservation) {
             $checkOut = self::stayBound((string) ($reservation['stay'] ?? ''), 1);
+            // "Oggi" nel fuso della struttura dell'unità, non in UTC.
+            $today = PropertyClock::today($timezones[(string) ($reservation['unit_id'] ?? '')] ?? 'UTC', $now);
             $isFuture = in_array($reservation['status'] ?? null, $occupying, true) && $checkOut !== null && $checkOut->greaterThan($today);
             $tables['reservations'][$index] = ['futura' => $isFuture ? 'si' : 'no', ...$reservation];
 

@@ -87,7 +87,19 @@ function deleteCommittedTenant(string $tenantId): void
  */
 function runConcurrently(string $script, array $arguments, int $count): array
 {
-    $startAt = sprintf('%.3f', microtime(true) + 3.0);
+    return runConcurrentlyEach(array_fill(0, $count, [$script, $arguments]));
+}
+
+/**
+ * Lancia insieme processi PHP con script e argomenti diversi (per esempio prenotazione diretta,
+ * preventivo e blocco sulle stesse notti). Restituisce l'output JSON di ciascuno, nello stesso ordine.
+ *
+ * @param  list<array{0: string, 1: list<string>}>  $jobs
+ * @return list<array<string, mixed>>
+ */
+function runConcurrentlyEach(array $jobs): array
+{
+    $startAt = sprintf('%.3f', microtime(true) + 3.0 + count($jobs) * 0.05);
     $env = [
         'APP_ENV' => 'testing',
         'DB_DATABASE' => (string) config('database.connections.pgsql.database'),
@@ -100,7 +112,7 @@ function runConcurrently(string $script, array $arguments, int $count): array
 
     $processes = [];
 
-    for ($i = 0; $i < $count; $i++) {
+    foreach ($jobs as [$script, $arguments]) {
         $process = new Process([PHP_BINARY, base_path('tests/Support/concurrency/'.$script), $startAt, ...$arguments], base_path(), $env, null, 60);
         $process->start();
         $processes[] = $process;

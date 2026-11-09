@@ -125,6 +125,9 @@ jobs:
       - name: Test (Pest, come app_runtime)
         run: composer test
 
+      - name: Nessun dato personale nei log della suite (regola 11)
+        run: php tests/Support/scan-logs.php storage/logs/laravel.log
+
       - uses: actions/setup-node@v7
         with:
           node-version: '24'

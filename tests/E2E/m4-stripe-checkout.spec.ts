@@ -1,6 +1,7 @@
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 
 import { snap } from './support/screenshots';
+import { inDays } from './support/dates';
 
 /*
  * Verifica di M4 nel browser con Stripe Checkout vero in modalità test (05, 08): l'ospite prenota, va
@@ -20,13 +21,6 @@ import { snap } from './support/screenshots';
 const TENANT = 'demo-alghero';
 const PROPERTY = 'casa-demo-alghero';
 const GUEST_PAGE = `/p/${TENANT}/${PROPERTY}`;
-
-function inDays(days: number): string {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
 
 // Date libere per "Bilocale Vista Mare" nel DemoSeeder (occupati: +5…+8, +12…+15, +20…+24, +28…+31, blocco +45…+48).
 test.describe.configure({ mode: 'serial' });

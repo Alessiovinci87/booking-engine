@@ -15,8 +15,8 @@ it('passi per Booking e Airbnb, conferme del gestore, checklist completa', funct
     syncWith($booking, otaIcs('booking', []));
     signedInOwner($this, $fx['tenant']);
 
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertCreated();
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'AIRBNB'])->assertCreated();
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertCreated();
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'AIRBNB'])->assertCreated();
 
     $steps = collect($this->getJson("/api/v1/admin/units/{$fx['unit']}/calendar-checklist")->assertOk()->json('data.steps'))->keyBy('key');
 
@@ -31,11 +31,11 @@ it('passi per Booking e Airbnb, conferme del gestore, checklist completa', funct
         ->and($steps['BOOKING.feed_linked']['kind'])->toBe('manual')
         ->and($steps['BOOKING.feed_linked']['done'])->toBeFalse();
 
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/calendar-checklist/confirm", ['step' => 'BOOKING.feed_created'])
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/calendar-checklist/confirm", ['step' => 'BOOKING.feed_created'])
         ->assertStatus(422)->assertJsonPath('error.code', 'CHECKLIST_STEP_INVALID');
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/calendar-checklist/confirm", ['step' => 'BOOKING.feed_linked'])->assertOk();
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/calendar-checklist/confirm", ['step' => 'AIRBNB.feed_linked'])->assertOk();
-    $done = $this->postJson("/api/v1/admin/units/{$fx['unit']}/calendar-checklist/confirm", ['step' => 'direct_links_removed'])->assertOk()->json('data');
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/calendar-checklist/confirm", ['step' => 'BOOKING.feed_linked'])->assertOk();
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/calendar-checklist/confirm", ['step' => 'AIRBNB.feed_linked'])->assertOk();
+    $done = panelPost($this, "/api/v1/admin/units/{$fx['unit']}/calendar-checklist/confirm", ['step' => 'direct_links_removed'])->assertOk()->json('data');
 
     expect($done['complete'])->toBeFalse();
 

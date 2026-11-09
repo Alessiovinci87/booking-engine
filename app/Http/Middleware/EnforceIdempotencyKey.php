@@ -2,13 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Privacy\IdempotencyCacheIndex;
 use App\Http\Api\ApiError;
 use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use LogicException;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,6 +40,8 @@ final class EnforceIdempotencyKey
 
     /** @var list<int> */
     private const NOT_STORED = [401, 419, 429];
+
+    public function __construct(private readonly IdempotencyCacheIndex $index) {}
 
     /**
      * @param  Closure(Request): Response  $next
@@ -91,6 +95,9 @@ final class EnforceIdempotencyKey
                     'content' => (string) $response->getContent(),
                     'content_type' => (string) $response->headers->get('Content-Type', 'application/json'),
                 ], self::TTL_SECONDS);
+
+                // Collegamento all'ospite: l'anonimizzazione cancella la voce (ADR-0020, #102).
+                $this->index->link($cacheKey, IdempotencyCacheIndex::subjectsOf((string) $response->getContent()));
             }
 
             return $response;
@@ -130,7 +137,13 @@ final class EnforceIdempotencyKey
     {
         $body = $request->isJson() ? $request->json()->all() : $request->request->all();
 
-        return hash('sha256', $request->method()."\n".$request->path()."\n".json_encode($this->canonical($body), JSON_THROW_ON_ERROR));
+        // File caricati (foto): conta il contenuto, così un file diverso con la stessa chiave è un riuso.
+        $files = array_map(
+            fn (mixed $file): ?string => $file instanceof UploadedFile ? (string) hash_file('sha256', (string) $file->getRealPath()) : null,
+            Arr::dot($request->allFiles()),
+        );
+
+        return hash('sha256', $request->method()."\n".$request->path()."\n".json_encode($this->canonical(['body' => $body, 'files' => $files]), JSON_THROW_ON_ERROR));
     }
 
     private function canonical(mixed $value): mixed
@@ -148,13 +161,6 @@ final class EnforceIdempotencyKey
 
     private function store(): Repository
     {
-        return Cache::store($this->storeName());
-    }
-
-    private function storeName(): ?string
-    {
-        $name = config('security.idempotency_store');
-
-        return is_string($name) && $name !== '' ? $name : null;
+        return $this->index->store();
     }
 }

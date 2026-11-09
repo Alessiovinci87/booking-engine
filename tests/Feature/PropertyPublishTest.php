@@ -13,7 +13,7 @@ beforeEach(function () {
     $this->owner = signedInOwner($this);
     $this->tenant = $this->owner['tenant'];
 
-    $this->property = $this->postJson('/api/v1/admin/properties', [
+    $this->property = panelPost($this, '/api/v1/admin/properties', [
         'name' => 'Casa da pubblicare',
         'slug' => 'casa-da-pubblicare',
     ])->assertCreated()->json();
@@ -156,7 +156,7 @@ it('impedisce di togliere a una struttura pubblicata ciò che la pubblicazione r
 it('richiede la Idempotency-Key e restituisce la stessa risposta per la stessa chiave (I9)', function () {
     publishReady($this->tenant, $this->property);
 
-    $this->withHeaders(['Referer' => TEST_PANEL_ORIGIN.'/app'])->postJson($this->publishUrl)
+    $this->flushHeaders()->withHeaders(['Referer' => TEST_PANEL_ORIGIN.'/app'])->postJson($this->publishUrl)
         ->assertStatus(400)
         ->assertJsonPath('error.code', 'VALIDATION_FAILED');
 

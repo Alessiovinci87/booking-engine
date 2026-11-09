@@ -1,6 +1,6 @@
 # 03 — Macchine a stati
 
-Versione: 1.1 · Data: 06/11/2026 · Modifiche: ADR-0002, ADR-0004, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0012 (finestra di approvazione per struttura, rimborso `SUCCEEDED → FAILED`, ri-autenticazione dei rimborsi)
+Versione: 1.3 · Data: 09/11/2026 · Modifiche: ADR-0002, ADR-0004, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0012 (finestra di approvazione per struttura, rimborso `SUCCEEDED → FAILED`, ri-autenticazione dei rimborsi); 1.3: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (esiti del fornitore solo da `PENDING`)
 
 Cinque macchine distinte, ciascuna con il proprio campo `status`. Non vanno fuse in un unico enum.
 
@@ -129,6 +129,8 @@ Un `Payment` `OFFLINE` nasce `SUCCEEDED`.
 | `FAILED` | `markOffline` (gestore) | `SUCCEEDED` | `method = OFFLINE`, nota obbligatoria (es. bonifico) |
 | `PENDING` | `refund.updated` canceled | `CANCELLED` | allerta al gestore |
 | `SUCCEEDED` | evento di Stripe sul rimborso (`refund.updated`, `refund.failed`) riletto via API con esito `failed` (ADR-0012 punto 23) | `FAILED` | ammesso **solo** su comunicazione di Stripe, mai per decisione locale; rimborsato del `Payment` e `refund_status` ricalcolati; allerta urgente ed email al gestore ("il rimborso a X non è andato a buon fine: contatta l'ospite"); **nessuna** email automatica all'ospite e nessun tentativo automatico; il gestore può usare `retry` o `markOffline` |
+
+Gli esiti del fornitore (`markSucceeded`, `markFailed`: processore degli eventi Stripe e riconciliazione) valgono solo da `PENDING`. `SUCCEEDED → FAILED` passa solo dall'evento riletto via API, `FAILED → SUCCEEDED` solo da `markOffline`; ogni altro percorso è rifiutato con `ILLEGAL_TRANSITION` ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)).
 
 Ogni rimborso dal pannello (cancellazione con rimborso > 0, `retry`, `markOffline`) richiede la ri-autenticazione (08, ADR-0012 punto 24).
 

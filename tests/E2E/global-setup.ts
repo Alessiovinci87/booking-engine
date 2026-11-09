@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 
+import { demoToday } from './support/dates';
 import { E2E_ENV } from './support/environment';
 import { SCREENSHOT_DIR } from './support/screenshots';
 
@@ -39,6 +40,13 @@ export default function globalSetup(): void {
     }
 
     process.env.E2E_DEMO_PASSWORD = password;
+
+    // Issue #92: seeder e test devono contare i giorni dallo stesso "oggi" (fuso della struttura demo).
+    const referenceDate = /(\d{4}-\d{2}-\d{2})\s*$/m.exec(output.split('\n').find((line) => line.includes('Data di riferimento')) ?? '')?.[1];
+
+    if (referenceDate !== demoToday()) {
+        throw new Error(`Data di riferimento del seeder (${referenceDate ?? 'assente'}) diversa da quella dei test (${demoToday()}): fusi non allineati.`);
+    }
 
     // Spec di M4 con Stripe: il tenant demo appena rigenerato riusa un account connesso già completato.
     const stripeAccount = process.env.E2E_STRIPE_ACCOUNT;

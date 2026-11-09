@@ -2,6 +2,7 @@
 
 use App\Domain\Inventory\Models\InventoryOccupancy;
 use App\Domain\Payments\Gateway\Fake\FakeCustomerAction;
+use App\Domain\Privacy\IdempotencyCacheIndex;
 use App\Domain\Privacy\PersonalDataRegistry;
 use App\Domain\Reservations\CancellationRefund;
 use App\Domain\Reservations\Enums\ReservationStatus;
@@ -124,6 +125,7 @@ beforeEach(function () {
     });
 
     $this->guestId = $r->guest_id;
+    $this->quoteId = $quote->id;
     $this->owner = panelUser($this->fx['tenant']);
 });
 afterEach(fn () => Carbon::setTestNow());
@@ -210,4 +212,63 @@ it('un ospite di un altro tenant non si esporta né si anonimizza', function () 
     panelGet($this, "/api/v1/admin/guests/{$this->guestId}/export")->assertNotFound();
     panelPost($this, "/api/v1/admin/guests/{$this->guestId}/erase")->assertNotFound();
     expect(inTenant($this->fx['tenant'], fn () => Guest::query()->findOrFail($this->guestId))->anonymized_at)->toBeNull();
+});
+
+it('I22, verifica pre-pilota: nessuna colonna di testo o JSON di nessuna tabella leggibile contiene i valori originali', function () {
+    actingAsPanelUser($this, $this->owner['user'], passwordConfirmed: true);
+    panelPost($this, "/api/v1/admin/guests/{$this->guestId}/erase")->assertOk();
+
+    // Catalogo intero, non solo le colonne #[PersonalData]: una copia dimenticata in una colonna nuova
+    // (note, payload, snapshot JSON) fa fallire il test. Tabelle globali comprese, se app_runtime le legge.
+    $found = inTenant($this->fx['tenant'], function (): array {
+        $columns = DB::select(<<<'SQL'
+            SELECT cls.relname AS table_name, att.attname AS column_name
+            FROM pg_class cls
+            JOIN pg_namespace ns ON ns.oid = cls.relnamespace AND ns.nspname = 'public'
+            JOIN pg_attribute att ON att.attrelid = cls.oid AND att.attnum > 0 AND NOT att.attisdropped
+            WHERE cls.relkind IN ('r', 'p')
+              AND att.atttypid IN ('text'::regtype, 'varchar'::regtype, 'json'::regtype, 'jsonb'::regtype)
+              AND has_column_privilege(cls.oid, att.attnum, 'SELECT')
+            ORDER BY 1, 2
+            SQL);
+        expect(count($columns))->toBeGreaterThan(50);
+        $found = [];
+
+        foreach ($columns as $column) {
+            foreach (ERASE_ORIGINALS as $original) {
+                $hit = DB::selectOne(sprintf('SELECT 1 AS hit FROM public.%s WHERE %s::text ILIKE ? LIMIT 1', '"'.$column->table_name.'"', '"'.$column->column_name.'"'), ['%'.$original.'%']);
+
+                if ($hit !== null) {
+                    $found[] = "{$column->table_name}.{$column->column_name}";
+                }
+            }
+        }
+
+        return array_values(array_unique($found));
+    });
+
+    expect($found)->toBe([]);
+});
+
+it('I22, #102: erase cancella le risposte salvate dall\'Idempotency-Key collegate all\'ospite o al suo preventivo', function () {
+    $index = app(IdempotencyCacheIndex::class);
+    $store = $index->store();
+    $entries = [
+        'idempotency:user:x:guest' => ['guest' => ['id' => $this->guestId, 'last_name' => 'Unicorno']],
+        'idempotency:user:x:quote' => ['id' => $this->quoteId, 'guest_name' => 'Zelda Unicorno', 'guest_email' => 'zelda.unicorno@example.test'],
+        'idempotency:user:x:other' => ['guest' => ['id' => uuid7(), 'last_name' => 'Altro']],
+    ];
+    foreach ($entries as $key => $body) {
+        $content = json_encode($body, JSON_THROW_ON_ERROR);
+        $store->put($key, ['fingerprint' => 'f', 'status' => 201, 'content' => $content, 'content_type' => 'application/json'], 3600);
+        $index->link($key, IdempotencyCacheIndex::subjectsOf($content));
+    }
+
+    actingAsPanelUser($this, $this->owner['user'], passwordConfirmed: true);
+    panelPost($this, "/api/v1/admin/guests/{$this->guestId}/erase")->assertOk();
+
+    expect($store->get('idempotency:user:x:guest'))->toBeNull()
+        ->and($store->get('idempotency:user:x:quote'))->toBeNull()
+        ->and($store->get('idempotency:user:x:other'))->not->toBeNull()
+        ->and(inTenant($this->fx['tenant'], fn () => AuditLog::query()->where('action', 'guest.erased')->sole())->changes['idempotency_cache'])->toBeGreaterThanOrEqual(2);
 });

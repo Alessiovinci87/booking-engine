@@ -63,8 +63,13 @@ final class RefundStateMachine
         return $refund;
     }
 
+    /**
+     * Esito positivo del fornitore su un rimborso in corso (processore degli eventi Stripe e riconciliazione).
+     * Solo da PENDING (ADR-0020, #101): FAILED → SUCCEEDED passa solo da markOffline (AC19).
+     */
     public function markSucceeded(Refund $refund, ?string $providerRefundId): void
     {
+        $this->requirePending($refund, S::SUCCEEDED);
         $refund->stripe_refund_id ??= $providerRefundId;
         $refund->completed_at = CarbonImmutable::now();
         $refund->next_attempt_at = null;
@@ -146,10 +151,19 @@ final class RefundStateMachine
     /** Errore definitivo: nuovo tentativo automatico dopo 1 h, 6 h, 24 h, poi allerta (05). */
     public function markFailed(Refund $refund): void
     {
+        // Solo da PENDING (ADR-0020, #101): SUCCEEDED → FAILED passa solo da markReversedByProvider.
+        $this->requirePending($refund, S::FAILED);
         $refund->attempts++;
         $wait = self::RETRY_HOURS[$refund->attempts - 1] ?? null;
         $refund->next_attempt_at = $wait === null ? null : CarbonImmutable::now()->addHours($wait);
         $this->move($refund, S::FAILED);
+    }
+
+    private function requirePending(Refund $refund, S $to): void
+    {
+        if ($refund->status !== S::PENDING) {
+            throw IllegalTransition::of('refund', $refund->status->value, $to->value);
+        }
     }
 
     private function newRefund(Payment $payment, int $amountCents, RefundMethod $method, ?string $reason, ?string $requestedBy): Refund

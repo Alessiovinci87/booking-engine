@@ -3,6 +3,7 @@
 use App\Domain\Tenancy\Exceptions\BusinessRuleViolation;
 use App\Domain\Tenancy\Http\EnforceSupportAccess;
 use App\Domain\Tenancy\Http\EnsureTenantAcceptsChanges;
+use App\Domain\Tenancy\Http\RequireOwnerRole;
 use App\Domain\Tenancy\Http\WithTenantContext;
 use App\Http\Api\ApiError;
 use App\Http\Middleware\CheckPublicOrigin;
@@ -44,6 +45,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'panel.fresh' => EnsurePanelSessionIsFresh::class,
             'mfa' => EnsureMfaVerified::class,
             'reauth' => RequirePasswordConfirmation::class,
+            // Negazione predefinita per i ruoli diversi da OWNER (ADR-0020, #100): sempre dopo `tenant`.
+            'owner' => RequireOwnerRole::class,
             'guest.locale' => SetGuestLocale::class,
             // Idempotency-Key obbligatoria (07, I9): sempre prima di `tenant`.
             'idempotent' => EnforceIdempotencyKey::class,

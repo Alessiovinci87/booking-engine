@@ -1,6 +1,6 @@
 # 09 — Privacy e GDPR
 
-Versione: 1.4 · Data: 07/11/2026 · Modifiche: ADR-0003, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0009; 1.3: ADR-0014 (DPA prima della pubblicazione, export stampabile, ri-autenticazione dell'anonimizzazione, link della piattaforma); 1.4: ADR-0016 (categoria H, link di reimpostazione della password)
+Versione: 1.5 · Data: 09/11/2026 · Modifiche: ADR-0003, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0009; 1.3: ADR-0014 (DPA prima della pubblicazione, export stampabile, ri-autenticazione dell'anonimizzazione, link della piattaforma); 1.4: ADR-0016 (categoria H, link di reimpostazione della password); 1.5: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (risposte salvate dall'`Idempotency-Key`), durate in mesi di calendario (verifica pre-pilota)
 
 > Questo documento è una specifica tecnica e organizzativa, **non** un parere legale. DPA, informative, registro e condizioni di prenotazione vanno redatti o verificati da un professionista prima del pilota con ospiti reali.
 
@@ -77,12 +77,13 @@ Anonimizzare un ospite significa togliere i suoi dati da **tutte** le copie che 
 | Testi liberi (`reservations.cancel_reason`, `reservation_changes.note`, `inventory_occupancies.note`, `inventory_conflicts.resolution_notes`, `refunds.reason`, `external_calendar_events.summary_redacted`) | sostituiti con `"[rimosso]"` (ADR-0009): possono contenere dati dell'ospite scritti dal gestore o arrivati dalle OTA |
 | `audit_log` | non contiene mai valori personali (02): nessun intervento necessario, verificato da test |
 | `outbox_messages` | payload già svuotati dopo 30 giorni; quelli più recenti dell'ospite vengono svuotati subito |
+| Cache dell'`Idempotency-Key` | risposte salvate per 24 ore (ADR-0011), collegate all'ospite e ai suoi preventivi quando si salvano: cancellate subito ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)) |
 | Export generati (CSV, JSON, PDF) | scadono e vengono cancellati dopo 30 giorni; quelli ancora attivi che contengono l'ospite vengono cancellati |
 | Provider email | richiesta di cancellazione o scadenza dei log secondo la retention del provider, documentata nell'elenco dei sub-responsabili |
 | Stripe | fuori dal nostro controllo: i dati sono nel conto Stripe della struttura, che li gestisce come titolare |
 | Backup | non modificati; si cancellano con la rotazione naturale (massimo 12 mesi). In caso di ripristino, il job di anonimizzazione viene rieseguito prima di riaprire il servizio |
 
-Test (I22): dopo `erase`, nessuna colonna marcata `#[PersonalData]`, nessun payload outbox e nessun export attivo contiene i valori originali.
+Test (I22): dopo `erase`, nessuna colonna marcata `#[PersonalData]`, nessun payload outbox, nessun export attivo e nessuna risposta nella cache dell'`Idempotency-Key` contiene i valori originali.
 
 ## Diritti degli interessati
 

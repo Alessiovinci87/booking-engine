@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { inDays } from './support/dates';
 
 /*
  * Verifica di M3 nel browser, sul database demo appena rigenerato (struttura pubblicata con
@@ -20,13 +21,6 @@ const OWNER_EMAIL = 'proprietario.demo@example.test';
 const GUEST_PAGE = `/p/${TENANT}/${PROPERTY}`;
 
 /** "YYYY-MM-DD" fra `days` giorni, nel fuso del browser (Europe/Rome nella configurazione). */
-function inDays(days: number): string {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
 function section(page: Page, title: string): Locator {
     return page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 }

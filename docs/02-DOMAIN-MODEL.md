@@ -1,6 +1,6 @@
 # 02 — Domain model
 
-Versione: 1.2 · Data: 06/11/2026 · Modifiche rispetto alla 1.0: ADR-0002, ADR-0004, ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (`properties.approval_window_hours`)
+Versione: 1.4 · Data: 09/11/2026 · Modifiche rispetto alla 1.0: ADR-0002, ADR-0004, ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (`properties.approval_window_hours`); 1.4: `retention_policies.retention_months` (verifica pre-pilota)
 
 Tutte le tabelle tenant-scoped hanno `tenant_id UUID NOT NULL`, sono protette da RLS (08) e collegate ai genitori con **chiavi esterne composite** (vedi "Integrità tra tenant"). Colonne comuni non ripetute: `id UUID PK (v7)`, `created_at`, `updated_at` (`TIMESTAMPTZ`).
 
@@ -132,7 +132,7 @@ Sono personali anche i campi di testo libero che possono contenere dati dell'osp
 Come 1.0. `OutboxMessage.payload` viene svuotato 30 giorni dopo l'invio (09).
 
 ### RetentionPolicy
-Configurazione per categoria di dati (09): `category`, `retention_days`, `action` (`ANONYMIZE`, `DELETE`), `legal_basis_note`, `validated_by`, `validated_at`. Nessuna durata è scritta nel codice.
+Configurazione per categoria di dati (09): `category`, `retention_days` oppure `retention_months` (una sola delle due: le durate in mesi o anni di 09 si contano in mesi di calendario), `action` (`ANONYMIZE`, `DELETE`), `legal_basis_note`, `validated_by`, `validated_at`. Nessuna durata è scritta nel codice.
 
 ## Integrità tra tenant (ADR-0005)
 

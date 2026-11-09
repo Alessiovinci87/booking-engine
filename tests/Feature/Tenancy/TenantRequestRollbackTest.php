@@ -23,7 +23,7 @@ it('annulla le scritture se la richiesta termina con un errore', function () {
     $owner = signedInOwner($this);
     $property = createPropertyRow($owner['tenant']);
 
-    $this->postJson('/api/v1/admin/_test/write-then-fail')
+    panelPost($this, '/api/v1/admin/_test/write-then-fail')
         ->assertStatus(409)
         ->assertJsonPath('error.code', 'ILLEGAL_TRANSITION');
 

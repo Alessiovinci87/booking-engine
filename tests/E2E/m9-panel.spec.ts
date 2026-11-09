@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { demoToday } from './support/dates';
 
 /*
  * M9 "Nuovo pannello" (ADR-0019), con i dati del seeder demo:
@@ -112,7 +113,7 @@ test.describe('M9 nuovo pannello', () => {
         await expect(grid.getByRole('rowheader', { name: 'Trilocale Giardino' })).toBeVisible();
 
         // Vendute solo confermate e OTA; richieste da approvare e in attesa di pagamento "in attesa", a parte.
-        const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+        const day = demoToday();
         const end = new Date(`${day}T00:00:00Z`);
         end.setUTCDate(end.getUTCDate() + 14);
         const period = `from=${day}&to=${end.toISOString().slice(0, 10)}`;

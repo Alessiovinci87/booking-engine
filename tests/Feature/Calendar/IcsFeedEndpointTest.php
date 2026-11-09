@@ -89,9 +89,9 @@ it('API: crea un feed per destinazione accoppiato al calendario dello stesso can
     $booking = calendarOn($fx, 'BOOKING');
     signedInOwner($this, $fx['tenant']);
 
-    $created = $this->postJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertCreated()->json('data');
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertStatus(409)->assertJsonPath('error.code', 'ICS_FEED_EXISTS');
-    $this->postJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'ALTRO'])->assertStatus(400);
+    $created = panelPost($this, "/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertCreated()->json('data');
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'BOOKING'])->assertStatus(409)->assertJsonPath('error.code', 'ICS_FEED_EXISTS');
+    panelPost($this, "/api/v1/admin/units/{$fx['unit']}/ics-feeds", ['destination' => 'ALTRO'])->assertStatus(400);
 
     $list = $this->getJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds")->assertOk()->json('data');
 
@@ -114,8 +114,8 @@ it('API: rotazione → vecchio FROZEN con scadenza a 7 giorni, nuovo ACTIVE; il 
     [$feed, $oldToken] = feedWithToken($fx);
     signedInOwner($this, $fx['tenant']);
 
-    $new = $this->postJson("/api/v1/admin/ics-feeds/{$feed->id}/rotate")->assertCreated()->json('data');
-    $this->postJson("/api/v1/admin/ics-feeds/{$feed->id}/rotate")->assertStatus(409);
+    $new = panelPost($this, "/api/v1/admin/ics-feeds/{$feed->id}/rotate")->assertCreated()->json('data');
+    panelPost($this, "/api/v1/admin/ics-feeds/{$feed->id}/rotate")->assertStatus(409);
     $list = collect($this->getJson("/api/v1/admin/units/{$fx['unit']}/ics-feeds")->json('data'))->keyBy('id');
 
     expect($new['status'])->toBe('ACTIVE')

@@ -182,8 +182,12 @@ it('il link dell\'ospite scade 90 giorni dopo il check-out (08 "Token pubblici",
     $created = book($this, $this->url, bookingBody($this->fx))->assertCreated(); // check-out 2027-07-14
     $status = "/api/v1/public/reservations/{$created->json('reservation_code')}?token={$created->json('access_token')}";
 
-    Carbon::setTestNow('2027-10-12 23:00:00'); // 90° giorno dopo il check-out: ancora valido
+    Carbon::setTestNow('2027-10-12 21:30:00'); // 90° giorno dopo il check-out (23:30 a Roma): ancora valido
     $this->getJson($status)->assertOk();
+
+    // "Oggi" nel fuso della struttura: 22:30 UTC è già il 13 ottobre a Roma (00:30), il link è scaduto.
+    Carbon::setTestNow('2027-10-12 22:30:00');
+    $this->getJson($status)->assertNotFound();
 
     Carbon::setTestNow('2027-10-13 08:00:00');
     $this->getJson($status)->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');

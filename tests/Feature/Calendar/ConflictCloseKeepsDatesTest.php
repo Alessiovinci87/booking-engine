@@ -96,11 +96,11 @@ it('API: elenco, presa in carico, risoluzione con resolution obbligatoria, ignor
         ->and($list[0]['reservation']['code'])->toBe($reservation->code)
         ->and($list[0]['external_event']['source'])->toBe('BOOKING');
 
-    $this->postJson("/api/v1/admin/conflicts/{$conflict->id}/investigate")->assertOk()->assertJsonPath('data.status', 'INVESTIGATING');
-    $this->postJson("/api/v1/admin/conflicts/{$conflict->id}/investigate")->assertStatus(409)->assertJsonPath('error.code', 'ILLEGAL_TRANSITION');
-    $this->postJson("/api/v1/admin/conflicts/{$conflict->id}/resolve", [])->assertStatus(400);
-    $this->postJson("/api/v1/admin/conflicts/{$conflict->id}/ignore", [])->assertStatus(400);
-    $this->postJson("/api/v1/admin/conflicts/{$conflict->id}/resolve", ['resolution' => 'RELOCATED', 'notes' => 'Ospite Mario spostato'])
+    panelPost($this, "/api/v1/admin/conflicts/{$conflict->id}/investigate")->assertOk()->assertJsonPath('data.status', 'INVESTIGATING');
+    panelPost($this, "/api/v1/admin/conflicts/{$conflict->id}/investigate")->assertStatus(409)->assertJsonPath('error.code', 'ILLEGAL_TRANSITION');
+    panelPost($this, "/api/v1/admin/conflicts/{$conflict->id}/resolve", [])->assertStatus(400);
+    panelPost($this, "/api/v1/admin/conflicts/{$conflict->id}/ignore", [])->assertStatus(400);
+    panelPost($this, "/api/v1/admin/conflicts/{$conflict->id}/resolve", ['resolution' => 'RELOCATED', 'notes' => 'Ospite Mario spostato'])
         ->assertOk()->assertJsonPath('data.status', 'RESOLVED')->assertJsonPath('data.resolution', 'RELOCATED');
 
     $audit = inTenant($fx['tenant'], fn () => AuditLog::query()->where('subject_id', $conflict->id)->get()->toJson());
@@ -113,5 +113,5 @@ it('API: conflitto di un altro tenant → 404', function () {
     [, , , $conflict] = openConflict();
     signedInOwner($this);
 
-    $this->postJson("/api/v1/admin/conflicts/{$conflict->id}/investigate")->assertNotFound();
+    panelPost($this, "/api/v1/admin/conflicts/{$conflict->id}/investigate")->assertNotFound();
 });

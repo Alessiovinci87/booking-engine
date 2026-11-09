@@ -76,7 +76,7 @@ final class RetentionService
     /**
      * Esecuzione per un tenant; registra il resoconto nell'audit del tenant (`retention.run`).
      *
-     * @return array<string, array{mode: string, days: int, rows: int}>
+     * @return array<string, array{mode: string, days?: int, months?: int, rows: int}>
      */
     public function runTenant(string $tenantId, CarbonImmutable $now): array
     {
@@ -91,9 +91,9 @@ final class RetentionService
             }
 
             $apply = $policy->validated_at !== null;
-            $cutoff = $now->subDays($policy->retention_days);
+            $cutoff = $policy->cutoff($now);
             $rows = $this->tenants->run($tenantId, fn (): int => $this->tenantCategory($category, $tenantId, $cutoff, $apply));
-            $report[$category->value] = ['mode' => $apply ? self::APPLIED : self::SIMULATION, 'days' => $policy->retention_days, 'rows' => $rows];
+            $report[$category->value] = ['mode' => $apply ? self::APPLIED : self::SIMULATION, ...$policy->duration(), 'rows' => $rows];
         }
 
         $this->tenants->run($tenantId, fn () => $this->audit->record('retention.run', 'tenant', $tenantId, $report, $tenantId, AuditActor::system()));
@@ -104,7 +104,7 @@ final class RetentionService
     /**
      * Categorie globali (H e righe di piattaforma di F), una volta per esecuzione; audit di piattaforma.
      *
-     * @return array<string, array{mode: string, days: int, rows: int}>
+     * @return array<string, array{mode: string, days?: int, months?: int, rows: int}>
      */
     public function runGlobal(CarbonImmutable $now): array
     {
@@ -119,11 +119,11 @@ final class RetentionService
             }
 
             $apply = $policy->validated_at !== null;
-            $cutoff = $now->subDays($policy->retention_days);
+            $cutoff = $policy->cutoff($now);
             $rows = $category === RetentionCategory::H_PASSWORD_RESET_LINKS
                 ? $this->passwordResetLinks($cutoff, $apply)
                 : $this->platformAudit($cutoff, $apply);
-            $report[$category->value] = ['mode' => $apply ? self::APPLIED : self::SIMULATION, 'days' => $policy->retention_days, 'rows' => $rows];
+            $report[$category->value] = ['mode' => $apply ? self::APPLIED : self::SIMULATION, ...$policy->duration(), 'rows' => $rows];
         }
 
         $this->audit->record('retention.run', 'platform', null, $report, null, AuditActor::system());
@@ -135,18 +135,20 @@ final class RetentionService
      * Segna una categoria come validata dal professionista (09): da quel momento il job agisce davvero.
      * Il nome resta in retention_policies, non nell'audit (nessun valore personale nell'audit log).
      */
-    public function validate(RetentionCategory $category, string $validatedBy, CarbonImmutable $validatedAt, ?int $days = null): RetentionPolicy
+    public function validate(RetentionCategory $category, string $validatedBy, CarbonImmutable $validatedAt, ?int $days = null, ?int $months = null): RetentionPolicy
     {
         $policy = RetentionPolicy::query()->where('category', $category->value)->firstOrFail();
-        $policy->forceFill(array_filter([
+        $policy->forceFill([
             'validated_by' => $validatedBy,
             'validated_at' => $validatedAt,
-            'retention_days' => $days,
-        ], fn ($value): bool => $value !== null))->save();
+            // Una sola durata: giorni oppure mesi di calendario.
+            ...($days !== null ? ['retention_days' => $days, 'retention_months' => null] : []),
+            ...($months !== null ? ['retention_days' => null, 'retention_months' => $months] : []),
+        ])->save();
 
         $this->audit->record('retention.validated', 'retention_policy', $policy->id, [
             'category' => $category->value,
-            'retention_days' => $policy->retention_days,
+            ...$policy->duration(),
             'validated_at' => $validatedAt->toDateString(),
         ], null, AuditActor::system());
 

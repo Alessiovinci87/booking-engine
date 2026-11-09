@@ -7,6 +7,7 @@ use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\InventoryConflict;
 use App\Domain\Inventory\Models\Property;
 use App\Domain\Inventory\Models\Unit;
+use App\Domain\Inventory\PropertyClock;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Payments\Models\Refund;
 use App\Domain\Quotes\Models\Quote;
@@ -41,6 +42,7 @@ final class GuestPrivacyService
         private readonly InventoryService $inventory,
         private readonly AuditLogger $audit,
         private readonly OffboardingService $offboarding,
+        private readonly IdempotencyCacheIndex $idempotencyCache,
     ) {}
 
     /**
@@ -143,9 +145,10 @@ final class GuestPrivacyService
             return $guest;
         }
 
-        $reservations = Reservation::query()->where('guest_id', $guest->id)->lockForUpdate()->get();
-        $today = CarbonImmutable::now()->startOfDay();
-        $active = $reservations->first(fn (Reservation $r): bool => $r->status->occupies() && $r->stay->checkOut->greaterThan($today));
+        $reservations = Reservation::query()->with('unit.property')->where('guest_id', $guest->id)->lockForUpdate()->get();
+        // "Oggi" nel fuso della struttura della prenotazione, non in UTC.
+        $active = $reservations->first(fn (Reservation $r): bool => $r->status->occupies()
+            && $r->stay->checkOut->greaterThan(PropertyClock::today($r->unit->property->timezone)));
 
         if ($active !== null) {
             throw BusinessRuleViolation::make(409, 'GUEST_HAS_ACTIVE_RESERVATION', ['reservation_code' => $active->code]);
@@ -182,6 +185,9 @@ final class GuestPrivacyService
             'outbox_payloads' => $this->purgeOutbox($reservationIds, $refundIds, $quoteIds),
             // Export completi ancora scaricabili creati dopo l'ospite: lo contengono (09, I22; 7.1).
             'tenant_exports' => $this->offboarding->expireExportsContaining(CarbonImmutable::parse($guest->created_at)),
+            // Risposte salvate dall'Idempotency-Key con i dati dell'ospite (ADR-0020, #102).
+            'idempotency_cache' => $this->idempotencyCache->purge(IdempotencyCacheIndex::SUBJECT_GUEST, [$guest->id])
+                + $this->idempotencyCache->purge(IdempotencyCacheIndex::SUBJECT_QUOTE, $quoteIds->all()),
         ];
 
         $this->audit->record('guest.erased', 'guest', $guest->id, $counts);
@@ -203,6 +209,7 @@ final class GuestPrivacyService
 
         $updated = Quote::query()->whereIn('id', $quoteIds)->update(['guest_name' => self::REMOVED, 'guest_email' => null]);
         $this->purgeOutbox(collect(), collect(), collect($quoteIds));
+        $this->idempotencyCache->purge(IdempotencyCacheIndex::SUBJECT_QUOTE, $quoteIds);
 
         return $updated;
     }
