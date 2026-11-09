@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
 
@@ -7,7 +7,7 @@ import { Alert, Card, EmptyState } from '../../shared/ui';
 import { adminApi } from '../api/admin';
 import { directBookingApi, directSources, type DirectBooking, type DirectSource, type GuestLanguage } from '../api/directBooking';
 import { useErrorMessage } from '../auth/session';
-import { CopyField } from '../components/CopyField';
+import { CopyField, Steps } from '../components/CopyField';
 import { FormError, inputClass, Loading } from '../components/Form';
 import { PageHeader, pageClass } from '../components/PageHeader';
 import { BUTTON_COLORS, buttonHtml, buttonStyle, contrast, embedHtml, isHexColor, reactStyle, textColorFor } from '../directBookingCode';
@@ -97,6 +97,7 @@ function DirectBookingContent({ propertyId }: { propertyId: string }) {
             <LinkSection data={data} />
             <ButtonSection data={data} />
             <CalendarSection data={data} />
+            <GuideSection data={data} />
         </div>
     );
 }
@@ -220,3 +221,129 @@ function CalendarSection({ data }: { data: DirectBooking }) {
     );
 }
 
+/** Guida ufficiale di Google sui link delle attività locali (consultata il 09/11/2026, ADR-0022). */
+export const GOOGLE_BOOKING_LINKS_GUIDE = 'https://support.google.com/business/answer/6218037?hl=it';
+
+/** Elenco di passi tradotto (array nelle chiavi di traduzione). */
+function useSteps(): (key: string) => string[] {
+    const { t } = useTranslation();
+
+    return (key: string) => {
+        const value: unknown = t(key, { returnObjects: true });
+
+        return Array.isArray(value) ? value.filter((step): step is string => typeof step === 'string') : [];
+    };
+}
+
+function Destination({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+    return (
+        <details className="group rounded-card border border-line bg-surface" data-testid={`direct-guide-${id}`}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium text-ink group-open:border-b group-open:border-line [&::-webkit-details-marker]:hidden">
+                {title}
+                <span aria-hidden="true" className="text-muted transition group-open:rotate-180">
+                    ▾
+                </span>
+            </summary>
+            <div className="space-y-4 px-4 py-4">{children}</div>
+        </details>
+    );
+}
+
+function SubTitle({ children }: { children: ReactNode }) {
+    return <h4 className="text-sm font-semibold text-ink">{children}</h4>;
+}
+
+function Note({ children }: { children: ReactNode }) {
+    return <p className="text-sm text-muted">{children}</p>;
+}
+
+/** 10.4: istruzioni per destinazione, con il link giusto (provenienza) e lo schema dei passi. */
+function GuideSection({ data }: { data: DirectBooking }) {
+    const { t } = useTranslation();
+    const steps = useSteps();
+    const [language, setLanguage] = useState<GuestLanguage>('it');
+    const links = data.links[language];
+    const linkFor = (source: DirectSource, id: string) => <CopyField label={t('directBooking.guide.linkFor')} value={links[source]} testId={`direct-guide-${id}-link`} />;
+
+    return (
+        <Card title={t('directBooking.guide.title')} testId="direct-guide">
+            <div className="space-y-4">
+                <p className="text-sm text-muted">{t('directBooking.guide.intro')}</p>
+                <LanguagePicker value={language} onChange={setLanguage} name="guide-language" />
+                <Alert tone="warning" testId="direct-guide-ota-warning">
+                    {t('directBooking.guide.otaWarning')}
+                </Alert>
+
+                <div className="space-y-3">
+                    <Destination id="wordpress" title={t('directBooking.guide.wordpress.title')}>
+                        <Note>{t('directBooking.guide.wordpress.intro')}</Note>
+                        <SubTitle>{t('directBooking.guide.wordpress.buttonTitle')}</SubTitle>
+                        <Steps steps={steps('directBooking.guide.wordpress.buttonSteps')} />
+                        <SubTitle>{t('directBooking.guide.wordpress.linkTitle')}</SubTitle>
+                        <Steps steps={steps('directBooking.guide.wordpress.linkSteps')} />
+                        {linkFor('sito', 'wordpress')}
+                        <Note>{t('directBooking.guide.wordpress.note')}</Note>
+                    </Destination>
+
+                    <Destination id="wix" title={t('directBooking.guide.wix.title')}>
+                        <Steps steps={steps('directBooking.guide.wix.steps')} />
+                    </Destination>
+
+                    <Destination id="squarespace" title={t('directBooking.guide.squarespace.title')}>
+                        <Steps steps={steps('directBooking.guide.squarespace.steps')} />
+                        <Note>{t('directBooking.guide.squarespace.note')}</Note>
+                    </Destination>
+
+                    <Destination id="jimdo" title={t('directBooking.guide.jimdo.title')}>
+                        <Steps steps={steps('directBooking.guide.jimdo.steps')} />
+                        {linkFor('sito', 'jimdo')}
+                    </Destination>
+
+                    <Destination id="google" title={t('directBooking.guide.google.title')}>
+                        <Steps steps={steps('directBooking.guide.google.steps')} />
+                        {linkFor('google', 'google')}
+                        <Note>
+                            {t('directBooking.guide.google.source')}{' '}
+                            <a href={GOOGLE_BOOKING_LINKS_GUIDE} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">
+                                {t('directBooking.guide.google.sourceLink')}
+                            </a>
+                        </Note>
+                        <Alert tone="info" testId="direct-guide-google-uncertain">
+                            {t('directBooking.guide.google.uncertain')}
+                        </Alert>
+                    </Destination>
+
+                    <Destination id="instagram" title={t('directBooking.guide.instagram.title')}>
+                        <Steps steps={steps('directBooking.guide.instagram.steps')} />
+                        {linkFor('instagram', 'instagram')}
+                    </Destination>
+
+                    <Destination id="facebook" title={t('directBooking.guide.facebook.title')}>
+                        <Steps steps={steps('directBooking.guide.facebook.steps')} />
+                        {linkFor('facebook', 'facebook')}
+                    </Destination>
+
+                    <Destination id="whatsapp" title={t('directBooking.guide.whatsapp.title')}>
+                        <Note>{t('directBooking.guide.whatsapp.intro')}</Note>
+                        <CopyField
+                            label={t('directBooking.guide.whatsapp.messageLabel')}
+                            value={t(`directBooking.guide.whatsapp.message.${language}`, { link: links.whatsapp })}
+                            multiline
+                            testId="direct-guide-whatsapp-message"
+                        />
+                        <Steps steps={steps('directBooking.guide.whatsapp.steps')} />
+                    </Destination>
+
+                    <Destination id="email" title={t('directBooking.guide.email.title')}>
+                        <CopyField
+                            label={t('directBooking.guide.email.signatureLabel')}
+                            value={t(`directBooking.guide.email.signature.${language}`, { link: links.email })}
+                            testId="direct-guide-email-signature"
+                        />
+                        <Steps steps={steps('directBooking.guide.email.steps')} />
+                    </Destination>
+                </div>
+            </div>
+        </Card>
+    );
+}

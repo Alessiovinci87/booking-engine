@@ -119,6 +119,12 @@ test.describe('M10 prenota dal tuo sito', () => {
             await expect(page).toHaveURL(/\/app\/prenotazioni-dirette\/[0-9a-f-]{36}$/);
             await expect(page.getByRole('heading', { name: 'Prenotazioni dirette', level: 1 })).toBeVisible();
             await expect(page.getByTestId('direct-booking')).toHaveAttribute('data-published', '1');
+
+            // Raggiungibile anche dalla scheda della struttura.
+            const directUrl = page.url();
+            await page.goto(directUrl.replace('/prenotazioni-dirette/', '/strutture/'));
+            await page.getByTestId('property-direct-booking').click();
+            await expect(page).toHaveURL(directUrl);
         });
 
         await test.step('10.1: link con lingua e provenienza, "Copia" negli appunti', async () => {
@@ -153,6 +159,27 @@ test.describe('M10 prenota dal tuo sito', () => {
             await page.getByTestId('direct-button-color-page').check();
             await expect(page.getByTestId('direct-button-preview').getByRole('link', { name: 'Prenota ora' })).toBeVisible();
             await snap(page, 'm10-prenotazioni-dirette-computer');
+        });
+
+        await test.step('10.4: istruzioni per destinazione, messaggi pronti e avvisi', async () => {
+            const guide = page.getByTestId('direct-guide');
+            await expect(guide.getByTestId('direct-guide-ota-warning')).toContainText('Booking.com e Airbnb');
+
+            await guide.getByTestId('direct-guide-wordpress').locator('summary').click();
+            await expect(guide.getByTestId('direct-guide-wordpress')).toContainText('HTML personalizzato');
+            await expect(guide.getByTestId('direct-guide-wordpress-link').locator('input')).toHaveValue(/\?lang=it&da=sito$/);
+
+            await guide.getByTestId('direct-guide-google').locator('summary').click();
+            await expect(guide.getByTestId('direct-guide-google-link').locator('input')).toHaveValue(/\?lang=it&da=google$/);
+            await expect(guide.getByRole('link', { name: 'Apri la guida di Google' })).toHaveAttribute('href', 'https://support.google.com/business/answer/6218037?hl=it');
+            await expect(guide.getByTestId('direct-guide-google-uncertain')).toContainText('Sito web');
+
+            await guide.getByLabel('Inglese').check();
+            await guide.getByTestId('direct-guide-whatsapp').locator('summary').click();
+            await expect(guide.getByTestId('direct-guide-whatsapp-message').locator('textarea')).toHaveValue(/^Hi! .*\?lang=en&da=whatsapp$/);
+            await guide.getByTestId('direct-guide-email').locator('summary').click();
+            await expect(guide.getByTestId('direct-guide-email-signature').locator('input')).toHaveValue(/^Book direct at the best price: .*\?lang=en&da=email$/);
+            await snap(page, 'm10-istruzioni');
         });
 
         await test.step('telefono: niente scorrimento orizzontale', async () => {
