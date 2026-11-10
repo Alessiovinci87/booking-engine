@@ -63,6 +63,13 @@ const paths: Record<IconName, ReactNode> = {
     ),
     check: <path d="m5 12 5 5L20 7" />,
     link: <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />,
+    shield: <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" />,
+    users: (
+        <>
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
+        </>
+    ),
 };
 
 export type IconName =
@@ -82,7 +89,9 @@ export type IconName =
     | 'external'
     | 'search'
     | 'check'
-    | 'link';
+    | 'link'
+    | 'shield'
+    | 'users';
 
 export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
     return (

@@ -38,6 +38,12 @@ function createTenantRow(?string $slug = null, ?string $name = null): string
     return $id;
 }
 
+/** Slug di un tenant, letto nel suo contesto. */
+function tenantSlug(string $tenantId): string
+{
+    return (string) inTenant($tenantId, fn () => DB::table('tenants')->value('slug'));
+}
+
 function createUserRow(?string $email = null): string
 {
     $id = uuid7();

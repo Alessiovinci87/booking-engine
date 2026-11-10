@@ -37,6 +37,9 @@ final class SessionController extends Controller
         return new JsonResponse([
             'mfa_enabled' => $user->hasMfaEnabled(),
             'mfa_verified' => (new PanelSession($request->session()))->isMfaVerified(),
+            // 11.1 (ADR-0023): la SPA porta all'area della piattaforma l'amministratore senza tenant.
+            'platform_admin' => $user->is_platform_admin,
+            'has_tenant' => $this->userTenants->primaryOf($user->id) !== null,
         ]);
     }
 

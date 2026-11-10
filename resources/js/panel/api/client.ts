@@ -136,6 +136,9 @@ export async function apiDownload(path: string, fallbackName: string): Promise<{
 export interface SessionState {
     mfa_enabled: boolean;
     mfa_verified: boolean;
+    /** Amministratore della piattaforma (11.1, ADR-0023). */
+    platform_admin: boolean;
+    has_tenant: boolean;
 }
 
 export interface Me {

@@ -233,6 +233,8 @@ test.describe('M8 qualità del frontend', () => {
 
     test('pannello: accessibilità pagina per pagina', async ({ browser }) => {
         test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+        // 16 pagine con axe ciascuna: a macchina carica supera i 120 s generali (serie M11).
+        test.setTimeout(240_000);
 
         const anonymous = await browser.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome' });
         const login = await anonymous.newPage();

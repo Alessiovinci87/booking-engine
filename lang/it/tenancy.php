@@ -43,6 +43,13 @@ return [
         'operator_removed' => 'Utente :id non è più operatore di piattaforma.',
         'mfa_notice' => 'L\'operatore non ha ancora la MFA attiva: support:open rifiuterà finché non la configura.',
     ],
+    'platform' => [
+        'unknown_user' => 'Nessun utente con questa email.',
+        'admin_added' => 'Utente :id: ora è amministratore della piattaforma.',
+        'admin_removed' => 'Utente :id: non è più amministratore della piattaforma.',
+        'unchanged' => 'Utente :id: nessuna modifica.',
+        'mfa_notice' => 'L\'utente non ha ancora la MFA attiva: dovrà configurarla al primo accesso, prima di vedere l\'area della piattaforma.',
+    ],
     'offboarding' => [
         'unknown_tenant' => 'Tenant sconosciuto.',
         'invalid_action' => 'Azione non valida: usa status, start, export, retire-check o purge.',

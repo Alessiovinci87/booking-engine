@@ -23,6 +23,7 @@ import {
     type SaveNotice,
 } from '../components/Form';
 import { parseEuroToCents } from '../money';
+import { Alert } from '../../shared/ui';
 import { NotFoundPage } from './NotFoundPage';
 import { PageHeader, pageClass } from '../components/PageHeader';
 
@@ -88,16 +89,25 @@ function PublishSection({ property }: { property: Property }) {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
     const errorMessage = useErrorMessage();
+    const [warnings, setWarnings] = useState<string[]>([]);
     const publish = useMutation({
         mutationFn: () => adminApi.publishProperty(property.id),
-        onSuccess: (updated) => {
+        onSuccess: ({ warnings: received, ...updated }) => {
+            setWarnings(received ?? []);
             queryClient.setQueryData(['property', property.id], updated);
             void queryClient.invalidateQueries({ queryKey: ['properties'] });
         },
     });
 
     if (property.status !== 'DRAFT') {
-        return null;
+        // Solo nello staging (ADR-0023 punto 5): pubblicata senza DPA, con l'avviso.
+        return warnings.includes('DPA_NOT_SIGNED') ? (
+            <div className="mb-4">
+                <Alert tone="warning" testId="publish-dpa-warning">
+                    {t('publish.dpaWarning')}
+                </Alert>
+            </div>
+        ) : null;
     }
 
     const missing = publish.error instanceof ApiError && Array.isArray(publish.error.details.missing) ? (publish.error.details.missing as string[]) : [];

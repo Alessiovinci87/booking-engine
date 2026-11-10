@@ -6,6 +6,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { SkipLink } from '../../shared/ui';
 import { adminApi } from '../api/admin';
 import { api } from '../api/client';
+import { useSessionQuery } from '../auth/session';
 import { Icon, type IconName } from './icons';
 import { LogoutButton } from './LogoutButton';
 import { usePanelAlerts } from './panelAlerts';
@@ -85,6 +86,7 @@ export function PanelLayout() {
     const me = useQuery({ queryKey: ['me'], queryFn: api.me, staleTime: 60_000 });
     const properties = useQuery({ queryKey: ['properties'], queryFn: adminApi.properties });
     const alerts = usePanelAlerts();
+    const session = useSessionQuery();
 
     // Il menu da telefono si chiude a ogni cambio di pagina e con Esc.
     useEffect(() => setOpen(false), [location.pathname]);
@@ -132,6 +134,8 @@ export function PanelLayout() {
         },
     ];
     const reports: NavItem[] = [{ to: '/metriche', end: false, icon: 'chart', label: t('layout.metrics') }];
+    // Solo per gli amministratori della piattaforma (11.1, ADR-0023).
+    const platform: NavItem[] = session.data?.platform_admin ? [{ to: '/piattaforma', end: false, icon: 'shield', label: t('layout.platform') }] : [];
 
     const propertyList = properties.data?.data ?? [];
     const singleProperty = propertyList.length === 1 ? propertyList[0] : undefined;
@@ -175,6 +179,7 @@ export function PanelLayout() {
                 <NavGroup title={t('layout.groupOperations')} items={operations} />
                 <NavGroup title={t('layout.groupSettings')} items={settings} />
                 <NavGroup title={t('layout.groupReports')} items={reports} />
+                {platform.length > 0 && <NavGroup title={t('layout.groupPlatform')} items={platform} />}
             </nav>
 
             <div className="mt-auto flex items-center gap-2.5 border-t border-line-soft px-2 pt-3">

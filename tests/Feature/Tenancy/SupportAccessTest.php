@@ -51,11 +51,6 @@ function switchPanelUser(TestCase $test, User $user, bool $passwordConfirmed = f
     actingAsPanelUser($test, $user, passwordConfirmed: $passwordConfirmed);
 }
 
-function tenantSlug(string $tenantId): string
-{
-    return (string) inTenant($tenantId, fn () => DB::table('tenants')->value('slug'));
-}
-
 it('durante l\'autorizzazione l\'operatore vede il pannello del tenant e /me riporta l\'accesso di supporto', function () {
     $fx = bookableTenant();
     $reservation = reservationIn($fx, ReservationStatus::CONFIRMED);

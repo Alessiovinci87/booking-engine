@@ -19,6 +19,7 @@ require_once __DIR__.'/Support/tenancy.php';
 require_once __DIR__.'/Support/source.php';
 require_once __DIR__.'/Support/fixtures.php';
 require_once __DIR__.'/Support/auth.php';
+require_once __DIR__.'/Support/platform.php';
 require_once __DIR__.'/Support/concurrency.php';
 require_once __DIR__.'/Support/booking.php';
 require_once __DIR__.'/Support/stripe.php';
