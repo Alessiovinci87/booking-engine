@@ -24,6 +24,9 @@ final class PanelSession
 
     private const REVOCATION_ACK = 'panel.revocation_ack';
 
+    /** Risposta senza cookie di sessione né XSRF-TOKEN (sessione revocata chiusa, vedi withoutCookies). */
+    private const WITHOUT_COOKIES = 'panel.without_cookies';
+
     public function __construct(private readonly Session $session) {}
 
     public function start(): void
@@ -110,6 +113,23 @@ final class PanelSession
     public function hasAcknowledged(CarbonImmutable $revokedAt): bool
     {
         return $this->session->get(self::REVOCATION_ACK) === self::microseconds($revokedAt);
+    }
+
+    /**
+     * La risposta non emette né il cookie di sessione né XSRF-TOKEN. Si usa quando una richiesta arriva
+     * con una sessione revocata: la vecchia sessione si chiude sul server, ma il browser può avere già
+     * il cookie della sessione nuova (6.11: la richiesta è partita prima del cambio password ed è
+     * arrivata dopo). Un cookie nuovo lo sostituirebbe con una sessione vuota. Letto da
+     * App\Http\Middleware\{StartSession, ValidateCsrfToken}.
+     */
+    public function withoutCookies(): void
+    {
+        $this->session->put(self::WITHOUT_COOKIES, true);
+    }
+
+    public function cookiesSuppressed(): bool
+    {
+        return $this->session->get(self::WITHOUT_COOKIES) === true;
     }
 
     private static function microseconds(CarbonImmutable $instant): int

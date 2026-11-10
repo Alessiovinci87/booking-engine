@@ -2,6 +2,10 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { restoreSharedState, setShared } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * Verifica di M2 nel browser (AC1, parte pannello): sul database demo appena rigenerato il
@@ -37,7 +41,7 @@ test('M2: configurazione, anteprima golden e pubblicazione dal pannello', async 
         const secret = (await page.locator('code').textContent({ timeout: 15_000 }))?.trim() ?? '';
         expect(secret).toMatch(/^[A-Z2-7]{16,}$/);
         // Stesso processo di Playwright (un solo worker): lo spec di M3 entra nel pannello con questo segreto.
-        process.env.E2E_DEMO_MFA_SECRET = secret;
+        setShared('E2E_DEMO_MFA_SECRET', secret);
 
         if (secondsLeftInStep() < 3) {
             await page.waitForTimeout(secondsLeftInStep() * 1000 + 500);

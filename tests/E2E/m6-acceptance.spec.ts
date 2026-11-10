@@ -5,6 +5,10 @@ import { pickDay } from './support/calendar';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
 import { inDays } from './support/dates';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * 6.6 — Criteri di accettazione di 01 nel browser, sul database demo appena rigenerato e con il gateway
@@ -101,7 +105,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('M6 criteri di accettazione', () => {
     test.beforeEach(() => {
-        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
     });
 
     test('AC3 e AC4: richieste su richiesta approvate e rifiutate, con email all\'ospite', async ({ browser }) => {

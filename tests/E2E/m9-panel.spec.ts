@@ -3,6 +3,10 @@ import { expect, type Page, test } from '@playwright/test';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
 import { demoToday } from './support/dates';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * M9 "Nuovo pannello" (ADR-0019), con i dati del seeder demo:
@@ -54,7 +58,7 @@ async function apiList(page: Page, path: string): Promise<StaySummary[]> {
 }
 
 test.describe('M9 nuovo pannello', () => {
-    test.skip(() => process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+    test.skip(() => process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
 
     test('9.1: menu laterale con gruppi, contatori, struttura e account', async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });

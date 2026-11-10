@@ -7,6 +7,10 @@ import { startGzipProxy } from './support/gzip-proxy';
 import { checkAccessibility, SCREENSHOT_DIR, snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
 import { inDays } from './support/dates';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * M8 "Qualità del frontend" (ADR-0017):
@@ -232,7 +236,7 @@ test.describe('M8 qualità del frontend', () => {
     });
 
     test('pannello: accessibilità pagina per pagina', async ({ browser }) => {
-        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
         // 16 pagine con axe ciascuna: a macchina carica supera i 120 s generali (serie M11).
         test.setTimeout(240_000);
 

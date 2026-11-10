@@ -3,6 +3,10 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
 import { inDays } from './support/dates';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * Verifica di M3 nel browser, sul database demo appena rigenerato (struttura pubblicata con
@@ -127,7 +131,7 @@ test.describe('M3', () => {
     test('il gestore ritrova la prenotazione nel pannello', async ({ page }) => {
         const password = process.env.E2E_DEMO_PASSWORD;
         const secret = process.env.E2E_DEMO_MFA_SECRET;
-        test.skip(secret === undefined || reservationCode === '', 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+        test.skip(secret === undefined || reservationCode === '', 'Serve la MFA configurata dallo spec di M2.');
 
         await test.step('accesso con password e MFA', async () => {
             await page.goto('/app');
