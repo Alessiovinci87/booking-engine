@@ -184,6 +184,56 @@ test.describe('M12 area della piattaforma', () => {
         await snap(page, 'm12-riepilogo-telefono');
     });
 
+    test('12.10: area a card su computer e telefono (Riepilogo, Clienti, scheda del cliente, Amministratori)', async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize(DESKTOP);
+        await signInOwner(page);
+
+        // Computer: menu laterale con le tre voci e "Il mio pannello" (il proprietario demo ha un tenant).
+        await page.goto('/app/piattaforma/clienti');
+        await expect(page.getByRole('heading', { level: 1, name: 'Clienti' })).toBeVisible();
+        const nav = page.getByRole('navigation', { name: 'Menu della piattaforma' });
+        await expect(nav.getByRole('link', { name: 'Clienti' })).toHaveAttribute('aria-current', 'page');
+        for (const name of ['Riepilogo', 'Amministratori', 'Il mio pannello']) {
+            await expect(nav.getByRole('link', { name })).toBeVisible();
+        }
+        await expect(page.getByTestId('platform-tab-bar')).toBeHidden();
+
+        // Clienti a card: stato del gestore, Stripe, strutture e accordo sui dati in ogni card.
+        const demo = page.getByTestId('platform-client-demo-alghero');
+        await expect(demo.getByTestId('owner-status')).toBeVisible();
+        await expect(demo).toContainText(/Stripe/);
+        await expect(page.getByTestId('platform-clients').getByRole('table')).toHaveCount(0);
+        await snap(page, 'm12-clienti');
+
+        await page.getByRole('link', { name: /^Apri la scheda di / }).first().click();
+        await expect(page.getByTestId('platform-client-summary')).toBeVisible();
+        await expect(nav.getByRole('link', { name: 'Clienti' })).toHaveAttribute('aria-current', 'page');
+        await snap(page, 'm12-scheda-cliente');
+
+        // Telefono: barra in basso con le voci, card senza scorrimento orizzontale su tutte le pagine.
+        await page.setViewportSize(PHONE);
+        for (const [path, name] of [
+            ['/app/piattaforma', 'Riepilogo'],
+            ['/app/piattaforma/clienti', 'Clienti'],
+            ['/app/piattaforma/clienti/demo-alghero', 'Clienti'],
+            ['/app/piattaforma/amministratori', 'Amministratori'],
+        ] as const) {
+            await page.goto(path);
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            const tabs = page.getByTestId('platform-tab-bar');
+            await expect(tabs).toBeVisible();
+            await expect(tabs.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+            await expectNoHorizontalScroll(page);
+        }
+        await page.goto('/app/piattaforma/clienti');
+        await expect(page.getByTestId('platform-client-demo-alghero')).toBeVisible();
+        await snap(page, 'm12-clienti-telefono');
+        await page.goto('/app/piattaforma/clienti/demo-alghero');
+        await expect(page.getByTestId('platform-dpa')).toBeVisible();
+        await snap(page, 'm12-scheda-cliente-telefono');
+    });
+
     test('12.9: un gestore non vede l\'area della piattaforma', async ({ page }) => {
         // Il proprietario demo senza il permesso: l'area risponde "pagina non trovata", l'API 404.
         artisan(['platform:admin', OWNER_EMAIL, '--remove']);

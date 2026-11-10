@@ -76,11 +76,11 @@ function ClientSummary({ client }: { client: PlatformClient }) {
 
     return (
         <Section title={t('platform.summary')}>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2" data-testid="platform-client-summary">
+            <dl className="grid grid-cols-[minmax(0,1fr)] gap-2.5 text-sm sm:grid-cols-2 lg:grid-cols-3" data-testid="platform-client-summary">
                 {rows.map(([label, value]) => (
-                    <div key={label}>
+                    <div key={label} className="min-w-0 rounded-xl bg-surface-muted px-3.5 py-2.5">
                         <dt className="text-muted">{label}</dt>
-                        <dd className="text-ink">{value}</dd>
+                        <dd className="mt-0.5 font-medium text-ink">{value}</dd>
                     </div>
                 ))}
             </dl>

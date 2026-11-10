@@ -10,7 +10,8 @@ import { EmptyState, Field, FormError, Loading, primaryButton, Section, TextInpu
 import { PageHeader, pageClass } from '../../components/PageHeader';
 import { ReauthPrompt, needsReauth } from '../../components/Reauth';
 import { formatDate } from '../../dates';
-import { Alert, Badge, DataTable, tdClass, thClass } from '../../../shared/ui';
+import { Icon } from '../../components/icons';
+import { Alert, Badge, ListCard, stretchedLinkClass } from '../../../shared/ui';
 
 /**
  * Area della piattaforma, pagina "Clienti" (11.2, ADR-0023 punti 2 e 4): stato di ogni cliente (gestore,
@@ -26,85 +27,92 @@ export function PlatformClientsPage() {
         <main className={pageClass}>
             <PageHeader eyebrow={t('platform.area')} title={t('platform.clients')} description={t('platform.clientsIntro')} />
 
-            <Section title={t('platform.clients')}>
+            <div>
                 {clients.isPending && <Loading />}
                 {clients.isError && <FormError message={errorMessage(clients.error)} />}
                 {clients.data?.data.length === 0 && <EmptyState title={t('platform.empty')} testId="platform-clients-empty" />}
                 {clients.data !== undefined && clients.data.data.length > 0 && <ClientsTable clients={clients.data.data} />}
-            </Section>
+            </div>
 
             <NewClientForm />
         </main>
     );
 }
 
+/** Clienti a card (12.10, ADR-0024): nome e indirizzo, gestore, Stripe, strutture pubblicate e accordo sui dati. */
 function ClientsTable({ clients }: { clients: PlatformClient[] }) {
     const { t } = useTranslation();
 
     return (
-        <DataTable caption={t('platform.clients')} testId="platform-clients">
-            <thead>
-                <tr>
-                    <th scope="col" className={thClass}>
-                        {t('platform.colClient')}
-                    </th>
-                    <th scope="col" className={thClass}>
-                        {t('platform.colOwner')}
-                    </th>
-                    <th scope="col" className={thClass}>
-                        {t('platform.colStripe')}
-                    </th>
-                    <th scope="col" className={thClass}>
-                        {t('platform.colPublished')}
-                    </th>
-                    <th scope="col" className={thClass}>
-                        {t('platform.colDpa')}
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="divide-y divide-line-soft">
-                {clients.map((client) => (
-                    <tr key={client.slug} data-testid={`platform-client-${client.slug}`}>
-                        <td className={tdClass}>
-                            <Link to={`/piattaforma/clienti/${encodeURIComponent(client.slug)}`} className="block font-medium text-brand-800 hover:underline" aria-label={t('platform.open', { name: client.name })}>
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2" aria-label={t('platform.clients')} data-testid="platform-clients">
+            {clients.map((client) => (
+                <li key={client.slug} className="min-w-0">
+                    <ListCard
+                        testId={`platform-client-${client.slug}`}
+                        leading={
+                            <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
+                                <Icon name="building" size={22} />
+                            </span>
+                        }
+                        title={
+                            <Link to={`/piattaforma/clienti/${encodeURIComponent(client.slug)}`} className={`${stretchedLinkClass} block truncate`} aria-label={t('platform.open', { name: client.name })}>
                                 {client.name}
                             </Link>
-                            <span className="block font-mono text-xs text-muted">{client.slug}</span>
+                        }
+                        subtitle={
+                            <>
+                                <span className="block truncate font-mono text-xs">{client.slug}</span>
+                                <span className="block break-all">{client.owner.email ?? '—'}</span>
+                            </>
+                        }
+                        trailing={<Icon name="chevron" size={20} className="text-slate-400" />}
+                    >
+                        <dl className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
                             {client.status !== 'ACTIVE' && (
-                                <span className="mt-1 block">
-                                    <Badge tone="warning">{t(`platform.clientStatus.${client.status}`, { defaultValue: client.status })}</Badge>
-                                </span>
+                                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                    <dt className="sr-only">{t('platform.colClient')}</dt>
+                                    <dd>
+                                        <Badge tone="warning">{t(`platform.clientStatus.${client.status}`, { defaultValue: client.status })}</Badge>
+                                    </dd>
+                                </div>
                             )}
-                        </td>
-                        <td className={tdClass}>
-                            <span className="block break-all text-ink">{client.owner.email ?? '—'}</span>
-                            <span className="mt-1 block">
-                                <Badge tone={ownerTone(client.owner.status)} testId="owner-status">
-                                    {t(`platform.ownerStatus.${client.owner.status}`)}
-                                </Badge>
-                            </span>
-                        </td>
-                        <td className={tdClass}>
-                            <Badge tone={client.stripe_connected ? 'success' : 'neutral'}>
-                                {client.stripe_connected ? t('platform.stripeConnected') : t('platform.stripeMissing')}
-                            </Badge>
-                        </td>
-                        <td className={tdClass}>
-                            <Badge tone={client.published_properties > 0 ? 'success' : 'neutral'}>
-                                {client.published_properties > 0 ? t('platform.published', { count: client.published_properties }) : t('platform.notPublished')}
-                            </Badge>
-                        </td>
-                        <td className={tdClass}>
-                            {client.dpa === null ? (
-                                <Badge tone="warning">{t('platform.dpaMissing')}</Badge>
-                            ) : (
-                                <span className="text-ink">{t('platform.dpaSigned', { date: formatDate(client.dpa.signed_at), version: client.dpa.version })}</span>
-                            )}
-                        </td>
-                    </tr>
-                ))}
-            </tbody>
-        </DataTable>
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                <dt className="text-muted">{t('platform.colOwner')}</dt>
+                                <dd>
+                                    <Badge tone={ownerTone(client.owner.status)} testId="owner-status">
+                                        {t(`platform.ownerStatus.${client.owner.status}`)}
+                                    </Badge>
+                                </dd>
+                            </div>
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                <dt className="text-muted">{t('platform.colStripe')}</dt>
+                                <dd>
+                                    <Badge tone={client.stripe_connected ? 'success' : 'neutral'}>{client.stripe_connected ? t('platform.stripeConnected') : t('platform.stripeMissing')}</Badge>
+                                </dd>
+                            </div>
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                <dt className="text-muted">{t('platform.colPublished')}</dt>
+                                <dd>
+                                    <Badge tone={client.published_properties > 0 ? 'success' : 'neutral'}>
+                                        {client.published_properties > 0 ? t('platform.published', { count: client.published_properties }) : t('platform.notPublished')}
+                                    </Badge>
+                                </dd>
+                            </div>
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                <dt className="text-muted">{t('platform.colDpa')}</dt>
+                                <dd>
+                                    {client.dpa === null ? (
+                                        <Badge tone="warning">{t('platform.dpaMissing')}</Badge>
+                                    ) : (
+                                        <span className="font-medium text-ink">{t('platform.dpaSigned', { date: formatDate(client.dpa.signed_at), version: client.dpa.version })}</span>
+                                    )}
+                                </dd>
+                            </div>
+                        </dl>
+                    </ListCard>
+                </li>
+            ))}
+        </ul>
     );
 }
 

@@ -90,6 +90,6 @@ Le attività sono le seguenti.
 ## Aggiornamento della specifica
 
 - [x] 11-MILESTONES: sezione M12, versione 1.9; 12.8–12.10, versione 1.10
-- [ ] 02, 07, 08: amministratori e riepilogo della piattaforma (con 12.8–12.9)
-- [ ] 10-TRACEABILITY: righe di M12 a fine milestone
+- [x] 02, 07, 08: amministratori e riepilogo della piattaforma (con 12.8–12.9)
+- [x] 10-TRACEABILITY: righe di M12 a fine milestone
 - [ ] Stato "Accettata" alla verifica di M12
