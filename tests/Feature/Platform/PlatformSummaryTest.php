@@ -32,7 +32,7 @@ function summaryClient(string $slug, bool $ownerMfa = true, string $status = 'AC
     return ['tenant' => $tenant, 'unit' => $unit, 'owner' => $owner, 'slug' => $slug];
 }
 
-function directReservation(array $c, string $confirmedAt, int $cents, array $overrides = []): array
+function summaryDirectReservation(array $c, string $confirmedAt, int $cents, array $overrides = []): array
 {
     static $week = 0;
     $week++;
@@ -56,16 +56,16 @@ it('totali e stati: clienti per stato, strutture, prenotazioni dirette del mese 
     summaryClient('cliente-e', status: 'CLOSED');
 
     // Giugno (Europe/Rome): il 1° giugno alle 00:30 di Roma è ancora il 31 maggio in UTC.
-    directReservation($a, '2027-05-31 22:30:00+00', 30000);
-    directReservation($a, '2027-06-09 10:00:00+00', 12000);
-    directReservation($b, '2027-06-02 10:00:00+00', 8000);
+    summaryDirectReservation($a, '2027-05-31 22:30:00+00', 30000);
+    summaryDirectReservation($a, '2027-06-09 10:00:00+00', 12000);
+    summaryDirectReservation($b, '2027-06-02 10:00:00+00', 8000);
     // Maggio: il 31 maggio alle 23:59 di Roma.
-    directReservation($a, '2027-05-31 21:59:00+00', 45000);
+    summaryDirectReservation($a, '2027-05-31 21:59:00+00', 45000);
     // Non contano: cancellata, manuale, aprile, mese successivo.
-    directReservation($a, '2027-06-03 10:00:00+00', 99900, ['status' => 'CANCELLED', 'cancelled_at' => '2027-06-04 10:00:00+00']);
-    directReservation($a, '2027-06-03 10:00:00+00', 99900, ['channel' => 'MANUAL', 'confirmation_kind' => 'ADMINISTRATIVE']);
-    directReservation($a, '2027-04-20 10:00:00+00', 99900);
-    directReservation($a, '2027-07-01 10:00:00+00', 99900);
+    summaryDirectReservation($a, '2027-06-03 10:00:00+00', 99900, ['status' => 'CANCELLED', 'cancelled_at' => '2027-06-04 10:00:00+00']);
+    summaryDirectReservation($a, '2027-06-03 10:00:00+00', 99900, ['channel' => 'MANUAL', 'confirmation_kind' => 'ADMINISTRATIVE']);
+    summaryDirectReservation($a, '2027-04-20 10:00:00+00', 99900);
+    summaryDirectReservation($a, '2027-07-01 10:00:00+00', 99900);
 
     actingAsPanelUser($this, platformAdmin());
     $data = panelGet($this, '/api/v1/admin/platform/summary')->assertOk()->json('data');
@@ -115,7 +115,7 @@ it('avvisi per cliente: Stripe, DPA, invito in scadenza, calendari non sincroniz
 
 it('nessuna risposta contiene dati personali, singole prenotazioni o ID di ospiti', function () {
     $a = summaryClient('cliente-privacy');
-    $reservation = directReservation($a, '2027-06-05 10:00:00+00', 20000);
+    $reservation = summaryDirectReservation($a, '2027-06-05 10:00:00+00', 20000);
     createConflictRow($a['tenant'], $a['unit'], '[2027-08-01,2027-08-03)');
 
     actingAsPanelUser($this, platformAdmin());
