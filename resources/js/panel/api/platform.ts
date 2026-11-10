@@ -43,6 +43,8 @@ export const platformApi = {
     createClient: (body: NewPlatformClient) => apiRequest<{ data: PlatformClient }>('POST', '/platform/clients', body),
     resendInvitation: (slug: string) => apiRequest<{ data: PlatformClient }>('POST', `/platform/clients/${encodeURIComponent(slug)}/invitation`),
     revokeInvitation: (slug: string) => apiRequest<{ data: PlatformClient }>('POST', `/platform/clients/${encodeURIComponent(slug)}/invitation/revoke`),
+    recordDpa: (slug: string, version: string, signedAt: string) =>
+        apiRequest<{ data: PlatformClient }>('POST', `/platform/clients/${encodeURIComponent(slug)}/dpa`, { version, signed_at: signedAt }),
     invitationLink: (slug: string) => apiRequest<{ url: string }>('GET', `/platform/clients/${encodeURIComponent(slug)}/invitation/link`),
     /** Accettazione dell'invito, senza sessione (non la apre). */
     acceptInvitation: (token: string, password: string, passwordConfirmation: string) =>

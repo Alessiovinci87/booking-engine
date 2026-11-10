@@ -144,8 +144,9 @@ final class PropertySetupService
             $missing[] = self::GUARD_PRIVACY_POLICY;
         }
 
-        // DPA art. 28 firmato prima dell'attivazione (09 requisito 1; 6.3, ADR-0014).
-        if (! DpaService::isSigned(Tenant::query()->find($property->tenant_id))) {
+        // DPA art. 28 firmato prima dell'attivazione (09 requisito 1; 6.3, ADR-0014). Nello staging
+        // dimostrativo solo un avviso (ADR-0023 punto 5, publicationWarnings).
+        if (self::dpaBlocksPublication() && ! DpaService::isSigned(Tenant::query()->find($property->tenant_id))) {
             $missing[] = self::GUARD_DPA;
         }
 
@@ -156,6 +157,25 @@ final class PropertySetupService
         }
 
         return $missing;
+    }
+
+    /**
+     * Il DPA mancante blocca la pubblicazione ovunque tranne nello staging dimostrativo, che contiene solo
+     * dati inventati (ADR-0023 punto 5, ADR-0021). Dipende solo da APP_ENV: in produzione non si aggira.
+     */
+    public static function dpaBlocksPublication(): bool
+    {
+        return ! app()->environment('staging');
+    }
+
+    /**
+     * Avvisi della pubblicazione riuscita: nello staging, DPA_NOT_SIGNED se il DPA non è registrato.
+     *
+     * @return list<string>
+     */
+    public function publicationWarnings(Property $property): array
+    {
+        return ! self::dpaBlocksPublication() && ! DpaService::isSigned(Tenant::query()->find($property->tenant_id)) ? [self::GUARD_DPA] : [];
     }
 
     /**

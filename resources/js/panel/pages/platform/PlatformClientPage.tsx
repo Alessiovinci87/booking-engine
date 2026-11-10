@@ -1,12 +1,13 @@
 import { type UseMutationResult, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
+import { fieldErrors } from '../../api/client';
 import { type PlatformClient, platformApi } from '../../api/platform';
 import { useErrorMessage } from '../../auth/session';
 import { CopyField } from '../../components/CopyField';
-import { FormError, Loading, Section, dangerButton, secondaryButton, useConfirm } from '../../components/Form';
+import { Field, FormError, Loading, Section, TextInput, dangerButton, inputClass, primaryButton, secondaryButton, useConfirm } from '../../components/Form';
 import { PageHeader, pageClass } from '../../components/PageHeader';
 import { ReauthPrompt, needsReauth } from '../../components/Reauth';
 import { formatDate, formatDateTime } from '../../dates';
@@ -55,6 +56,7 @@ export function PlatformClientPage() {
             />
             <ClientSummary client={data} />
             <InvitationSection client={data} />
+            <DpaSection client={data} />
         </main>
     );
 }
@@ -190,6 +192,81 @@ function InvitationSection({ client }: { client: PlatformClient }) {
                 <MutationError mutation={revoke} errorMessage={errorMessage} />
                 <MutationError mutation={showLink} errorMessage={errorMessage} />
                 {dialog}
+            </div>
+        </Section>
+    );
+}
+
+/** Data di oggi nel fuso del browser, AAAA-MM-GG. */
+function todayIso(): string {
+    const now = new Date();
+
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/** Registrazione del DPA (11.4, ADR-0023 punto 5): versione e data della firma, non nel futuro. */
+function DpaSection({ client }: { client: PlatformClient }) {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const errorMessage = useErrorMessage();
+    const [version, setVersion] = useState('');
+    const [signedAt, setSignedAt] = useState(todayIso);
+    const [saved, setSaved] = useState(false);
+
+    const record = useMutation({
+        mutationFn: () => platformApi.recordDpa(client.slug, version.trim(), signedAt),
+        onSuccess: ({ data }) => {
+            queryClient.setQueryData(['platform', 'client', client.slug], { data });
+            void queryClient.invalidateQueries({ queryKey: ['platform', 'clients'] });
+            setVersion('');
+            setSaved(true);
+        },
+    });
+    const errors = fieldErrors(record.error);
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        setSaved(false);
+        record.mutate();
+    };
+
+    return (
+        <Section title={t('platform.dpaTitle')}>
+            <div className="space-y-4" data-testid="platform-dpa">
+                <p className="text-sm text-muted">{t('platform.dpaHelp')}</p>
+                {client.dpa === null ? (
+                    <p>
+                        <Badge tone="warning">{t('platform.dpaMissing')}</Badge>
+                    </p>
+                ) : (
+                    <p className="text-sm text-ink">{t('platform.dpaCurrent', { date: formatDate(client.dpa.signed_at), version: client.dpa.version })}</p>
+                )}
+                {saved && (
+                    <Alert tone="success" testId="dpa-recorded">
+                        {t('platform.dpaRecorded')}
+                    </Alert>
+                )}
+                <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit} noValidate>
+                    <Field label={t('platform.dpaVersion')} errors={errors.version} hint={t('platform.dpaVersionHint')}>
+                        <TextInput value={version} onChange={setVersion} required />
+                    </Field>
+                    <Field label={t('platform.dpaDate')} errors={errors.signed_at}>
+                        <input
+                            type="date"
+                            className={inputClass}
+                            value={signedAt}
+                            max={todayIso()}
+                            onChange={(e) => setSignedAt(e.target.value)}
+                            required
+                        />
+                    </Field>
+                    <div className="sm:col-span-2">
+                        <button type="submit" className={primaryButton} disabled={record.isPending || version.trim() === '' || signedAt === ''}>
+                            {record.isPending ? t('common.wait') : t('platform.dpaSubmit')}
+                        </button>
+                    </div>
+                </form>
+                {Object.keys(errors).length === 0 && <MutationError mutation={record} errorMessage={errorMessage} />}
             </div>
         </Section>
     );

@@ -60,8 +60,10 @@ final class PropertyController extends Controller
     public function publish(string $property): JsonResponse
     {
         $model = Property::query()->lockForUpdate()->findOrFail($property);
+        $published = $this->setup->publish($model);
 
-        return self::respond($this->setup->publish($model));
+        // Nello staging la pubblicazione senza DPA riesce con un avviso (ADR-0023 punto 5).
+        return self::respond($published, warnings: $this->setup->publicationWarnings($published));
     }
 
     /** Legge la struttura con lock di riga e verifica If-Match (07). */
@@ -73,11 +75,14 @@ final class PropertyController extends Controller
         return $model;
     }
 
-    public static function respond(Property $property, int $status = 200): JsonResponse
+    /** @param  list<string>  $warnings */
+    public static function respond(Property $property, int $status = 200, array $warnings = []): JsonResponse
     {
         $property->loadMissing(['translations', 'cancellationPolicies']);
+        $resource = new PropertyResource($property);
+        $response = $warnings === [] ? $resource->response() : new JsonResponse([...$resource->resolve(), 'warnings' => $warnings]);
 
-        return (new PropertyResource($property))->response()->setStatusCode($status)
+        return $response->setStatusCode($status)
             ->header('ETag', IfMatch::etag($property->version));
     }
 }

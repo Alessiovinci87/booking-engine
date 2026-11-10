@@ -53,6 +53,8 @@ L'API pubblica non usa cookie di sessione e quindi non usa il token CSRF (ADR-00
 | 502 | `PAYMENT_PROVIDER_REJECTED` (richiesta rifiutata da Stripe; codice di Stripe in `details.provider_code`, ADR-0012) |
 | 503 | `PAYMENT_PROVIDER_UNAVAILABLE` (Stripe non risponde) |
 
+Nello **staging** dimostrativo (ADR-0023 punto 5) `DPA_NOT_SIGNED` non blocca `POST /properties/{id}/publish`: la pubblicazione riesce e la risposta contiene `warnings: ["DPA_NOT_SIGNED"]`. In `production`, `local` e `testing` resta una guardia.
+
 I messaggi `message` sono localizzati; il client si basa sempre su `code`.
 
 ---
@@ -145,6 +147,7 @@ Solo per gli amministratori della piattaforma (`users.is_platform_admin`): sessi
 | POST | `/admin/platform/clients` | `{ name, owner_email, slug }` → `201 { data }`; crea tenant, gestore con password inutilizzabile, membership `OWNER` e invito (email in outbox); `409 TENANT_SLUG_TAKEN`, `409 USER_EMAIL_TAKEN` |
 | POST | `/admin/platform/clients/{slug}/invitation` | nuovo invito (annulla quello aperto) → `200 { data }`; `409 OWNER_ALREADY_ACTIVE` se il gestore ha già scelto la password |
 | POST | `/admin/platform/clients/{slug}/invitation/revoke` | annulla l'invito aperto → `200 { data }`; `409 INVITATION_NOT_OPEN` |
+| POST | `/admin/platform/clients/{slug}/dpa` | `{ version, signed_at }` (versione 1–50 caratteri, data `AAAA-MM-GG` non nel futuro) → `200 { data }`; stessa logica di `tenant:dpa` (`DpaService::record`), audit `tenant.dpa_recorded` con l'amministratore come autore |
 | GET | `/admin/platform/clients/{slug}/invitation/link` | `{ url }` con `Cache-Control: no-store`, solo con `platform.invitation_link_visible` (mai in produzione: altrimenti `404`); ri-autenticazione; audit `tenant.invitation_link_copied`; `409 INVITATION_NOT_OPEN` |
 
 Accettazione dell'invito, senza sessione come la reimpostazione della password:

@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Admin\IcsFeedController;
 use App\Http\Controllers\Api\V1\Admin\MeController;
 use App\Http\Controllers\Api\V1\Admin\MetricsController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformClientController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformDpaController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformInvitationController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSessionController;
 use App\Http\Controllers\Api\V1\Admin\PricePreviewController;
@@ -85,6 +86,7 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::post('clients', [PlatformClientController::class, 'store'])->middleware(['reauth', 'idempotent'])->name('admin.platform.clients.store');
         Route::post('clients/{slug}/invitation', [PlatformInvitationController::class, 'resend'])->middleware(['reauth', 'idempotent'])->name('admin.platform.invitation.resend');
         Route::post('clients/{slug}/invitation/revoke', [PlatformInvitationController::class, 'revoke'])->middleware(['reauth', 'idempotent'])->name('admin.platform.invitation.revoke');
+        Route::post('clients/{slug}/dpa', PlatformDpaController::class)->middleware(['reauth', 'idempotent'])->name('admin.platform.dpa');
         Route::get('clients/{slug}/invitation/link', [PlatformInvitationController::class, 'link'])->middleware('reauth')->name('admin.platform.invitation.link');
     });
 

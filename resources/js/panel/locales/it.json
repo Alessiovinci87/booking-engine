@@ -198,7 +198,8 @@
         "title": "Pubblicazione",
         "intro": "La struttura è in bozza: gli ospiti non la vedono finché non la pubblichi.",
         "submit": "Pubblica",
-        "missing": "Prima di pubblicare manca:"
+        "missing": "Prima di pubblicare manca:",
+        "dpaWarning": "Accordo sul trattamento dei dati non registrato: in produzione la struttura non si potrebbe pubblicare."
     },
     "units": {
         "title": "Unità",
@@ -1271,7 +1272,15 @@
         "linkLabel": "Link d'invito",
         "ownerActive": "Il gestore ha già scelto la password: l'invito non serve più.",
         "clientPage": "Scheda del cliente",
-        "summary": "Riepilogo"
+        "summary": "Riepilogo",
+        "dpaTitle": "Accordo sul trattamento dei dati (DPA)",
+        "dpaHelp": "Registra l'accordo dopo aver ricevuto il documento firmato dal cliente. In produzione, senza accordo registrato, il cliente non può pubblicare le strutture.",
+        "dpaVersion": "Versione dell'accordo",
+        "dpaVersionHint": "Per esempio 2027-01, come nel documento firmato.",
+        "dpaDate": "Data della firma",
+        "dpaSubmit": "Registra l'accordo",
+        "dpaRecorded": "Accordo registrato.",
+        "dpaCurrent": "Accordo attuale: firmato il {{date}}, versione {{version}}. Una nuova registrazione lo sostituisce."
     },
     "invitation": {
         "title": "Scegli la tua password",
