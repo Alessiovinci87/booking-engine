@@ -113,6 +113,8 @@ test.describe('M10 prenota dal tuo sito', () => {
         await signIn(page);
 
         await test.step('menu → Prenotazioni dirette: si apre la struttura', async () => {
+            // 12.2: le prenotazioni dirette sono sotto "Altro".
+            await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Altro', exact: true }).click();
             await page.getByRole('link', { name: 'Prenotazioni dirette' }).click();
             await expect(page).toHaveURL(/\/app\/prenotazioni-dirette\/[0-9a-f-]{36}$/);
             await expect(page.getByRole('heading', { name: 'Prenotazioni dirette', level: 1 })).toBeVisible();

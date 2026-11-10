@@ -52,30 +52,17 @@
         "properties": "Strutture",
         "calendar": "Calendario",
         "reservations": "Prenotazioni",
-        "payments": "Pagamenti",
-        "quotes": "Preventivi",
-        "conflicts": "Conflitti",
-        "calendars": "Calendari OTA",
-        "metrics": "Metriche",
         "account": "Account",
         "mainNav": "Menu principale",
-        "groupOperations": "Operativo",
-        "groupSettings": "Impostazioni",
-        "groupReports": "Report",
-        "property": "Struttura",
         "propertyCount_one": "Vedi tutte ({{count}})",
         "propertyCount_other": "Vedi tutte ({{count}})",
-        "openMenu": "Menu",
-        "closeMenu": "Chiudi",
         "actionsNote_one": "{{count}} prenotazione aspetta una tua azione",
         "actionsNote_other": "{{count}} prenotazioni aspettano una tua azione",
         "conflictsNote_one": "{{count}} conflitto di calendario aperto",
         "conflictsNote_other": "{{count}} conflitti di calendario aperti",
         "calendarsNote_one": "{{count}} calendario importato non sincronizzato",
         "calendarsNote_other": "{{count}} calendari importati non sincronizzati",
-        "directBooking": "Prenotazioni dirette",
-        "platform": "Area della piattaforma",
-        "groupPlatform": "Piattaforma"
+        "more": "Altro"
     },
     "notFound": {
         "title": "Pagina non trovata",
@@ -1293,5 +1280,76 @@
         "done": "Password salvata. Ora accedi con la tua email e la nuova password.",
         "goToLogin": "Vai all'accesso",
         "missingToken": "Il link d'invito è incompleto. Apri di nuovo il link dall'email o chiedi un nuovo invito."
+    },
+    "more": {
+        "title": "Altro",
+        "description": "Strumenti, incassi e impostazioni",
+        "tiles": {
+            "properties": {
+                "title": "Strutture",
+                "description": "Alloggi, foto, prezzi e pubblicazione"
+            },
+            "payments": {
+                "title": "Pagamenti",
+                "description": "Incassi con carta, rimborsi e contestazioni"
+            },
+            "quotes": {
+                "title": "Preventivi",
+                "description": "Offerte su misura da inviare agli ospiti"
+            },
+            "calendars": {
+                "title": "Calendari esterni",
+                "description": "Airbnb, Booking e altri portali"
+            },
+            "direct": {
+                "title": "Prenotazioni dirette",
+                "description": "Pulsante per il sito, link da condividere, QR"
+            },
+            "metrics": {
+                "title": "Statistiche",
+                "description": "Occupazione, incassi, canali"
+            },
+            "conflicts": {
+                "title": "Conflitti",
+                "description": "Date occupate su più canali"
+            },
+            "guests": {
+                "title": "Dati degli ospiti",
+                "description": "Esportazione e cancellazione, dalla scheda della prenotazione"
+            },
+            "support": {
+                "title": "Accesso di supporto",
+                "description": "Permetti all'assistenza di vedere il pannello"
+            },
+            "account": {
+                "title": "Account",
+                "description": "Password e verifica in due passaggi"
+            },
+            "platform": {
+                "title": "Area della piattaforma",
+                "description": "Clienti, inviti e amministratori"
+            }
+        },
+        "status": {
+            "properties": "{{published}} pubblicate · {{drafts}} in bozza",
+            "stripeConnected": "Stripe collegato",
+            "stripeMissing": "Stripe da collegare",
+            "quotesOpen_one": "{{count}} in attesa",
+            "quotesOpen_other": "{{count}} in attesa",
+            "quotesNone": "Nessuno in attesa",
+            "calendarsUnhealthy_one": "{{count}} da controllare",
+            "calendarsUnhealthy_other": "{{count}} da controllare",
+            "calendarsSynced_one": "{{count}} sincronizzato",
+            "calendarsSynced_other": "{{count}} sincronizzati",
+            "calendarsNone": "Nessuno collegato",
+            "directProperties_one": "{{count}} struttura",
+            "directProperties_other": "{{count}} strutture",
+            "conflictsOpen_one": "{{count}} da risolvere",
+            "conflictsOpen_other": "{{count}} da risolvere",
+            "conflictsNone": "Nessuno",
+            "supportActive": "Attivo",
+            "supportOff": "Disattivato",
+            "accountProtected": "Protetto"
+        }
     }
 }

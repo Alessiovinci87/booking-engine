@@ -201,6 +201,8 @@ test.describe('M6 criteri di accettazione', () => {
         await signIn(page);
 
         await test.step('AC6: conflitto Booking contro prenotazione manuale, preso in carico e chiuso', async () => {
+            // 12.2: i conflitti sono sotto "Altro".
+            await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Altro', exact: true }).click();
             await page.getByRole('link', { name: 'Conflitti' }).click();
             await expect(page.getByRole('heading', { name: 'Conflitti di calendario', level: 1 })).toBeVisible();
             const row = page.getByTestId('conflict-row').filter({ hasText: 'Trilocale Giardino' }).first();
@@ -221,7 +223,9 @@ test.describe('M6 criteri di accettazione', () => {
         });
 
         await test.step('AC13: calendari importati dimostrativi, feed per destinazione, checklist', async () => {
-            await page.getByRole('link', { name: 'Calendari OTA' }).click();
+            // 12.2: i calendari esterni sono sotto "Altro".
+            await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Altro', exact: true }).click();
+            await page.getByRole('link', { name: 'Calendari esterni' }).click();
             await expect(page.getByRole('heading', { name: 'Calendari OTA', level: 1 })).toBeVisible();
             await page.getByLabel('Unità').selectOption({ label: 'Trilocale Giardino' });
             await expect(page.getByTestId('external-calendar-row')).toHaveCount(2);

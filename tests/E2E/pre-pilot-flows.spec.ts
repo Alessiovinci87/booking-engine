@@ -61,13 +61,10 @@ async function reauthIfAsked(page: Page): Promise<void> {
     }
 }
 
-/** Dal telefono il menu è chiuso: si apre con il pulsante "Menu" (9.1). */
+/** Dal telefono "Prenotazioni" è nella barra in basso (12.2), dal computer nel menu laterale. */
 async function openReservationsFromMenu(page: Page, phone: boolean): Promise<void> {
-    if (phone) {
-        await page.getByRole('button', { name: 'Menu' }).click();
-    }
-
-    await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Prenotazioni', exact: true }).click();
+    const nav = phone ? page.getByTestId('tab-bar') : page.getByRole('navigation', { name: 'Menu principale' });
+    await nav.getByRole('link', { name: 'Prenotazioni', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Prenotazioni', level: 1 })).toBeVisible();
 }
 

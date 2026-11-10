@@ -28,6 +28,7 @@ const CalendarsPage = lazy(() => import('./pages/CalendarsPage').then((m) => ({ 
 const ConflictsPage = lazy(() => import('./pages/ConflictsPage').then((m) => ({ default: m.ConflictsPage })));
 const GuestDataPage = lazy(() => import('./pages/GuestDataPage').then((m) => ({ default: m.GuestDataPage })));
 const DirectBookingPage = lazy(() => import('./pages/DirectBookingPage').then((m) => ({ default: m.DirectBookingPage })));
+const MorePage = lazy(() => import('./pages/MorePage').then((m) => ({ default: m.MorePage })));
 const MetricsPage = lazy(() => import('./pages/MetricsPage').then((m) => ({ default: m.MetricsPage })));
 const NewReservationPage = lazy(() => import('./pages/NewReservationPage').then((m) => ({ default: m.NewReservationPage })));
 const OffboardingPage = lazy(() => import('./pages/OffboardingPage').then((m) => ({ default: m.OffboardingPage })));
@@ -139,6 +140,7 @@ createRoot(container).render(
                             }
                         >
                             <Route index element={<TodayPage />} />
+                            <Route path="altro" element={<MorePage />} />
                             <Route path="strutture" element={<PropertiesPage />} />
                             <Route path="strutture/:propertyId" element={<PropertyPage />} />
                             <Route path="unita/:unitId" element={<UnitPage />} />
