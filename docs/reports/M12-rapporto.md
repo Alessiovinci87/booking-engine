@@ -1,6 +1,6 @@
 # Rapporto M12 — Restyling a card
 
-Data: 10/11/2026 · Branch: `m12-restyling-card` (da `main`) · PR verso `main`, da verificare; nessun merge, nessun deploy sullo staging
+Data: 10/11/2026 · Branch: `m12-restyling-card` (da `main`) · PR #132 verso `main`, verificata e approvata il 10/11/2026; nessun merge. Deploy sullo staging dal branch, chiesto da Alessio prima del merge (sotto)
 
 ## Esito
 **Completata.** Fatte le attività 12.1–12.10, con un commit per attività che riporta `Closes #N` (issue #122–#131). Motivazione e confini sono in **ADR-0024 (Proposta)**.
@@ -186,10 +186,14 @@ Criteri di uscita di M12 (11):
 - **`4d7350c`**: l'accettazione degli inviti ha un limite di 10 all'ora per IP. Negli E2E tutto arriva da 127.0.0.1 e p11 e p12 accettano due inviti a esecuzione, quindi esecuzioni ravvicinate lo esaurivano ("Troppi tentativi" in 12.8 nella prima serie completa). Come già per la prenotazione pubblica e "password dimenticata", la preparazione degli E2E azzera solo quel contatore. Nessun cambio dell'applicazione.
 - **`6920860`**: E2E del divieto di togliere l'ultimo amministratore. Dall'interfaccia l'ultimo amministratore è per forza sé stessi: nessun pulsante, e l'API chiamata direttamente risponde 409 `CANNOT_REMOVE_SELF`. `LAST_PLATFORM_ADMIN` (revoche incrociate) è coperto dai test Feature.
 
+## Dopo la verifica
+- **`5a6d5a2`**: controllo architetturale chiesto alla verifica: `app_platform_clients` e `app_platform_activity` non compaiono in `app/`, `routes/`, `config/` o `database/seeders` fuori da `App\Domain\Tenancy\Platform`. CI verde ([run 42896525569](https://github.com/Alessiovinci87/booking-engine/actions/runs/42896525569)).
+
 ## Problemi aperti e rischi per la milestone successiva
 - **ADR-0024 resta Proposta** fino alla verifica di M12.
 - **Issue #122–#131**: si chiudono con il merge su `main` (i commit riportano `Closes #N`).
-- **Staging**: nessun deploy. Le migration di 12.8 e 12.9 (`2027_06_03_000100`, `2027_06_10_000100`) partiranno al primo deploy dopo il merge.
+- **Staging, deroga chiesta da Alessio**: per vedere M12 online prima del merge, `web` e `cron` sono stati aggiornati dal branch `m12-restyling-card` (10/11/2026), in deroga a "nessun deploy sullo staging prima del merge". Sono partite le migration di M11 (`2027_05_06_000100`, `2027_05_13_000100`, `2027_05_20_000100`) e di M12 (`2027_06_03_000100`, `2027_06_10_000100`). `platform:admin` dato all'utente di Alessio. Costo dell'account nel ciclo che chiude il 13/11: 5,42 $, stima intorno a 6 $ (limite 10 $). Dopo il merge serve un nuovo deploy da `main`.
+- **Foto dimostrative sullo staging**: 3 per unità, da Pexels (licenza d'uso gratuito), caricate con `UnitPhotoService`; nessun commit. Il disco dello staging non è permanente: al deploy successivo vanno ricaricate. Caricandole da riga di comando come `root`, le cartelle non erano leggibili dal server web (`www-data`): corretto il proprietario. Dal pannello il problema non si presenta.
 - **Test E2E saltati**, come nelle milestone precedenti:
   - i 3 di m4, perché servono Stripe in modalità test e `stripe listen`;
   - Lighthouse, che parte solo con `LIGHTHOUSE=1`;
