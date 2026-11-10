@@ -79,7 +79,7 @@ final class PublicPropertyResource
      * @param  Collection<int, covariant Model>  $translations
      * @return array{name: string, description: mixed, house_rules: mixed, translation_fallback: bool}
      */
-    private static function texts(Collection $translations, string $name, Locale $locale): array
+    public static function texts(Collection $translations, string $name, Locale $locale): array
     {
         $all = Translations::toArray($translations);
         $fallback = $all[$locale->value] === null;

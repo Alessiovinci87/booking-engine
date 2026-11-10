@@ -38,6 +38,20 @@ export interface PublicUnit {
     photos: Photo[];
 }
 
+/** Pagina del gestore (11.5, ADR-0023): strutture pubblicate con località, copertina e "prezzo da". */
+export interface PublicTenant {
+    slug: string;
+    name: string;
+    locale: string;
+    properties: {
+        slug: string;
+        name: string;
+        locality: { city: string | null; province: string | null };
+        photo: Photo | null;
+        price_from: Money | null;
+    }[];
+}
+
 export interface PublicProperty {
     slug: string;
     name: string;
@@ -182,6 +196,17 @@ export function guestLocation(pathname: string = window.location.pathname): { te
     return { tenantSlug, propertySlug, basename: `/${prefix}/${tenantSlug}/${propertySlug}` };
 }
 
+/** Pagina del gestore: /p/{t} o /e/{t}, senza struttura nel percorso. */
+export function tenantLocation(pathname: string = window.location.pathname): { prefix: 'p' | 'e'; tenantSlug: string } | null {
+    const parts = pathname.replace(/\/+$/, '').split('/');
+
+    if (parts.length !== 3 || (parts[1] !== 'p' && parts[1] !== 'e') || !parts[2]) {
+        return null;
+    }
+
+    return { prefix: parts[1], tenantSlug: parts[2] };
+}
+
 async function request<T>(method: 'GET' | 'POST', url: string, body?: unknown, idempotencyKey?: string): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': i18n.language };
 
@@ -228,6 +253,7 @@ export const publicApi = {
         request<PriceQuote>('POST', `${base()}/quote-price`, input),
     reserve: (body: Record<string, unknown>, idempotencyKey: string) =>
         request<ReservationStarted>('POST', `${base()}/reservations`, body, idempotencyKey),
+    tenant: (tenantSlug: string) => request<PublicTenant>('GET', `/api/v1/public/${encodeURIComponent(tenantSlug)}`),
     quoteView: (token: string) => request<PublicQuote>('GET', `/api/v1/public/quotes/${token}`),
     acceptQuote: (token: string, body: Record<string, unknown>, idempotencyKey: string) =>
         request<QuoteAccepted>('POST', `/api/v1/public/quotes/${token}/accept`, body, idempotencyKey),

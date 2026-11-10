@@ -5,11 +5,12 @@ import { I18nextProvider } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router';
 
 import '../../css/guest.css';
-import { guestLocation } from './api';
+import { guestLocation, tenantLocation } from './api';
 import { isEmbed, reportHeight } from './embed';
 import { i18n } from './i18n';
 import { Spinner } from './components';
 import { PropertyPage } from './pages/PropertyPage';
+import { TenantPage } from './pages/TenantPage';
 
 /*
  * Divisione del codice (8.4): la pagina della struttura è nel pacchetto iniziale; prenotazione (con il
@@ -34,6 +35,10 @@ createRoot(container).render(
     <StrictMode>
         <I18nextProvider i18n={i18n}>
             <QueryClientProvider client={queryClient}>
+                {tenantLocation() !== null ? (
+                    // Pagina del gestore (/p/{t}, /e/{t}; 11.5): nessuna navigazione interna, i link portano alle strutture.
+                    <TenantPage />
+                ) : (
                 <BrowserRouter basename={guestLocation()?.basename ?? '/'}>
                     <Suspense fallback={<Spinner />}>
                     <Routes>
@@ -45,6 +50,7 @@ createRoot(container).render(
                     </Routes>
                     </Suspense>
                 </BrowserRouter>
+                )}
             </QueryClientProvider>
         </I18nextProvider>
     </StrictMode>,

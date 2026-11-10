@@ -29,6 +29,20 @@ Route::get('/p/{tenantSlug}/{propertySlug}/{any?}', [GuestPageController::class,
     ->middleware('security:page')
     ->name('guest');
 
+// Pagina del gestore con tutte le strutture (11.5, ADR-0023): stessa SPA, senza sessione; con una sola
+// struttura pubblicata redirect alla sua pagina.
+Route::get('/p/{tenantSlug}', [GuestPageController::class, 'tenantPage'])
+    ->where('tenantSlug', '[a-z0-9-]{1,63}')
+    ->withoutMiddleware($withoutSession)
+    ->middleware('security:page')
+    ->name('guest.tenant');
+
+Route::get('/e/{tenantSlug}', [GuestPageController::class, 'tenantEmbed'])
+    ->where('tenantSlug', '[a-z0-9-]{1,63}')
+    ->withoutMiddleware($withoutSession)
+    ->middleware('security:embed')
+    ->name('guest.tenant.embed');
+
 Route::get('/e/{tenantSlug}/{propertySlug}/{any?}', [GuestPageController::class, 'embed'])
     ->where(['tenantSlug' => '[a-z0-9-]{1,63}', 'propertySlug' => '[a-z0-9-]{1,100}', 'any' => '.*'])
     ->withoutMiddleware($withoutSession)

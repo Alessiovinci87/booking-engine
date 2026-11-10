@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\Admin\UnitPhotoController;
 use App\Http\Controllers\Api\V1\Public\PropertyController as PublicPropertyController;
 use App\Http\Controllers\Api\V1\Public\QuoteController as PublicQuoteController;
 use App\Http\Controllers\Api\V1\Public\ReservationController as PublicReservationController;
+use App\Http\Controllers\Api\V1\Public\TenantPageController as PublicTenantPageController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
@@ -159,6 +160,10 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::get('properties/{property}', [PropertyController::class, 'show'])->name('admin.properties.show');
         // Prenotazioni dirette (10.1–10.5, ADR-0022): link, vista incorporata, QR e cartoncino.
         Route::get('properties/{property}/direct-booking', [DirectBookingController::class, 'show'])->name('admin.properties.direct-booking');
+        // Pagina del gestore con tutte le strutture (11.5, ADR-0023).
+        Route::get('direct-booking/tenant', [DirectBookingController::class, 'tenant'])->name('admin.direct-booking.tenant');
+        Route::get('direct-booking/tenant/qr.{format}', [DirectBookingController::class, 'tenantQr'])->whereIn('format', ['png', 'svg'])->name('admin.direct-booking.tenant.qr');
+        Route::get('direct-booking/tenant/card.pdf', [DirectBookingController::class, 'tenantCard'])->name('admin.direct-booking.tenant.card');
         Route::get('properties/{property}/direct-booking/qr.{format}', [DirectBookingController::class, 'qr'])->whereIn('format', ['png', 'svg'])->name('admin.properties.direct-booking.qr');
         Route::get('properties/{property}/direct-booking/card.pdf', [DirectBookingController::class, 'card'])->name('admin.properties.direct-booking.card');
         Route::patch('properties/{property}', [PropertyController::class, 'update'])->name('admin.properties.update');
@@ -248,6 +253,12 @@ Route::prefix('public/{tenantSlug}/{propertySlug}')
             ->middleware(['throttle:public-booking', 'idempotent', 'tenant:public,steps', 'public.origin'])
             ->name('public.reservations.store');
     });
+
+// Pagina del gestore (07, 11.5, ADR-0023): strutture pubblicate del tenant con "prezzo da".
+Route::get('public/{tenantSlug}', [PublicTenantPageController::class, 'show'])
+    ->where('tenantSlug', '[a-z0-9-]{1,63}')
+    ->middleware(['guest.locale', 'throttle:public-read', 'tenant:public', 'public.origin'])
+    ->name('public.tenant.show');
 
 // Stato della prenotazione per la pagina di ritorno (07): tenant da codice e token.
 Route::get('public/reservations/{code}', [PublicReservationController::class, 'show'])

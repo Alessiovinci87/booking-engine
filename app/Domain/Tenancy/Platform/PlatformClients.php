@@ -35,6 +35,11 @@ final class PlatformClients
         return array_values(array_map(fn (\stdClass $row): PlatformClient => $this->client($row, $emails), $rows));
     }
 
+    /**
+     * Legge dal database a ogni chiamata: dopo una modifica restituisce lo stato aggiornato.
+     *
+     * @phpstan-impure
+     */
     public function find(string $slug): ?PlatformClient
     {
         foreach ($this->all() as $client) {

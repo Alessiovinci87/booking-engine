@@ -125,7 +125,9 @@ it('ogni rotta del pannello con ID del tenant B risponde 404 e non cambia nulla 
     foreach (panelRoutes() as $route) {
         $names = $route->parameterNames();
 
-        if ($names === []) {
+        // Senza parametri, o con il solo formato del file (QR della pagina del gestore, 11.5): nessuna
+        // risorsa di B da indicare; quelle rotte restituiscono solo dati di A (TenantPageTest).
+        if (array_diff($names, ['format']) === []) {
             continue;
         }
 
