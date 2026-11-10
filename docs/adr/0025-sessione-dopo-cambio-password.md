@@ -1,6 +1,6 @@
 # ADR-0025 — Sessione corrente dopo il cambio password: niente cookie dalle risposte alle sessioni chiuse
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica della PR #120, 2026-11-10)
 - **Data**: 2026-11-10
 - **Autori**: Claude Code, su indicazione di Alessio (verifica di M11)
 - **Documenti di specifica toccati**: 08 ("Autenticazione e accesso"); ADR-0016 (cambio password: la sessione corrente resta)
@@ -55,5 +55,5 @@ Quando una richiesta arriva con una sessione chiusa per **revoca** (hash della p
 
 ## Aggiornamento della specifica
 
-- [ ] 08 "Autenticazione e accesso": riga sulle risposte senza cookie alle sessioni revocate, quando l'ADR viene accettata
-- [ ] Versione della specifica incrementata
+- [x] 08 "Autenticazione e accesso": riga sulle risposte senza cookie alle sessioni revocate (08 versione 1.9)
+- [x] Versione della specifica incrementata
