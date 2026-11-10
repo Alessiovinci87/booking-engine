@@ -1,0 +1,148 @@
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+import { artisan } from './support/artisan';
+import { snap } from './support/screenshots';
+import { restoreSharedState } from './support/state';
+import { secondsLeftInStep, totp } from './support/totp';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
+
+/*
+ * M12, area della piattaforma (ADR-0024, 12.8–12.10): amministratori (invito, primo accesso con MFA,
+ * revoca), riepilogo con soli totali e stati, area a card su computer e telefono; isolamento (un gestore
+ * non vede l'area, un amministratore non vede i dati dei clienti) e divieto di togliere il proprio
+ * permesso. Ogni snap() controlla anche axe. Dopo p11 (proprietario demo amministratore) e prima di
+ * pre-pilot-flows, che chiude il tenant demo.
+ */
+
+const OWNER_EMAIL = 'proprietario.demo@example.test';
+const NEW_ADMIN = 'admin.e2e@example.test';
+/** Password del nuovo amministratore: solo per il database E2E, rigenerato a ogni esecuzione. */
+const NEW_ADMIN_PASSWORD = 'Amministratore-E2E-Prova-2027';
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 };
+
+test.describe.configure({ mode: 'serial' });
+
+async function signIn(page: Page, email: string, password: string): Promise<void> {
+    await page.goto('/app');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(password);
+    await page.getByRole('button', { name: 'Accedi' }).click();
+}
+
+async function signInOwner(page: Page): Promise<void> {
+    await signIn(page, OWNER_EMAIL, process.env.E2E_DEMO_PASSWORD ?? '');
+    await page.waitForTimeout(secondsLeftInStep() * 1000 + 500);
+    await page.getByLabel('Codice a 6 cifre').fill(totp(process.env.E2E_DEMO_MFA_SECRET ?? ''));
+    await page.getByRole('button', { name: 'Verifica' }).click();
+    await expect(page).not.toHaveURL(/\/(login|mfa)/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+/** Azione con ri-autenticazione: se il pannello chiede la password, la conferma e l'azione riparte. */
+async function withReauth(page: Page, action: () => Promise<void>, done: Locator, password = process.env.E2E_DEMO_PASSWORD ?? ''): Promise<void> {
+    await action();
+    const reauth = page.getByTestId('reauth');
+    await expect(done.or(reauth).first()).toBeVisible();
+
+    if (await reauth.isVisible()) {
+        await reauth.getByLabel('Password').fill(password);
+        await reauth.getByRole('button', { name: 'Conferma e continua' }).click();
+        await expect(done).toBeVisible();
+    }
+}
+
+async function expectNoHorizontalScroll(page: Page): Promise<void> {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, 'scorrimento orizzontale della pagina').toBeLessThanOrEqual(0);
+}
+
+test.describe('M12 area della piattaforma', () => {
+    test.skip(() => process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
+
+    test.beforeAll(() => {
+        artisan(['platform:admin', OWNER_EMAIL]);
+    });
+
+    test('12.8: nuovo amministratore con invito, primo accesso con MFA, nessun dato dei clienti, revoca', async ({ page, browser }) => {
+        test.setTimeout(240_000);
+        await page.setViewportSize(DESKTOP);
+        await signInOwner(page);
+        await page.goto('/app/piattaforma/amministratori');
+        await expect(page.getByRole('heading', { level: 1, name: 'Amministratori' })).toBeVisible();
+
+        // Il proprio permesso non si toglie: nessun pulsante sulla propria card.
+        const self = page.getByTestId('platform-admin').filter({ hasText: OWNER_EMAIL });
+        await expect(self).toContainText('(tu)');
+        await expect(self.getByTestId('platform-admin-status')).toHaveText('Attivo');
+        await expect(self.getByTestId('platform-admin-revoke')).toHaveCount(0);
+
+        // Invito con conferma della password; link copiabile fuori dalla produzione.
+        const form = page.getByTestId('platform-admin-invite');
+        await form.getByLabel('Email').fill(NEW_ADMIN);
+        await withReauth(page, () => form.getByRole('button', { name: 'Invita' }).click(), page.getByTestId('platform-admin-invited'));
+        const card = page.getByTestId('platform-admin').filter({ hasText: NEW_ADMIN });
+        await expect(card.getByTestId('platform-admin-status')).toHaveText('Invitato');
+        await expect(card).toContainText('Non è ancora entrato');
+        await withReauth(page, () => card.getByTestId('platform-admin-link').click(), card.getByTestId('platform-admin-link-field'));
+        const link = await card.getByTestId('platform-admin-link-field').locator('input').inputValue();
+        expect(link).toMatch(/\/app\/invito#token=[A-Za-z0-9_-]+$/);
+        await snap(page, 'm12-amministratori');
+
+        // Il nuovo amministratore sceglie la password dalla stessa pagina degli inviti, poi configura la MFA.
+        const other = await browser.newContext({ viewport: DESKTOP, locale: 'it-IT', timezoneId: 'Europe/Rome' });
+        const admin = await other.newPage();
+        await admin.goto(link);
+        await admin.getByLabel('Nuova password', { exact: true }).fill(NEW_ADMIN_PASSWORD);
+        await admin.getByLabel('Ripeti la nuova password').fill(NEW_ADMIN_PASSWORD);
+        await admin.getByRole('button', { name: 'Salva la password' }).click();
+        await expect(admin.getByTestId('invitation-done')).toBeVisible();
+
+        await signIn(admin, NEW_ADMIN, NEW_ADMIN_PASSWORD);
+        await expect(admin.getByRole('heading', { name: 'Configura la verifica in due passaggi' })).toBeVisible();
+        const secret = ((await admin.locator('code').textContent()) ?? '').replace(/\s/g, '');
+        await admin.getByLabel('Codice a 6 cifre').fill(totp(secret));
+        await admin.getByRole('button', { name: 'Attiva' }).click();
+        await admin.getByLabel('Ho salvato i codici di recupero').check();
+        await admin.getByRole('button', { name: 'Vai al pannello' }).click();
+
+        // Senza tenant arriva all'area della piattaforma; i dati dei clienti non gli rispondono.
+        await expect(admin).toHaveURL(/\/app\/piattaforma/);
+        await expect(admin.getByTestId('platform-area')).toBeVisible();
+        for (const path of ['/api/v1/admin/reservations', '/api/v1/admin/properties', '/api/v1/admin/calendar?from=2027-01-01&to=2027-01-15']) {
+            const response = await admin.request.get(path, { headers: { Accept: 'application/json', Referer: `${new URL(admin.url()).origin}/app` } });
+            expect(response.status(), path).toBe(404);
+        }
+        await admin.goto('/app/prenotazioni');
+        await expect(admin).toHaveURL(/\/app\/piattaforma/);
+
+        // L'elenco mostra la MFA attiva e l'ultimo accesso.
+        await page.reload();
+        await expect(card.getByTestId('platform-admin-status')).toHaveText('Attivo');
+        await expect(card.getByTestId('platform-admin-mfa')).toHaveText('Verifica in due passaggi attiva');
+        await expect(card).toContainText('Ultimo accesso:');
+
+        // Revoca con conferma: il nuovo amministratore non entra più nell'area.
+        await card.getByTestId('platform-admin-revoke').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Togli il permesso' }).click();
+        const reauth = page.getByTestId('reauth');
+        await expect(card.or(reauth).first()).toBeVisible();
+        if (await reauth.isVisible()) {
+            await reauth.getByLabel('Password').fill(process.env.E2E_DEMO_PASSWORD ?? '');
+            await reauth.getByRole('button', { name: 'Conferma e continua' }).click();
+        }
+        await expect(page.getByTestId('platform-admin').filter({ hasText: NEW_ADMIN })).toHaveCount(0);
+        await admin.goto('/app/piattaforma/amministratori');
+        await expect(admin.getByRole('heading', { level: 1, name: 'Amministratori' })).toHaveCount(0);
+        await other.close();
+
+        // Telefono: card senza scorrimento orizzontale.
+        await page.setViewportSize(PHONE);
+        await page.reload();
+        await expect(self).toBeVisible();
+        await expectNoHorizontalScroll(page);
+        await snap(page, 'm12-amministratori-telefono');
+    });
+});

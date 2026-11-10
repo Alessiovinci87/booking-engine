@@ -22,6 +22,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property Locale $locale
  * @property bool $is_platform_operator operatore di piattaforma per l'accesso di supporto (7.5)
  * @property bool $is_platform_admin amministratore della piattaforma: area clienti, senza accesso ai dati dei tenant (11.1)
+ * @property CarbonImmutable|null $last_login_at ultimo accesso completato con la MFA (12.8)
  */
 #[PersonalData('email')]
 class User extends Authenticatable
@@ -50,6 +51,7 @@ class User extends Authenticatable
             'mfa_secret_encrypted' => 'encrypted',
             'mfa_enabled_at' => 'immutable_datetime',
             'sessions_revoked_at' => 'immutable_datetime',
+            'last_login_at' => 'immutable_datetime',
             'locale' => Locale::class,
             'is_platform_operator' => 'boolean',
             'is_platform_admin' => 'boolean',

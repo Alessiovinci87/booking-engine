@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
 import { SkipLink } from '../../shared/ui';
 import { platformApi } from '../api/platform';
@@ -15,6 +15,7 @@ export function PlatformLayout() {
     const { t } = useTranslation();
     const session = useQuery({ queryKey: ['platform', 'session'], queryFn: platformApi.session, staleTime: 60_000 });
     const email = session.data?.user.email ?? '';
+    const onAdmins = useLocation().pathname.startsWith('/piattaforma/amministratori');
 
     return (
         <div className="min-h-screen bg-canvas">
@@ -33,15 +34,22 @@ export function PlatformLayout() {
                         </span>
                     </p>
                     <nav aria-label={t('platform.nav')} className="flex flex-1 flex-wrap items-center gap-1">
-                        <NavLink
+                        <Link
                             to="/piattaforma"
-                            end={false}
+                            aria-current={onAdmins ? undefined : 'page'}
+                            className={`flex min-h-tap items-center gap-2 rounded-control px-3 text-sm ${!onAdmins ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink hover:bg-surface-muted'}`}
+                        >
+                            <Icon name="users" />
+                            {t('platform.clients')}
+                        </Link>
+                        <NavLink
+                            to="/piattaforma/amministratori"
                             className={({ isActive }) =>
                                 `flex min-h-tap items-center gap-2 rounded-control px-3 text-sm ${isActive ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink hover:bg-surface-muted'}`
                             }
                         >
-                            <Icon name="users" />
-                            {t('platform.clients')}
+                            <Icon name="lock" />
+                            {t('platform.admins.nav')}
                         </NavLink>
                         {session.data?.has_tenant && (
                             <Link to="/" className="flex min-h-tap items-center gap-2 rounded-control px-3 text-sm text-ink hover:bg-surface-muted">

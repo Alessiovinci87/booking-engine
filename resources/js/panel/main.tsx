@@ -33,6 +33,7 @@ const MetricsPage = lazy(() => import('./pages/MetricsPage').then((m) => ({ defa
 const NewReservationPage = lazy(() => import('./pages/NewReservationPage').then((m) => ({ default: m.NewReservationPage })));
 const OffboardingPage = lazy(() => import('./pages/OffboardingPage').then((m) => ({ default: m.OffboardingPage })));
 const PlatformClientPage = lazy(() => import('./pages/platform/PlatformClientPage').then((m) => ({ default: m.PlatformClientPage })));
+const PlatformAdminsPage = lazy(() => import('./pages/platform/PlatformAdminsPage').then((m) => ({ default: m.PlatformAdminsPage })));
 const PlatformClientsPage = lazy(() => import('./pages/platform/PlatformClientsPage').then((m) => ({ default: m.PlatformClientsPage })));
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const PropertiesPage = lazy(() => import('./pages/PropertiesPage').then((m) => ({ default: m.PropertiesPage })));
@@ -128,6 +129,7 @@ createRoot(container).render(
                         >
                             <Route index element={<PlatformClientsPage />} />
                             <Route path="clienti/:slug" element={<PlatformClientPage />} />
+                            <Route path="amministratori" element={<PlatformAdminsPage />} />
                             <Route path="*" element={<NotFoundPage />} />
                         </Route>
                         <Route

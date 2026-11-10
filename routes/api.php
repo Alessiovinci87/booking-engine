@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Admin\GuestPrivacyController;
 use App\Http\Controllers\Api\V1\Admin\IcsFeedController;
 use App\Http\Controllers\Api\V1\Admin\MeController;
 use App\Http\Controllers\Api\V1\Admin\MetricsController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformAdminController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformClientController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformDpaController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformInvitationController;
@@ -89,6 +90,12 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::post('clients/{slug}/invitation/revoke', [PlatformInvitationController::class, 'revoke'])->middleware(['reauth', 'idempotent'])->name('admin.platform.invitation.revoke');
         Route::post('clients/{slug}/dpa', PlatformDpaController::class)->middleware(['reauth', 'idempotent'])->name('admin.platform.dpa');
         Route::get('clients/{slug}/invitation/link', [PlatformInvitationController::class, 'link'])->middleware('reauth')->name('admin.platform.invitation.link');
+        // 12.8 Amministratori della piattaforma (ADR-0024).
+        Route::get('admins', [PlatformAdminController::class, 'index'])->name('admin.platform.admins.index');
+        Route::post('admins', [PlatformAdminController::class, 'store'])->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.store');
+        Route::post('admins/{userId}/invitation', [PlatformAdminController::class, 'resend'])->whereUuid('userId')->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.resend');
+        Route::get('admins/{userId}/invitation/link', [PlatformAdminController::class, 'link'])->whereUuid('userId')->middleware('reauth')->name('admin.platform.admins.link');
+        Route::post('admins/{userId}/revoke', [PlatformAdminController::class, 'destroy'])->whereUuid('userId')->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.destroy');
     });
 
     // L'Idempotency-Key (07, I9) precede il middleware tenant: la risposta si salva dopo il commit.

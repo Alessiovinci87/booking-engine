@@ -46,7 +46,7 @@ function itemsOf(data: CalendarData | undefined, t: (key: string, options?: Reco
         return [];
     }
 
-    const conflictOn = (checkIn: string, checkOut: string) => data.conflicts.some((c) => c.check_in < checkOut && checkIn < c.check_out);
+    const conflictOn = (checkIn: string, checkOut: string) => data.conflicts.some((c) => (c.check_in < checkOut && checkIn < c.check_out));
     const occupancies = data.occupancies
         .filter((o) => o.status === 'ACTIVE')
         .map((o): Item => {
@@ -325,7 +325,7 @@ function lanesOf(items: Item[]): Item[][] {
     const lanes: Item[][] = [];
 
     for (const item of items) {
-        const lane = lanes.find((list) => list.every((other) => other.checkOut <= item.checkIn || item.checkOut <= other.checkIn));
+        const lane = lanes.find((list) => list.every((other) => (other.checkOut <= item.checkIn || item.checkOut <= other.checkIn)));
 
         if (lane === undefined) {
             lanes.push([item]);
@@ -357,7 +357,7 @@ function TimelineRow({
     const { t } = useTranslation();
     const first = days[0] ?? today();
     const end = addDays(first, days.length);
-    const items = itemsOf(data, t).filter((item) => item.checkIn < end && first < item.checkOut);
+    const items = itemsOf(data, t).filter((item) => (item.checkIn < end && first < item.checkOut));
     const lanes = lanesOf(items);
     const now = today();
 
@@ -454,7 +454,7 @@ function MonthView({ options, onFreeNight, onBlock, onBlockDates }: ViewProps) {
         setParams(next);
     };
 
-    const items = itemsOf(calendar.data, t).filter((item) => item.checkIn < monthEnd && month < item.checkOut);
+    const items = itemsOf(calendar.data, t).filter((item) => (item.checkIn < monthEnd && month < item.checkOut));
     const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
 
     return (

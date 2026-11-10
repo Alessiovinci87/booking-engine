@@ -116,6 +116,9 @@
         "INVITATION_NOT_OPEN": "Non c'è un invito aperto per questo cliente.",
         "TENANT_SLUG_TAKEN": "Questo indirizzo è già usato da un altro cliente: scegline un altro.",
         "USER_EMAIL_TAKEN": "Esiste già un utente con questa email.",
+        "CANNOT_REMOVE_SELF": "Non puoi togliere il tuo permesso di amministratore.",
+        "LAST_PLATFORM_ADMIN": "È l'ultimo amministratore con la verifica in due passaggi attiva: l'area resterebbe senza amministratori.",
+        "ADMIN_ALREADY_ACTIVE": "Questo amministratore ha già scelto la password: l'invito non serve più.",
         "DPA_NOT_SIGNED": "Manca l'accordo sul trattamento dei dati (DPA) firmato con la piattaforma: contatta l'assistenza.",
         "GUEST_HAS_ACTIVE_RESERVATION": "L'ospite ha una prenotazione attiva non ancora conclusa: non si può anonimizzare.",
         "TENANT_OFFBOARDING": "L'uscita dalla piattaforma è in corso: il pannello è in sola lettura, salvo cancellazioni, rimborsi ed esportazione dei dati.",
@@ -1314,7 +1317,32 @@
         "dpaDate": "Data della firma",
         "dpaSubmit": "Registra l'accordo",
         "dpaRecorded": "Accordo registrato.",
-        "dpaCurrent": "Accordo attuale: firmato il {{date}}, versione {{version}}. Una nuova registrazione lo sostituisce."
+        "dpaCurrent": "Accordo attuale: firmato il {{date}}, versione {{version}}. Una nuova registrazione lo sostituisce.",
+        "admins": {
+            "nav": "Amministratori",
+            "title": "Amministratori",
+            "intro": "Chi può attivare i clienti e seguirne lo stato. Un amministratore non diventa proprietario di nessun cliente e non vede i dati dei clienti né dei loro ospiti.",
+            "newTitle": "Nuovo amministratore",
+            "newIntro": "Riceverà un invito per scegliere la password (link monouso valido 72 ore) e al primo accesso dovrà configurare la verifica in due passaggi.",
+            "email": "Email",
+            "invite": "Invita",
+            "invited": "Invito inviato a {{email}}.",
+            "list": "Amministratori della piattaforma",
+            "you": "(tu)",
+            "lastLogin": "Ultimo accesso: {{date}}",
+            "neverLoggedIn": "Non è ancora entrato",
+            "mfaOn": "Verifica in due passaggi attiva",
+            "mfaOff": "Verifica in due passaggi non attiva",
+            "resent": "Nuovo invito inviato. Il link precedente non vale più.",
+            "revoke": "Togli il permesso",
+            "revokeConfirm": "Togliere il permesso di amministratore a {{email}}? Non potrà più entrare nell'area della piattaforma. Ti chiederemo la password.",
+            "status": {
+                "ACTIVE": "Attivo",
+                "INVITED": "Invitato",
+                "INVITE_EXPIRED": "Invito scaduto",
+                "PASSWORD_SET": "Password scelta, verifica in due passaggi da configurare"
+            }
+        }
     },
     "invitation": {
         "title": "Scegli la tua password",

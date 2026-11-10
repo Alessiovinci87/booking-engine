@@ -1,6 +1,6 @@
 # 02 — Domain model
 
-Versione: 1.6 · Data: 10/11/2026 · Modifiche rispetto alla 1.0: ADR-0002, ADR-0004, ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (`properties.approval_window_hours`); 1.4: `retention_policies.retention_months` (verifica pre-pilota); 1.5: `reservations.direct_source` ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) · 1.6: `users.is_platform_admin`, `tenant_invitations` ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md))
+Versione: 1.7 · Data: 10/11/2026 · Modifiche rispetto alla 1.0: ADR-0002, ADR-0004, ADR-0005, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0012 (`properties.approval_window_hours`); 1.4: `retention_policies.retention_months` (verifica pre-pilota); 1.5: `reservations.direct_source` ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) · 1.6: `users.is_platform_admin`, `tenant_invitations` ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)) · 1.7: `users.last_login_at`, `platform_admin_invitations` ([ADR-0024](adr/0024-milestone-m12-restyling-card.md))
 
 Tutte le tabelle tenant-scoped hanno `tenant_id UUID NOT NULL`, sono protette da RLS (08) e collegate ai genitori con **chiavi esterne composite** (vedi "Integrità tra tenant"). Colonne comuni non ripetute: `id UUID PK (v7)`, `created_at`, `updated_at` (`TIMESTAMPTZ`).
 
@@ -34,7 +34,9 @@ AuditLog · WebhookEvent · OutboxMessage · RetentionPolicy (trasversali)
 Non ha `tenant_id`; RLS la limita a `id = app.tenant_id`.
 
 ### User / TenantMember
-`User`: `email` (univoco, case-insensitive), `password_hash`, `mfa_secret_encrypted`, `mfa_enabled_at`, `locale`, `is_platform_admin` (boolean, predefinito `false`: area della piattaforma, distinto da `is_platform_operator`; [ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)).
+`User`: `email` (univoco, case-insensitive), `password_hash`, `mfa_secret_encrypted`, `mfa_enabled_at`, `locale`, `is_platform_admin` (boolean, predefinito `false`: area della piattaforma, distinto da `is_platform_operator`; [ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)), `last_login_at` (ultimo accesso completato con la MFA, per l'elenco degli amministratori; [ADR-0024](adr/0024-milestone-m12-restyling-card.md)).
+
+`PlatformAdminInvitation` (tabella globale `platform_admin_invitations`, senza `tenant_id` come `user_password_resets`: un amministratore della piattaforma non appartiene a nessun tenant): `user_id`, `token_hash` (SHA-256, univoco), `token_encrypted` (azzerato all'accettazione, all'annullamento o alla sostituzione), `expires_at` (vincolo: al massimo 72 ore dalla creazione), `accepted_at`, `revoked_at` (vincolo: un solo esito), `created_by`. Nessun dato personale: l'email resta in `users` ([ADR-0024](adr/0024-milestone-m12-restyling-card.md), 12.8).
 `TenantMember`: `tenant_id`, `user_id`, `role` (`OWNER`, `MANAGER`, `STAFF`). Nella 1.0 si crea solo `OWNER`. Unicità `(tenant_id, user_id)`.
 `TenantInvitation` (tenant-scoped, RLS abilitata e forzata; [ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)): `user_id` (riferimento globale), `token_hash` (SHA-256), `token_encrypted`, `expires_at` (creazione + 72 ore), `accepted_at`, `revoked_at`, `created_by`. FK composita verso `tenant_members`. Il gestore invitato ha una password inutilizzabile finché non accetta l'invito.
 `UserRecoveryCode` (globale, come `User`; ADR-0008): `user_id`, `code_hash` (HMAC-SHA256 con la chiave dell'applicazione), `used_at`. 10 codici MFA monouso per utente.

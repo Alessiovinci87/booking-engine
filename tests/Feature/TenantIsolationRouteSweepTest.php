@@ -97,6 +97,8 @@ function victimTenant(): array
             'format' => 'png',
             // Rotte dell'area della piattaforma (M11, ADR-0023): per il proprietario di A sono 404 anche con lo slug di B.
             'slug' => $b['slug'],
+            // Amministratori della piattaforma (12.8, ADR-0024): per il proprietario di A sono 404.
+            'userId' => uuid7(),
         ],
         'ids' => [$b['property'], $b['unit'], $awaiting->id, $confirmed->id, $toRefund->id, $refund->id, $confirmed->guest_id,
             $calendar->id, $event, $conflict, $feed->id, $quote->id, $grant->id, $export->id, $photo, $season, $block->id],
