@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\Auth\InvitationController;
 use App\Http\Controllers\Api\V1\Admin\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Admin\Auth\MfaSetupController;
 use App\Http\Controllers\Api\V1\Admin\Auth\MfaVerifyController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\V1\Admin\IcsFeedController;
 use App\Http\Controllers\Api\V1\Admin\MeController;
 use App\Http\Controllers\Api\V1\Admin\MetricsController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformClientController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformInvitationController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSessionController;
 use App\Http\Controllers\Api\V1\Admin\PricePreviewController;
 use App\Http\Controllers\Api\V1\Admin\PropertyController;
@@ -54,6 +56,8 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         // Password dimenticata (6.11, ADR-0016): senza sessione; la reimpostazione non apre la sessione.
         Route::post('password/forgot', [PasswordController::class, 'forgot'])->name('admin.auth.password.forgot');
         Route::post('password/reset', [PasswordController::class, 'reset'])->name('admin.auth.password.reset');
+        // Invito del gestore (11.3, ADR-0023): come la reimpostazione, senza sessione e senza aprirla.
+        Route::post('invitation/accept', [InvitationController::class, 'accept'])->name('admin.auth.invitation.accept');
 
         Route::middleware(['auth:sanctum', 'panel.fresh'])->group(function (): void {
             Route::get('session', [SessionController::class, 'show'])->name('admin.auth.session');
@@ -79,6 +83,9 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::get('clients/{slug}', [PlatformClientController::class, 'show'])->name('admin.platform.clients.show');
         Route::get('slug-availability', [PlatformClientController::class, 'slugAvailability'])->name('admin.platform.slug-availability');
         Route::post('clients', [PlatformClientController::class, 'store'])->middleware(['reauth', 'idempotent'])->name('admin.platform.clients.store');
+        Route::post('clients/{slug}/invitation', [PlatformInvitationController::class, 'resend'])->middleware(['reauth', 'idempotent'])->name('admin.platform.invitation.resend');
+        Route::post('clients/{slug}/invitation/revoke', [PlatformInvitationController::class, 'revoke'])->middleware(['reauth', 'idempotent'])->name('admin.platform.invitation.revoke');
+        Route::get('clients/{slug}/invitation/link', [PlatformInvitationController::class, 'link'])->middleware('reauth')->name('admin.platform.invitation.link');
     });
 
     // L'Idempotency-Key (07, I9) precede il middleware tenant: la risposta si salva dopo il commit.

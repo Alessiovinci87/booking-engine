@@ -32,7 +32,7 @@ it('elenca i clienti con lo stato e solo i campi previsti', function () {
 
     expect($row)->not->toBeNull()
         ->and(array_keys($row))->toEqualCanonicalizing(PLATFORM_CLIENT_KEYS)
-        ->and($row['owner'])->toBe(['email' => $owner['user']->email, 'status' => 'ACTIVE'])
+        ->and($row['owner'])->toBe(['email' => $owner['user']->email, 'status' => 'ACTIVE', 'invitation_expires_at' => null])
         ->and($row['stripe_connected'])->toBeFalse()
         ->and($row['published_properties'])->toBe(0)
         ->and($row['dpa'])->toMatchArray(['version' => 'test-1'])
@@ -50,7 +50,7 @@ it('crea il cliente con il gestore da attivare, audit dell\'amministratore senza
         ->assertCreated()
         ->assertJsonPath('data.slug', 'case-al-mare')
         ->assertJsonPath('data.name', 'Case al Mare')
-        ->assertJsonPath('data.owner.status', 'PENDING')
+        ->assertJsonPath('data.owner.status', 'INVITED')
         ->assertJsonPath('data.dpa', null)
         ->assertJsonPath('data.published_properties', 0);
 
@@ -62,7 +62,7 @@ it('crea il cliente con il gestore da attivare, audit dell\'amministratore senza
     $tenantId = DB::selectOne('select app_tenant_by_slug(?) as id', ['case-al-mare'])->id;
     $audit = inTenant($tenantId, fn () => DB::table('audit_log')->where('tenant_id', $tenantId)->get()->all());
 
-    expect(collect($audit)->pluck('action')->all())->toContain('tenant.created', 'tenant_member.created')
+    expect(collect($audit)->pluck('action')->all())->toContain('tenant.created', 'tenant_member.created', 'tenant.invitation_sent')
         ->and(collect($audit)->every(fn (object $row) => $row->actor_type === 'USER' && $row->actor_id === $admin->id))->toBeTrue()
         ->and(json_encode($audit))->not->toContain('gestore-nuovo');
 

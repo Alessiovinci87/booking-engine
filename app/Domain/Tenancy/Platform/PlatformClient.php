@@ -22,6 +22,7 @@ final readonly class PlatformClient
         public ?string $ownerUserId,
         public ?string $ownerEmail,
         public OwnerStatus $ownerStatus,
+        public ?CarbonImmutable $invitationExpiresAt,
         public bool $stripeConnected,
         public int $publishedProperties,
     ) {}
@@ -37,6 +38,7 @@ final readonly class PlatformClient
             'owner' => [
                 'email' => $this->ownerEmail,
                 'status' => $this->ownerStatus->value,
+                'invitation_expires_at' => $this->ownerStatus === OwnerStatus::INVITED ? $this->invitationExpiresAt?->toIso8601ZuluString() : null,
             ],
             'stripe_connected' => $this->stripeConnected,
             'published_properties' => $this->publishedProperties,

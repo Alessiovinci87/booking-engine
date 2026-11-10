@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import { fieldErrors } from '../../api/client';
-import { type PlatformClient, SLUG_PATTERN, platformApi } from '../../api/platform';
+import { type OwnerStatus, type PlatformClient, SLUG_PATTERN, platformApi } from '../../api/platform';
 import { useErrorMessage } from '../../auth/session';
 import { EmptyState, Field, FormError, Loading, primaryButton, Section, TextInput } from '../../components/Form';
 import { PageHeader, pageClass } from '../../components/PageHeader';
@@ -65,7 +66,9 @@ function ClientsTable({ clients }: { clients: PlatformClient[] }) {
                 {clients.map((client) => (
                     <tr key={client.slug} data-testid={`platform-client-${client.slug}`}>
                         <td className={tdClass}>
-                            <span className="block font-medium text-ink">{client.name}</span>
+                            <Link to={`clienti/${client.slug}`} className="block font-medium text-brand-800 hover:underline" aria-label={t('platform.open', { name: client.name })}>
+                                {client.name}
+                            </Link>
                             <span className="block font-mono text-xs text-muted">{client.slug}</span>
                             {client.status !== 'ACTIVE' && (
                                 <span className="mt-1 block">
@@ -76,7 +79,7 @@ function ClientsTable({ clients }: { clients: PlatformClient[] }) {
                         <td className={tdClass}>
                             <span className="block break-all text-ink">{client.owner.email ?? '—'}</span>
                             <span className="mt-1 block">
-                                <Badge tone={client.owner.status === 'ACTIVE' ? 'success' : 'warning'} testId="owner-status">
+                                <Badge tone={ownerTone(client.owner.status)} testId="owner-status">
                                     {t(`platform.ownerStatus.${client.owner.status}`)}
                                 </Badge>
                             </span>
@@ -103,6 +106,15 @@ function ClientsTable({ clients }: { clients: PlatformClient[] }) {
             </tbody>
         </DataTable>
     );
+}
+
+/** Colore dello stato del gestore: verde attivo, blu in corso, giallo da seguire. */
+export function ownerTone(status: OwnerStatus): 'success' | 'info' | 'warning' {
+    if (status === 'ACTIVE') {
+        return 'success';
+    }
+
+    return status === 'INVITED' || status === 'PASSWORD_SET' ? 'info' : 'warning';
 }
 
 /** Slug dopo una breve pausa nella digitazione, per non interrogare il server a ogni tasto. */

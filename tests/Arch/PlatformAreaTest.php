@@ -24,10 +24,10 @@ arch('i controller della piattaforma non usano dati di ospiti, prenotazioni o pa
     ->expect('App\Http\Controllers\Api\V1\Admin\Platform')
     ->not->toUse(PLATFORM_FORBIDDEN);
 
-it('la funzione dell\'elenco clienti non nomina tabelle di ospiti, prenotazioni o pagamenti', function () {
-    $source = (string) file_get_contents(base_path('database/migrations/2027_05_13_000100_create_platform_clients_lookup.php'));
+it('la funzione dell\'elenco clienti non nomina tabelle di ospiti, prenotazioni o pagamenti', function (string $migration) {
+    $source = (string) file_get_contents(base_path('database/migrations/'.$migration.'.php'));
 
     foreach (['guests', 'reservations', 'payments', 'refunds', 'quotes', 'email', 'phone'] as $forbidden) {
         expect(preg_match('/\b'.$forbidden.'\b/', $source))->toBe(0, "La funzione dell'elenco clienti nomina «{$forbidden}»");
     }
-});
+})->with(['2027_05_13_000100_create_platform_clients_lookup', '2027_05_20_000100_create_tenant_invitations_table']);

@@ -74,7 +74,7 @@ it('l\'area risponde solo all\'amministratore con MFA verificata', function () {
 
     panelGet($this, '/api/v1/admin/platform/session')
         ->assertOk()
-        ->assertExactJson(['user' => ['id' => $admin->id, 'email' => $admin->email], 'has_tenant' => false]);
+        ->assertExactJson(['user' => ['id' => $admin->id, 'email' => $admin->email], 'has_tenant' => false, 'invitation_link_visible' => true]);
 });
 
 it('l\'area è 404 per proprietari, operatori di supporto e utenti senza permesso', function (string $who) {

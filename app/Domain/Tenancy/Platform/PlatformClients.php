@@ -27,7 +27,7 @@ final class PlatformClients
     /** @return list<PlatformClient> */
     public function all(): array
     {
-        $rows = DB::select('select * from app_platform_clients()');
+        $rows = DB::select('select * from app_platform_clients(?)', [CarbonImmutable::now()->toIso8601ZuluString('microsecond')]);
         $ownerIds = array_values(array_filter(array_map(static fn (\stdClass $row): ?string => is_string($row->owner_user_id ?? null) ? $row->owner_user_id : null, $rows)));
         /** @var array<string, string> $emails */
         $emails = $ownerIds === [] ? [] : User::query()->whereIn('id', $ownerIds)->pluck('email', 'id')->all();
@@ -93,7 +93,12 @@ final class PlatformClients
             dpaVersion: is_string($row->dpa_version ?? null) ? $row->dpa_version : null,
             ownerUserId: $ownerId,
             ownerEmail: $ownerId === null ? null : ($emails[$ownerId] ?? null),
-            ownerStatus: ($row->owner_mfa_enabled ?? false) === true ? OwnerStatus::ACTIVE : OwnerStatus::PENDING,
+            ownerStatus: OwnerStatus::resolve(
+                ($row->owner_mfa_enabled ?? false) === true,
+                ($row->owner_password_reset_used ?? false) === true,
+                is_string($row->invitation_status ?? null) ? $row->invitation_status : null,
+            ),
+            invitationExpiresAt: self::date($row->invitation_expires_at ?? null),
             stripeConnected: ($row->stripe_connected ?? false) === true,
             publishedProperties: (int) ($row->published_properties ?? 0),
         );

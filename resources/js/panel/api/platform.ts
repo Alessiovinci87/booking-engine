@@ -7,16 +7,17 @@ import { apiRequest } from './client';
 export interface PlatformSession {
     user: { id: string; email: string };
     has_tenant: boolean;
+    invitation_link_visible: boolean;
 }
 
-export type OwnerStatus = 'ACTIVE' | 'PENDING';
+export type OwnerStatus = 'INVITED' | 'INVITE_EXPIRED' | 'INVITE_REVOKED' | 'PASSWORD_SET' | 'ACTIVE';
 
 export interface PlatformClient {
     slug: string;
     name: string;
     status: string;
     created_at: string | null;
-    owner: { email: string | null; status: OwnerStatus };
+    owner: { email: string | null; status: OwnerStatus; invitation_expires_at: string | null };
     stripe_connected: boolean;
     published_properties: number;
     dpa: { signed_at: string; version: string } | null;
@@ -40,6 +41,12 @@ export const platformApi = {
     client: (slug: string) => apiRequest<{ data: PlatformClient }>('GET', `/platform/clients/${encodeURIComponent(slug)}`),
     slugAvailability: (slug: string) => apiRequest<SlugCheck>('GET', `/platform/slug-availability?slug=${encodeURIComponent(slug)}`),
     createClient: (body: NewPlatformClient) => apiRequest<{ data: PlatformClient }>('POST', '/platform/clients', body),
+    resendInvitation: (slug: string) => apiRequest<{ data: PlatformClient }>('POST', `/platform/clients/${encodeURIComponent(slug)}/invitation`),
+    revokeInvitation: (slug: string) => apiRequest<{ data: PlatformClient }>('POST', `/platform/clients/${encodeURIComponent(slug)}/invitation/revoke`),
+    invitationLink: (slug: string) => apiRequest<{ url: string }>('GET', `/platform/clients/${encodeURIComponent(slug)}/invitation/link`),
+    /** Accettazione dell'invito, senza sessione (non la apre). */
+    acceptInvitation: (token: string, password: string, passwordConfirmation: string) =>
+        apiRequest<void>('POST', '/auth/invitation/accept', { token, password, password_confirmation: passwordConfirmation }),
 };
 
 /** Stesse regole di TenantProvisioning::slugIsValid: controllo immediato prima di chiedere al server. */

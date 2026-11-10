@@ -44,11 +44,11 @@ L'API pubblica non usa cookie di sessione e quindi non usa il token CSRF (ADR-00
 | 401 | `UNAUTHENTICATED`, `MFA_REQUIRED`, `MFA_SETUP_REQUIRED`, `INVALID_CREDENTIALS`, `INVALID_MFA_CODE` |
 | 403 | `FORBIDDEN` (anche per l'API pubblica chiamata da un'origine non ammessa, ADR-0011), `REAUTH_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_ACCESS_INACTIVE` (accesso di supporto, ADR-0018 punto 22) |
 | 404 | `NOT_FOUND` (anche per risorse di altri tenant: mai `403`) |
-| 409 | `IDEMPOTENCY_KEY_IN_USE` (ADR-0011), `TENANT_SLUG_TAKEN`, `USER_EMAIL_TAKEN` (area della piattaforma, ADR-0023), `DATES_UNAVAILABLE`, `CHECKOUT_EXPIRED`, `CONFLICT_OPEN`, `ILLEGAL_TRANSITION`, `PRICE_CHANGED`, `MFA_ALREADY_ENABLED`, `EXTERNAL_CALENDARS_ACTIVE`, `UNIT_NOT_BOOKABLE`, `ICS_FEED_EXISTS`, `UNIT_IS_INSTANT`, `QUOTE_ALREADY_ACCEPTED`, `QUOTE_CHECKOUT_IN_PROGRESS` (ADR-0013), `GUEST_HAS_ACTIVE_RESERVATION` (ADR-0014), `TENANT_OFFBOARDING`, `TENANT_NOT_OFFBOARDING`, `TENANT_CLOSED`, `OFFBOARDING_NOT_READY` (`details.missing`: `feeds_retired` o `export_wait`) (ADR-0018), `SUPPORT_ACCESS_NOT_ACTIVE` (ADR-0018 punto 24) |
+| 409 | `IDEMPOTENCY_KEY_IN_USE` (ADR-0011), `TENANT_SLUG_TAKEN`, `USER_EMAIL_TAKEN`, `OWNER_ALREADY_ACTIVE`, `INVITATION_NOT_OPEN` (area della piattaforma, ADR-0023), `DATES_UNAVAILABLE`, `CHECKOUT_EXPIRED`, `CONFLICT_OPEN`, `ILLEGAL_TRANSITION`, `PRICE_CHANGED`, `MFA_ALREADY_ENABLED`, `EXTERNAL_CALENDARS_ACTIVE`, `UNIT_NOT_BOOKABLE`, `ICS_FEED_EXISTS`, `UNIT_IS_INSTANT`, `QUOTE_ALREADY_ACCEPTED`, `QUOTE_CHECKOUT_IN_PROGRESS` (ADR-0013), `GUEST_HAS_ACTIVE_RESERVATION` (ADR-0014), `TENANT_OFFBOARDING`, `TENANT_NOT_OFFBOARDING`, `TENANT_CLOSED`, `OFFBOARDING_NOT_READY` (`details.missing`: `feeds_retired` o `export_wait`) (ADR-0018), `SUPPORT_ACCESS_NOT_ACTIVE` (ADR-0018 punto 24) |
 | 419 | `CSRF_TOKEN_EXPIRED` (la SPA richiede un nuovo cookie CSRF e ripete una volta) |
 | 410 | `QUOTE_EXPIRED`, `QUOTE_REVOKED`, `QUOTE_EXHAUSTED`, `FEED_RETIRED`, `EXPORT_EXPIRED` (ADR-0018) |
 | 412 | `VERSION_MISMATCH` |
-| 422 | `MIN_NIGHTS_NOT_MET`, `OCCUPANCY_EXCEEDED`, `AMOUNT_BELOW_MINIMUM`, `PAYMENTS_NOT_ENABLED`, `IDEMPOTENCY_KEY_REUSED`, `INVALID_ICAL_URL`, `CANCELLATION_POLICY_MISSING`, `PRIVACY_POLICY_MISSING`, `DPA_NOT_SIGNED` (ADR-0014), `NO_ACTIVE_UNITS`, `TRANSLATION_IT_MISSING`, `QUOTE_EMAIL_MISSING`, `CHECKLIST_STEP_INVALID` (ADR-0013), `PASSWORD_RESET_INVALID` (ADR-0016) |
+| 422 | `MIN_NIGHTS_NOT_MET`, `OCCUPANCY_EXCEEDED`, `AMOUNT_BELOW_MINIMUM`, `PAYMENTS_NOT_ENABLED`, `IDEMPOTENCY_KEY_REUSED`, `INVALID_ICAL_URL`, `CANCELLATION_POLICY_MISSING`, `PRIVACY_POLICY_MISSING`, `DPA_NOT_SIGNED` (ADR-0014), `NO_ACTIVE_UNITS`, `TRANSLATION_IT_MISSING`, `QUOTE_EMAIL_MISSING`, `CHECKLIST_STEP_INVALID` (ADR-0013), `PASSWORD_RESET_INVALID` (ADR-0016), `INVITATION_INVALID` (ADR-0023) |
 | 429 | `RATE_LIMITED` |
 | 502 | `PAYMENT_PROVIDER_REJECTED` (richiesta rifiutata da Stripe; codice di Stripe in `details.provider_code`, ADR-0012) |
 | 503 | `PAYMENT_PROVIDER_UNAVAILABLE` (Stripe non risponde) |
@@ -131,6 +131,27 @@ Sotto `/admin/auth/`, con sessione Sanctum e CSRF:
 | POST | `/auth/password` | *(ADR-0016)* sessione con MFA verificata; `{ current_password, password, password_confirmation }` → `204`; `401 INVALID_CREDENTIALS` con la password attuale errata (limite del login); chiude le altre sessioni (confronto al microsecondo con `sessions_revoked_at`), la corrente resta aperta |
 
 Ogni altra rotta `/admin/*` richiede, nell'ordine: sessione valida (2 h di inattività, 12 h assolute), MFA verificata nella sessione, limite di 300 richieste/min per utente, tenant dalla membership.
+
+### Area della piattaforma *(ADR-0023)*
+
+Solo per gli amministratori della piattaforma (`users.is_platform_admin`): sessione valida, MFA verificata, permesso (`404 NOT_FOUND` per chiunque altro, anche proprietari e operatori di supporto), **senza** contesto di tenant. Il cliente si identifica con lo slug nel percorso (unica eccezione alla regola "tenant mai dal client", ADR-0023 punto 3). Nessun dato degli ospiti. Le azioni chiedono la ri-autenticazione (`403 REAUTH_REQUIRED`) e le POST la `Idempotency-Key`.
+
+| Metodo | Percorso | Note |
+|---|---|---|
+| GET | `/admin/platform/session` | `{ user: { id, email }, has_tenant, invitation_link_visible }` |
+| GET | `/admin/platform/clients` | `{ data: [ { slug, name, status, created_at, owner: { email, status, invitation_expires_at }, stripe_connected, published_properties, dpa: null \| { signed_at, version } } ] }`; `owner.status` ∈ `INVITED`, `INVITE_EXPIRED`, `INVITE_REVOKED`, `PASSWORD_SET`, `ACTIVE` |
+| GET | `/admin/platform/clients/{slug}` | un cliente, stessa forma; `404` se lo slug non esiste |
+| GET | `/admin/platform/slug-availability?slug=` | `{ slug, valid, available }` |
+| POST | `/admin/platform/clients` | `{ name, owner_email, slug }` → `201 { data }`; crea tenant, gestore con password inutilizzabile, membership `OWNER` e invito (email in outbox); `409 TENANT_SLUG_TAKEN`, `409 USER_EMAIL_TAKEN` |
+| POST | `/admin/platform/clients/{slug}/invitation` | nuovo invito (annulla quello aperto) → `200 { data }`; `409 OWNER_ALREADY_ACTIVE` se il gestore ha già scelto la password |
+| POST | `/admin/platform/clients/{slug}/invitation/revoke` | annulla l'invito aperto → `200 { data }`; `409 INVITATION_NOT_OPEN` |
+| GET | `/admin/platform/clients/{slug}/invitation/link` | `{ url }` con `Cache-Control: no-store`, solo con `platform.invitation_link_visible` (mai in produzione: altrimenti `404`); ri-autenticazione; audit `tenant.invitation_link_copied`; `409 INVITATION_NOT_OPEN` |
+
+Accettazione dell'invito, senza sessione come la reimpostazione della password:
+
+| Metodo | Percorso | Note |
+|---|---|---|
+| POST | `/admin/auth/invitation/accept` | `{ token, password, password_confirmation }` → `204`; `PasswordPolicy`; `422 INVITATION_INVALID` per invito inesistente, scaduto, usato, annullato o sostituito; limite 10/ora per IP (`429 RATE_LIMITED`); chiude le sessioni e **non** apre la sessione: dopo il login il pannello chiede la configurazione della MFA |
 
 
 Tutte richiedono utente autenticato con MFA verificata nella sessione e membership `OWNER` nel tenant attivo (nella 1.0 c'è un solo tenant per utente; header `X-Tenant` riservato per il futuro, validato contro le membership). Negazione predefinita ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)): un ruolo diverso da `OWNER` riceve `403 FORBIDDEN` sulle rotte di uscita dalla piattaforma, export, pagamenti e rimborsi, Stripe e accessi di supporto; la matrice dei permessi arriverà con la gestione dei collaboratori.

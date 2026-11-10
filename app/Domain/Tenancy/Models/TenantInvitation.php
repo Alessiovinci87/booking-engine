@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Domain\Tenancy\Models;
+
+use Carbon\CarbonImmutable;
+
+/**
+ * Invito del gestore (11.3, ADR-0023 punto 4): link monouso di 72 ore per scegliere la password. Solo
+ * l'hash del token, più la copia cifrata per l'email dell'outbox e per la copia del link fuori dalla
+ * produzione, azzerata all'accettazione, all'annullamento o alla sostituzione. Le scritture passano da
+ * TenantInvitations.
+ *
+ * @property string $id
+ * @property string $member_id
+ * @property string $user_id
+ * @property string $token_hash
+ * @property string|null $token_encrypted
+ * @property CarbonImmutable $expires_at
+ * @property CarbonImmutable|null $accepted_at
+ * @property CarbonImmutable|null $revoked_at
+ * @property string|null $created_by
+ */
+class TenantInvitation extends TenantModel
+{
+    /** @var list<string> */
+    protected $hidden = ['token_hash', 'token_encrypted'];
+
+    protected function casts(): array
+    {
+        return [
+            'token_encrypted' => 'encrypted',
+            'expires_at' => 'immutable_datetime',
+            'accepted_at' => 'immutable_datetime',
+            'revoked_at' => 'immutable_datetime',
+        ];
+    }
+
+    /** Aperto: non accettato, non annullato, non scaduto, con il token ancora disponibile. */
+    public function isOpen(?CarbonImmutable $now = null): bool
+    {
+        return $this->accepted_at === null
+            && $this->revoked_at === null
+            && $this->token_encrypted !== null
+            && $this->expires_at->isAfter($now ?? CarbonImmutable::now());
+    }
+}

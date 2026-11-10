@@ -124,6 +124,9 @@
         "UNIT_IS_INSTANT": "L'unità è a prenotazione immediata: conferma il passaggio a richiesta per collegare un calendario esterno.",
         "CHECKLIST_STEP_INVALID": "Questo passo non si conferma manualmente.",
         "QUOTE_CHECKOUT_IN_PROGRESS": "Il pagamento avviato in precedenza è in chiusura. Riprova tra qualche minuto.",
+        "INVITATION_INVALID": "Il link d'invito non è valido, è scaduto o è già stato usato. Chiedi un nuovo invito.",
+        "OWNER_ALREADY_ACTIVE": "Il gestore ha già scelto la password: non serve un nuovo invito.",
+        "INVITATION_NOT_OPEN": "Non c'è un invito aperto per questo cliente.",
         "TENANT_SLUG_TAKEN": "Questo indirizzo è già usato da un altro cliente: scegline un altro.",
         "USER_EMAIL_TAKEN": "Esiste già un utente con questa email.",
         "DPA_NOT_SIGNED": "Manca l'accordo sul trattamento dei dati (DPA) firmato con la piattaforma: contatta l'assistenza.",
@@ -1240,14 +1243,42 @@
         "dpaSigned": "Firmato il {{date}} (versione {{version}})",
         "dpaMissing": "Non registrato",
         "ownerStatus": {
-            "ACTIVE": "Attivo",
-            "PENDING": "Da attivare"
+            "INVITED": "Invitato",
+            "INVITE_EXPIRED": "Invito scaduto",
+            "INVITE_REVOKED": "Invito annullato",
+            "PASSWORD_SET": "Password scelta, verifica in due passaggi da configurare",
+            "ACTIVE": "Attivo"
         },
         "clientStatus": {
             "ACTIVE": "Attivo",
             "SUSPENDED": "Sospeso",
             "OFFBOARDING": "In uscita",
             "CLOSED": "Chiuso"
-        }
+        },
+        "open": "Apri la scheda di {{name}}",
+        "backToClients": "Tutti i clienti",
+        "createdOn": "Creato il {{date}}",
+        "invitation": "Invito del gestore",
+        "invitationExpires": "L'invito scade il {{date}}.",
+        "invitationHelp": "Il gestore riceve un'email con un link monouso valido 72 ore per scegliere la password; al primo accesso configura la verifica in due passaggi.",
+        "resend": "Invia un nuovo invito",
+        "resent": "Nuovo invito inviato. Il link precedente non vale più.",
+        "revoke": "Annulla l'invito",
+        "revokeConfirm": "Annullare l'invito? Il link inviato non varrà più; potrai inviarne uno nuovo.",
+        "revoked": "Invito annullato.",
+        "copyLink": "Mostra il link d'invito",
+        "copyLinkHelp": "Qui le email non partono: copia il link e mandalo al gestore. Ogni visualizzazione resta nel registro delle attività.",
+        "linkLabel": "Link d'invito",
+        "ownerActive": "Il gestore ha già scelto la password: l'invito non serve più.",
+        "clientPage": "Scheda del cliente",
+        "summary": "Riepilogo"
+    },
+    "invitation": {
+        "title": "Scegli la tua password",
+        "intro": "Benvenuto! Scegli la password del tuo account. Dopo, accedendo, configurerai la verifica in due passaggi.",
+        "submit": "Salva la password",
+        "done": "Password salvata. Ora accedi con la tua email e la nuova password.",
+        "goToLogin": "Vai all'accesso",
+        "missingToken": "Il link d'invito è incompleto. Apri di nuovo il link dall'email o chiedi un nuovo invito."
     }
 }

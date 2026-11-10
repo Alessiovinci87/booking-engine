@@ -111,6 +111,10 @@ return [
         'subject' => 'Reimposta la password del pannello',
         'lines' => ['Abbiamo ricevuto una richiesta di reimpostazione della password del tuo account.', 'Il link qui sotto vale 60 minuti e si può usare una sola volta. Dopo la nuova password ti verrà chiesto comunque il codice della verifica in due passaggi.', 'Se non hai chiesto tu la reimpostazione, ignora questa email: la password attuale resta valida.'],
     ],
+    'account_invitation' => [
+        'subject' => 'Il tuo accesso al pannello di :tenant',
+        'lines' => ['Ti abbiamo creato l\'accesso al pannello di :tenant: da lì gestisci strutture, calendari e prenotazioni dirette.', 'Dal link qui sotto scegli la tua password. Il link vale :hours ore e si può usare una sola volta.', 'Al primo accesso ti chiederemo di configurare la verifica in due passaggi con un\'app di autenticazione sul telefono.', 'Se non aspettavi questo invito, ignora questa email.'],
+    ],
     'account_password_changed' => [
         'subject' => 'La tua password è stata cambiata',
         'lines' => ['La password del tuo account del pannello è stata cambiata il :changed_at (UTC). Tutte le altre sessioni aperte sono state chiuse.', 'Se non hai cambiato tu la password, reimpostala subito dal link qui sotto e contatta l\'assistenza.'],

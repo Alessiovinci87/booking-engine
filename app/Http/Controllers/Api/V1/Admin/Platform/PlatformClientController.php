@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1\Admin\Platform;
 
+use App\Domain\Tenancy\Models\Tenant;
+use App\Domain\Tenancy\Models\TenantMember;
 use App\Domain\Tenancy\Models\User;
 use App\Domain\Tenancy\Platform\PlatformClient;
 use App\Domain\Tenancy\Platform\PlatformClients;
+use App\Domain\Tenancy\Platform\TenantInvitations;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Platform\StorePlatformClientRequest;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +41,8 @@ final class PlatformClientController extends Controller
         return new JsonResponse(['slug' => $slug, ...$this->clients->slugCheck($slug)]);
     }
 
-    public function store(StorePlatformClientRequest $request): JsonResponse
+    /** Cliente, gestore e invito nella stessa transazione (ADR-0023 punto 4). */
+    public function store(StorePlatformClientRequest $request, TenantInvitations $invitations): JsonResponse
     {
         /** @var User $admin */
         $admin = $request->user();
@@ -47,6 +51,9 @@ final class PlatformClientController extends Controller
             $request->string('owner_email')->trim()->toString(),
             $request->string('slug')->toString(),
             $admin,
+            function (Tenant $tenant, User $owner, TenantMember $member) use ($invitations, $admin): void {
+                $invitations->issue($member->id, $owner->id, $admin);
+            },
         );
 
         return new JsonResponse(['data' => $client->toArray()], 201);
