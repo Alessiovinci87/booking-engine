@@ -138,6 +138,24 @@ test.describe('M12 area della piattaforma', () => {
         await expect(admin.getByRole('heading', { level: 1, name: 'Amministratori' })).toHaveCount(0);
         await other.close();
 
+        // Ora il proprietario demo è l'ultimo amministratore: nessun pulsante sulla sua card e l'API rifiuta
+        // la revoca anche se chiamata direttamente (password appena confermata, stessa chiave CSRF del pannello).
+        await expect(page.getByTestId('platform-admin')).toHaveCount(1);
+        await expect(self.getByTestId('platform-admin-revoke')).toHaveCount(0);
+        const selfRevoke = await page.evaluate(async () => {
+            const headers = { Accept: 'application/json' };
+            const list = (await (await fetch('/api/v1/admin/platform/admins', { headers })).json()) as { data: Array<{ id: string; is_self: boolean }> };
+            const me = list.data.find((row) => row.is_self)?.id ?? '';
+            const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.slice('XSRF-TOKEN='.length) ?? '');
+            const response = await fetch(`/api/v1/admin/platform/admins/${me}/revoke`, {
+                method: 'POST',
+                headers: { ...headers, 'X-XSRF-TOKEN': xsrf, 'Idempotency-Key': crypto.randomUUID() },
+            });
+
+            return { status: response.status, code: ((await response.json()) as { error?: { code?: string } }).error?.code };
+        });
+        expect(selfRevoke).toEqual({ status: 409, code: 'CANNOT_REMOVE_SELF' });
+
         // Telefono: card senza scorrimento orizzontale.
         await page.setViewportSize(PHONE);
         await page.reload();
