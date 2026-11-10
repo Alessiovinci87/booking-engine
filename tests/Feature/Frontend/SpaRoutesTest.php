@@ -76,7 +76,7 @@ it('ogni codice di errore di 07 ha un messaggio IT/EN nell\'API, IT nel pannello
         'DPA_NOT_SIGNED', 'GUEST_HAS_ACTIVE_RESERVATION', 'ICS_FEED_EXISTS', 'INVALID_ICAL_URL', 'UNIT_IS_INSTANT',
         'CHECKLIST_STEP_INVALID', 'TENANT_NOT_OFFBOARDING', 'OFFBOARDING_NOT_READY', 'EXPORT_EXPIRED',
         'SUPPORT_READ_ONLY', 'SUPPORT_ACCESS_INACTIVE', 'SUPPORT_ACCESS_NOT_ACTIVE', 'PAYMENT_PROVIDER_REJECTED',
-        'FEED_RETIRED',
+        'FEED_RETIRED', 'TENANT_SLUG_TAKEN', 'USER_EMAIL_TAKEN',
     ];
     $json = fn (string $path): array => json_decode((string) file_get_contents(resource_path($path)), true, flags: JSON_THROW_ON_ERROR);
     $panel = $json('js/panel/locales/it.json')['errors'];

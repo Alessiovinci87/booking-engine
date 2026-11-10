@@ -124,6 +124,8 @@
         "UNIT_IS_INSTANT": "L'unità è a prenotazione immediata: conferma il passaggio a richiesta per collegare un calendario esterno.",
         "CHECKLIST_STEP_INVALID": "Questo passo non si conferma manualmente.",
         "QUOTE_CHECKOUT_IN_PROGRESS": "Il pagamento avviato in precedenza è in chiusura. Riprova tra qualche minuto.",
+        "TENANT_SLUG_TAKEN": "Questo indirizzo è già usato da un altro cliente: scegline un altro.",
+        "USER_EMAIL_TAKEN": "Esiste già un utente con questa email.",
         "DPA_NOT_SIGNED": "Manca l'accordo sul trattamento dei dati (DPA) firmato con la piattaforma: contatta l'assistenza.",
         "GUEST_HAS_ACTIVE_RESERVATION": "L'ospite ha una prenotazione attiva non ancora conclusa: non si può anonimizzare.",
         "TENANT_OFFBOARDING": "L'uscita dalla piattaforma è in corso: il pannello è in sola lettura, salvo cancellazioni, rimborsi ed esportazione dei dati.",
@@ -1211,6 +1213,41 @@
         "nav": "Menu della piattaforma",
         "clients": "Clienti",
         "clientsIntro": "Da qui attivi i clienti della piattaforma: li crei, inviti il gestore e registri l'accordo sul trattamento dei dati. Qui non vedi i dati dei clienti né quelli dei loro ospiti.",
-        "backToPanel": "Il mio pannello"
+        "backToPanel": "Il mio pannello",
+        "newClientTitle": "Nuovo cliente",
+        "newClientIntro": "Crea il cliente e il suo gestore. Il gestore riceverà un invito per scegliere la password e configurare la verifica in due passaggi.",
+        "fieldName": "Nome dell'attività",
+        "fieldEmail": "Email del gestore",
+        "fieldSlug": "Indirizzo della pagina",
+        "fieldSlugHint": "Prima parte del link delle pagine di prenotazione: lettere minuscole, numeri e trattini, da 3 a 63 caratteri.",
+        "slugPreview": "Le pagine saranno su {{url}}",
+        "slugAvailable": "Indirizzo disponibile.",
+        "slugTaken": "Indirizzo già usato da un altro cliente.",
+        "slugInvalid": "Usa solo lettere minuscole, numeri e trattini (da 3 a 63 caratteri, senza trattino all'inizio o alla fine).",
+        "create": "Crea il cliente",
+        "created": "Cliente {{name}} creato.",
+        "empty": "Non ci sono ancora clienti.",
+        "colClient": "Cliente",
+        "colOwner": "Gestore",
+        "colStripe": "Stripe",
+        "colPublished": "Pagina pubblicata",
+        "colDpa": "Accordo dati",
+        "stripeConnected": "Collegato",
+        "stripeMissing": "Non collegato",
+        "published_one": "{{count}} struttura",
+        "published_other": "{{count}} strutture",
+        "notPublished": "Nessuna",
+        "dpaSigned": "Firmato il {{date}} (versione {{version}})",
+        "dpaMissing": "Non registrato",
+        "ownerStatus": {
+            "ACTIVE": "Attivo",
+            "PENDING": "Da attivare"
+        },
+        "clientStatus": {
+            "ACTIVE": "Attivo",
+            "SUSPENDED": "Sospeso",
+            "OFFBOARDING": "In uscita",
+            "CLOSED": "Chiuso"
+        }
     }
 }

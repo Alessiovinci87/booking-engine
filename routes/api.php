@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Admin\GuestPrivacyController;
 use App\Http\Controllers\Api\V1\Admin\IcsFeedController;
 use App\Http\Controllers\Api\V1\Admin\MeController;
 use App\Http\Controllers\Api\V1\Admin\MetricsController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformClientController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSessionController;
 use App\Http\Controllers\Api\V1\Admin\PricePreviewController;
 use App\Http\Controllers\Api\V1\Admin\PropertyController;
@@ -32,6 +33,9 @@ use App\Http\Controllers\Api\V1\Public\QuoteController as PublicQuoteController;
 use App\Http\Controllers\Api\V1\Public\ReservationController as PublicReservationController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+
+// Slug dei clienti nell'area della piattaforma (ADR-0023 punto 3): stesso formato di TenantProvisioning.
+Route::pattern('slug', '[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?');
 
 // Identificativi UUID nei percorsi: un valore diverso non trova la rotta (404) e non arriva mai al database.
 foreach (['property', 'unit', 'photo', 'season', 'reservation', 'block', 'refund', 'quote', 'guest', 'export', 'feed', 'grant'] as $parameter) {
@@ -71,6 +75,10 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
     // altro), MFA verificata, nessun contesto di tenant. Le azioni chiedono la password confermata.
     Route::prefix('platform')->middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'platform.admin', 'throttle:admin'])->group(function (): void {
         Route::get('session', PlatformSessionController::class)->name('admin.platform.session');
+        Route::get('clients', [PlatformClientController::class, 'index'])->name('admin.platform.clients.index');
+        Route::get('clients/{slug}', [PlatformClientController::class, 'show'])->name('admin.platform.clients.show');
+        Route::get('slug-availability', [PlatformClientController::class, 'slugAvailability'])->name('admin.platform.slug-availability');
+        Route::post('clients', [PlatformClientController::class, 'store'])->middleware(['reauth', 'idempotent'])->name('admin.platform.clients.store');
     });
 
     // L'Idempotency-Key (07, I9) precede il middleware tenant: la risposta si salva dopo il commit.
