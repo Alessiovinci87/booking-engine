@@ -136,6 +136,13 @@
         "empty": "Non hai ancora strutture.",
         "create": "Nuova struttura",
         "createSubmit": "Crea struttura",
+        "units_one": "{{count}} unità",
+        "units_other": "{{count}} unità",
+        "draftHint": "Non ancora visibile agli ospiti. Le voci mancanti compaiono quando provi a pubblicarla.",
+        "manage": "Gestisci",
+        "manageLabel": "Gestisci {{name}}",
+        "links": "Link e QR",
+        "linksLabel": "Link e QR di {{name}}",
         "status": {
             "DRAFT": "Bozza",
             "PUBLISHED": "Pubblicata",

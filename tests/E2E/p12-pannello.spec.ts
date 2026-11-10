@@ -250,4 +250,32 @@ test.describe('M12 pannello a card', () => {
         await snap(page, 'm12-prenotazioni-telefono');
     });
 
+    test('12.6: strutture a card con foto, stato, unità e azioni', async ({ page }) => {
+        await page.setViewportSize(DESKTOP);
+        await signIn(page);
+        await page.goto('/app/strutture');
+        const card = page.getByTestId('property-card').filter({ hasText: 'Casa Demo Alghero' });
+        await expect(card).toBeVisible();
+        await expect(card.getByTestId('property-card-status')).toHaveText('Pubblicata');
+        await expect(card.getByText(/^\d+ unità$/)).toHaveText('2 unità');
+        // La struttura creata dallo spec di M2 ha la foto caricata lì: la card la usa come copertina.
+        await expect(page.getByTestId('property-card').locator('img').first()).toHaveAttribute('src', /.+/);
+        await snap(page, 'm12-strutture');
+
+        // "Link e QR" apre la pagina delle prenotazioni dirette della struttura; "Gestisci" la sua scheda.
+        await card.getByRole('link', { name: 'Link e QR di Casa Demo Alghero' }).click();
+        await expect(page).toHaveURL(/\/app\/prenotazioni-dirette\/[0-9a-f-]{36}$/);
+        await expect(page.getByTestId('direct-booking')).toBeVisible();
+        await page.goBack();
+        await card.getByRole('link', { name: 'Gestisci Casa Demo Alghero' }).click();
+        await expect(page).toHaveURL(/\/app\/strutture\/[0-9a-f-]{36}$/);
+        await expect(page.getByTestId('property-status')).toHaveText('Pubblicata');
+
+        // Telefono: una colonna, nessuno scorrimento orizzontale.
+        await page.setViewportSize(PHONE);
+        await page.goto('/app/strutture');
+        await expect(page.getByTestId('property-card').first()).toBeVisible();
+        await expectNoHorizontalScroll(page);
+        await snap(page, 'm12-strutture-telefono');
+    });
 });
