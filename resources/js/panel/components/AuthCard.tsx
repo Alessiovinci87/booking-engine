@@ -9,7 +9,7 @@ export function AuthCard({ title, children }: { title: string; children: ReactNo
 
     return (
         <main className="flex min-h-screen items-center justify-center px-4 py-10">
-            <div className="w-full max-w-md rounded-card border border-line-soft bg-surface p-8 shadow-card">
+            <div className="w-full max-w-md rounded-tile bg-surface p-8 shadow-tile">
                 <p className="text-sm font-medium text-muted">{t('app.name')}</p>
                 <h1 className="mt-1 text-xl font-semibold text-ink">{title}</h1>
                 <div className="mt-6">{children}</div>

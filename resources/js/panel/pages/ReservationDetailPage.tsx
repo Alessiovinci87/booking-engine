@@ -424,7 +424,7 @@ function ActionForm({ onSubmit, children, pending, submitLabel, onCancel }: { on
     };
 
     return (
-        <form onSubmit={submit} className="space-y-3 rounded-control border border-line-soft bg-canvas p-4" data-testid="action-form">
+        <form onSubmit={submit} className="space-y-3 rounded-button bg-surface-muted p-4" data-testid="action-form">
             {children}
             <div className="flex gap-2">
                 <button type="submit" className={primaryButton} disabled={pending}>
@@ -588,7 +588,7 @@ function StayPriceColumn({ title, price }: { title: string; price: StayPrice }) 
     const { t } = useTranslation();
 
     return (
-        <div className="rounded-control border border-line-soft p-3 text-sm">
+        <div className="rounded-button bg-surface-muted p-3 text-sm">
             <p className="font-medium text-ink">{title}</p>
             <p className="text-ink">
                 {t('reservation.previewStay', {

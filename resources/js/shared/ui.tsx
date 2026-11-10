@@ -248,7 +248,7 @@ const alertTones: Record<Exclude<Tone, 'neutral' | 'brand' | 'portal'>, string> 
 /** Messaggio in evidenza; gli errori sono annunciati subito dagli screen reader (role="alert"). */
 export function Alert({ tone = 'info', children, testId }: { tone?: keyof typeof alertTones; children: ReactNode; testId?: string }) {
     return (
-        <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-card border px-4 py-3 text-sm ${alertTones[tone]}`} data-testid={testId}>
+        <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-tile border px-4 py-3 text-sm ${alertTones[tone]}`} data-testid={testId}>
             {children}
         </div>
     );
@@ -340,7 +340,7 @@ export function ConfirmDialog({
         <dialog
             ref={ref}
             aria-labelledby={titleId}
-            className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border border-line-soft bg-surface p-0 text-ink shadow-overlay"
+            className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-tile border border-line-soft bg-surface p-0 text-ink shadow-overlay"
             onCancel={(event) => {
                 event.preventDefault();
                 onCancel();

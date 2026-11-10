@@ -199,7 +199,7 @@ function ButtonSection({ data }: { data: DirectTarget }) {
                 </div>
                 <div>
                     <p className="mb-2 text-sm font-medium text-ink">{t('directBooking.button.preview')}</p>
-                    <div className="rounded-card border border-dashed border-line bg-canvas p-6" data-testid="direct-button-preview">
+                    <div className="rounded-tile border border-dashed border-line bg-canvas p-6" data-testid="direct-button-preview">
                         <a href={url} target="_blank" rel="noopener noreferrer" style={reactStyle(buttonStyle(background))}>
                             {label}
                         </a>
@@ -257,7 +257,7 @@ function QrSection({ data }: { data: DirectTarget }) {
                 <p className="text-sm text-muted">{t('directBooking.qr.intro')}</p>
                 <LanguagePicker value={language} onChange={setLanguage} name="qr-language" />
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-                    <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-card border border-line bg-white p-2">
+                    <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-tile border border-line bg-white p-2">
                         {preview !== undefined ? <img src={preview} alt={t('directBooking.qr.previewAlt', { name: data.name })} className="h-full w-full" data-testid="direct-qr-preview" /> : <Loading />}
                     </div>
                     <div className="space-y-3">
@@ -289,7 +289,7 @@ function useSteps(): (key: string) => string[] {
 
 function Destination({ id, title, children }: { id: string; title: string; children: ReactNode }) {
     return (
-        <details className="group rounded-card border border-line bg-surface" data-testid={`direct-guide-${id}`}>
+        <details className="group rounded-tile bg-surface shadow-tile" data-testid={`direct-guide-${id}`}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium text-ink group-open:border-b group-open:border-line [&::-webkit-details-marker]:hidden">
                 {title}
                 <span aria-hidden="true" className="text-muted transition group-open:rotate-180">

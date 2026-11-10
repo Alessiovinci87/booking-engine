@@ -278,4 +278,43 @@ test.describe('M12 pannello a card', () => {
         await expectNoHorizontalScroll(page);
         await snap(page, 'm12-strutture-telefono');
     });
+
+    test('12.7: pagine restanti a card, da computer e da telefono', async ({ page }) => {
+        test.setTimeout(240_000);
+        await page.setViewportSize(DESKTOP);
+        await signIn(page);
+
+        // Scheda della struttura e di un'unità, dagli ID reali.
+        await page.goto('/app/strutture');
+        await page.getByTestId('property-card').filter({ hasText: 'Casa Demo Alghero' }).getByRole('link', { name: /^Gestisci/ }).click();
+        await expect(page).toHaveURL(/\/app\/strutture\/[0-9a-f-]{36}$/);
+        const propertyPath = new URL(page.url()).pathname.replace(/^\/app/, '');
+        await page.getByRole('link', { name: 'Bilocale Vista Mare' }).first().click();
+        await expect(page).toHaveURL(/\/app\/unita\/[0-9a-f-]{36}$/);
+        const unitPath = new URL(page.url()).pathname.replace(/^\/app/, '');
+
+        const pages: [string, string, string][] = [
+            ['preventivi', '/preventivi', 'Preventivi'],
+            ['pagamenti', '/pagamenti', 'Pagamenti'],
+            ['calendari', '/calendari', 'Calendari OTA'],
+            ['prenotazioni-dirette', '/prenotazioni-dirette', 'Prenotazioni dirette'],
+            ['metriche', '/metriche', 'Metriche'],
+            ['conflitti', '/conflitti', 'Conflitti'],
+            ['accessi-supporto', '/accessi-supporto', 'Accessi di supporto'],
+            ['account', '/account', 'Account'],
+            ['struttura', propertyPath, 'Casa Demo Alghero'],
+            ['unita', unitPath, 'Bilocale Vista Mare'],
+        ];
+
+        for (const [viewport, suffix] of [[DESKTOP, ''], [PHONE, '-telefono']] as const) {
+            await page.setViewportSize(viewport);
+            for (const [name, path, heading] of pages) {
+                await page.goto(`/app${path}`);
+                await expect(page.getByRole('heading', { level: 1 })).toContainText(heading);
+                await page.waitForLoadState('networkidle');
+                await expectNoHorizontalScroll(page);
+                await snap(page, `m12-${name}${suffix}`);
+            }
+        }
+    });
 });

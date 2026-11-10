@@ -39,8 +39,8 @@ export function AccountPage() {
     return (
         <main className={pageClass}>
             <PageHeader title={t('account.title')} description={me.data?.user.email} />
-            <section className="max-w-md rounded-card border border-line-soft bg-surface p-6">
-                <h2 className="font-semibold text-ink">{t('account.changePassword')}</h2>
+            <section className="max-w-md rounded-tile bg-surface p-6 shadow-tile">
+                <h2 className="text-[1.0625rem] font-semibold text-ink">{t('account.changePassword')}</h2>
                 <p className="mt-1 text-sm text-muted">{t('account.changeIntro')}</p>
                 <form className="mt-4 space-y-4" onSubmit={submit} noValidate>
                     {change.isSuccess && (
@@ -101,15 +101,15 @@ export function AccountPage() {
                     </button>
                 </form>
             </section>
-            <section className="mt-6 max-w-md rounded-card border border-line-soft bg-surface p-6">
-                <h2 className="font-semibold text-ink">{t('offboarding.title')}</h2>
+            <section className="mt-6 max-w-md rounded-tile bg-surface p-6 shadow-tile">
+                <h2 className="text-[1.0625rem] font-semibold text-ink">{t('offboarding.title')}</h2>
                 <p className="mt-1 text-sm text-muted">{t('offboarding.accountHint')}</p>
                 <Link to="/uscita" className="mt-3 inline-block text-sm font-medium text-brand-800 hover:underline" data-testid="account-offboarding-link">
                     {t('offboarding.open')}
                 </Link>
             </section>
-            <section className="mt-6 max-w-md rounded-card border border-line-soft bg-surface p-6">
-                <h2 className="font-semibold text-ink">{t('support.title')}</h2>
+            <section className="mt-6 max-w-md rounded-tile bg-surface p-6 shadow-tile">
+                <h2 className="text-[1.0625rem] font-semibold text-ink">{t('support.title')}</h2>
                 <p className="mt-1 text-sm text-muted">{t('support.intro')}</p>
                 <Link to="/accessi-supporto" className="mt-3 inline-block text-sm font-medium text-brand-800 hover:underline" data-testid="account-support-link">
                     {t('support.link')}
