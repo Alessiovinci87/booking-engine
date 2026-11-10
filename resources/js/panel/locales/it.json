@@ -474,10 +474,10 @@
         "applyFilters": "Filtra",
         "clearFilters": "Azzera i filtri",
         "allUnits": "Tutte le unità",
-        "intro": "Tutte le prenotazioni delle tue strutture. Seleziona un ospite per vedere il riepilogo, apri il codice per le operazioni complete.",
+        "intro": "Tutte le prenotazioni delle tue strutture: filtra per stato, cerca per codice, apri una card per le operazioni complete.",
         "tab": {
             "all": "Tutte",
-            "action": "Da gestire",
+            "action": "Da fare",
             "payment": "In attesa di pagamento",
             "confirmed": "Confermate",
             "closed": "Chiuse"
@@ -488,10 +488,14 @@
         "captureFailedHint": "Incasso non riuscito: serve un nuovo pagamento.",
         "deadline": "Entro {{time}}.",
         "openToDecide": "Approva o rifiuta",
-        "open": "Apri la prenotazione"
+        "open": "Apri la prenotazione",
+        "listLabel": "Elenco delle prenotazioni",
+        "stayLine": "{{nights}} · {{guests}}",
+        "searchPlaceholder": "Cerca per codice",
+        "moreFilters": "Periodo e unità"
     },
     "reservation": {
-        "back": "Prenotazioni",
+        "back": "Tutte le prenotazioni",
         "stay": "Soggiorno",
         "unit": "Unità",
         "dates": "Date",
@@ -530,7 +534,9 @@
         "attempts_one": "{{count}} tentativo",
         "attempts_other": "{{count}} tentativi",
         "changes": "Modifiche",
-        "history": "Storico",
+        "history": "Cronologia",
+        "notes": "Note dell'ospite",
+        "paidShare": "Incassato il {{pct}}% del totale",
         "actions": "Azioni",
         "confirm": "Conferma",
         "approveHint": "Prima di approvare controlla Booking.com e Airbnb: le date potrebbero essere già occupate lì. Approvando incassi l'importo autorizzato; la prenotazione diventa confermata quando arriva l'esito.",

@@ -131,7 +131,7 @@ export function ListRow({ leading, title, subtitle, trailing, testId }: { leadin
 export interface PillOption<T extends string> {
     value: T;
     label: string;
-    count?: number;
+    count?: number | string;
 }
 
 /**

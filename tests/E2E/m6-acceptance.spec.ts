@@ -45,7 +45,7 @@ async function signIn(page: Page): Promise<void> {
 
 async function openReservation(page: Page, guestName: string): Promise<string> {
     await page.getByRole('link', { name: 'Prenotazioni', exact: true }).click();
-    const row = page.getByTestId('reservations-table').locator('tbody tr').filter({ hasText: guestName }).first();
+    const row = page.getByTestId('reservations-table').getByTestId('reservation-card').filter({ hasText: guestName }).first();
     await expect(row).toBeVisible();
     await row.getByRole('link').first().click();
     const code = page.getByTestId('reservation-code');

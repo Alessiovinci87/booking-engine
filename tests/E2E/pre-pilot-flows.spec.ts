@@ -69,7 +69,7 @@ async function openReservationsFromMenu(page: Page, phone: boolean): Promise<voi
 }
 
 async function openReservationByText(page: Page, text: string): Promise<void> {
-    const row = page.getByTestId('reservations-table').locator('tbody tr').filter({ hasText: text }).first();
+    const row = page.getByTestId('reservations-table').getByTestId('reservation-card').filter({ hasText: text }).first();
     await expect(row).toBeVisible();
     await row.getByRole('link').first().click();
     await expect(page.getByTestId('reservation-code')).toHaveText(/^[A-Z0-9]{8}$/);

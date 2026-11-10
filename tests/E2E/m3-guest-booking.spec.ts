@@ -151,7 +151,7 @@ test.describe('M3', () => {
             await snap(page, 'pannello-elenco');
             await page.getByLabel('Codice prenotazione').fill(reservationCode);
             await page.getByRole('button', { name: 'Filtra' }).click();
-            await expect(page.getByTestId('reservations-table').locator('tbody tr')).toHaveCount(1);
+            await expect(page.getByTestId('reservations-table').getByTestId('reservation-card')).toHaveCount(1);
         });
 
         await test.step('dettaglio con righe, pagamenti, storico e azioni', async () => {

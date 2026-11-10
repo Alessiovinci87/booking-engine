@@ -110,7 +110,7 @@ test.describe('M12 pannello a card', () => {
 
         // La prenotazione è davvero rifiutata.
         await page.goto('/app/prenotazioni?status=REJECTED');
-        await expect(page.getByText('Nadia Cardtest').first()).toBeVisible();
+        await expect(page.getByTestId('reservation-card').filter({ hasText: 'Nadia Cardtest' }).first()).toBeVisible();
 
         // Telefono: tre card compatte, la richiesta con le azioni.
         await page.setViewportSize(PHONE);
@@ -187,4 +187,67 @@ test.describe('M12 pannello a card', () => {
         await expectNoHorizontalScroll(page);
         await snap(page, 'm12-calendario-telefono');
     });
+
+    test('12.5: prenotazioni a card con filtri a pillole e dettaglio a card', async ({ page }) => {
+        await page.setViewportSize(DESKTOP);
+        await signIn(page);
+        await page.goto('/app/prenotazioni');
+        const list = page.getByTestId('reservations-table');
+        await expect(list.getByTestId('reservation-card').first()).toBeVisible();
+
+        // Pillole di stato con il conteggio; "Tutte" mostra anche le confermate.
+        const tabs = page.getByTestId('reservation-tabs');
+        await tabs.getByRole('button', { name: /^Tutte/ }).click();
+        await expect(tabs.getByRole('button', { name: /^Tutte/ })).toHaveAttribute('aria-pressed', 'true');
+        await expect(list.getByTestId('reservation-card').first()).toBeVisible();
+
+        // Le confermate hanno azioni (cancella, modifica): servono per la barra fissa da telefono.
+        await tabs.getByRole('button', { name: /^Confermate/ }).click();
+        await expect(tabs.getByRole('button', { name: /^Confermate/ })).toHaveAttribute('aria-pressed', 'true');
+
+        // Da 1280 px il nome apre il riepilogo laterale; il codice porta al dettaglio.
+        const first = list.getByTestId('reservation-card').first();
+        await first.getByTestId('reservation-select').click();
+        await expect(first.getByTestId('reservation-select')).toHaveAttribute('aria-pressed', 'true');
+        await snap(page, 'm12-prenotazioni');
+
+        // Ricerca per codice: una sola card.
+        const code = ((await first.locator('.font-mono').textContent()) ?? '').trim();
+        await page.getByLabel('Codice prenotazione').fill(code);
+        await page.getByRole('button', { name: 'Filtra' }).click();
+        await expect(list.getByTestId('reservation-card')).toHaveCount(1);
+
+        // Dettaglio: card di soggiorno, importi, ospite e cronologia.
+        await list.getByRole('link', { name: code }).click();
+        await expect(page.getByTestId('reservation-code')).toHaveText(code);
+        for (const title of ['Soggiorno', 'Importi', 'Pagamenti', 'Ospite', 'Cronologia']) {
+            await expect(page.getByRole('heading', { name: title, level: 2, exact: true })).toBeVisible();
+        }
+        await expect(page.getByTestId('price-lines')).toBeVisible();
+        await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /^\d+$/);
+        await expect(page.getByTestId('history').locator('li').first()).toBeVisible();
+        await snap(page, 'm12-dettaglio');
+
+        // Telefono: azioni fisse sopra la barra in basso, senza coprirla; il modulo si apre nella card.
+        await page.setViewportSize(PHONE);
+        const actions = page.getByTestId('reservation-actions');
+        await expect(actions.getByTestId('action-cancel')).toBeVisible();
+        const bar = await actions.boundingBox();
+        const tabBar = await page.getByTestId('tab-bar').boundingBox();
+        expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeLessThanOrEqual((tabBar?.y ?? 0) + 1);
+        expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeGreaterThan(PHONE.height - 200);
+        // Il modulo si apre nella card, senza cambiare nulla finché non si conferma.
+        await actions.getByTestId('action-modify').click();
+        await expect(page.getByTestId('action-form')).toBeVisible();
+        await expect(actions.getByTestId('action-modify')).toHaveAttribute('aria-expanded', 'true');
+        await expectNoHorizontalScroll(page);
+        await snap(page, 'm12-dettaglio-telefono');
+
+        // Elenco da telefono: la card intera apre il dettaglio.
+        await page.goto('/app/prenotazioni');
+        await expect(list.getByTestId('reservation-card').first()).toBeVisible();
+        await expectNoHorizontalScroll(page);
+        await snap(page, 'm12-prenotazioni-telefono');
+    });
+
 });

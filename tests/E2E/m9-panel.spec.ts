@@ -66,7 +66,7 @@ test.describe('M9 nuovo pannello', () => {
         const nav = page.getByRole('navigation', { name: 'Menu principale' });
 
         // 12.2 (ADR-0024): cinque voci al posto dei gruppi di 9.1.
-        await expect(nav.getByRole('link')).toHaveText(['Oggi', 'Calendario', /^Prenotazioni/, 'Strutture', /^Altro/]);
+        await expect(nav.getByRole('link')).toHaveText(['Oggi', 'Calendario', /Prenotazioni/, 'Strutture', /Altro/]);
 
         // I contatori seguono l'API: gli spec precedenti possono aver già gestito richieste e conflitti del seed.
         const actions = await apiCount(page, '/reservations?status[]=AWAITING_APPROVAL&status[]=CAPTURE_FAILED');
@@ -168,7 +168,7 @@ test.describe('M9 nuovo pannello', () => {
         await expect(page.getByRole('heading', { name: 'Prenotazioni', level: 1 })).toBeVisible();
         const tabs = page.getByTestId('reservation-tabs');
         const table = page.getByTestId('reservations-table');
-        await expect(table.locator('tbody tr').first()).toBeVisible();
+        await expect(table.getByTestId('reservation-card').first()).toBeVisible();
         await expect(page.getByTestId('reservation-tab-all')).toHaveAttribute('aria-pressed', 'true');
 
         // Contatore della scheda "Confermate" uguale all'API (prima pagina, "+" se ce ne sono altre).
@@ -177,17 +177,17 @@ test.describe('M9 nuovo pannello', () => {
         await tabs.getByTestId('reservation-tab-confirmed').click();
         await expect(page).toHaveURL(/status=CONFIRMED/);
         await expect(page.getByTestId('reservation-tab-confirmed')).toHaveAttribute('aria-pressed', 'true');
-        await expect(table.locator('tbody tr').first()).toBeVisible();
-        expect(await table.locator('tbody tr').count()).toBe(Math.min(confirmed, 50));
-        for (const row of await table.locator('tbody tr').all()) {
+        await expect(table.getByTestId('reservation-card').first()).toBeVisible();
+        expect(await table.getByTestId('reservation-card').count()).toBe(Math.min(confirmed, 50));
+        for (const row of await table.getByTestId('reservation-card').all()) {
             await expect(row).toContainText('Confermata');
         }
 
         // Dettaglio laterale: si apre sulla prima riga e segue la selezione.
         const preview = page.getByTestId('reservation-preview');
         await expect(preview).toBeVisible();
-        const second = table.locator('tbody tr').nth(1);
-        if ((await table.locator('tbody tr').count()) > 1) {
+        const second = table.getByTestId('reservation-card').nth(1);
+        if ((await table.getByTestId('reservation-card').count()) > 1) {
             const code = (await second.getByRole('link').first().textContent())?.trim() ?? '';
             await second.getByTestId('reservation-select').click();
             await expect(page).toHaveURL(/sel=/);
@@ -201,7 +201,7 @@ test.describe('M9 nuovo pannello', () => {
         await page.getByTestId('reservation-tab-all').click();
         await page.getByLabel('Codice prenotazione').fill(code);
         await page.getByRole('button', { name: 'Filtra' }).click();
-        await expect(table.locator('tbody tr')).toHaveCount(1);
+        await expect(table.getByTestId('reservation-card')).toHaveCount(1);
         await page.getByTestId('reservation-open').click();
         await expect(page.getByTestId('reservation-code')).toHaveText(code);
     });
@@ -260,7 +260,7 @@ test.describe('M9 nuovo pannello', () => {
         await page.goto('/app/calendario');
         await expect(tabs).toBeVisible();
         await expect(tabs).toHaveAccessibleName('Menu principale');
-        await expect(tabs.getByRole('link')).toHaveText(['Oggi', 'Calendario', /^Prenotazioni/, /^Altro/]);
+        await expect(tabs.getByRole('link')).toHaveText(['Oggi', 'Calendario', /Prenotazioni$/, /Altro$/]);
         await expect(tabs.getByRole('link', { name: 'Calendario', exact: true })).toHaveAttribute('aria-current', 'page');
         await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0);
         await snap(page, 'm12-barra-telefono');
