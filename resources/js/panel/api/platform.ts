@@ -37,6 +37,7 @@ export interface SlugCheck {
 
 export const platformApi = {
     session: () => apiRequest<PlatformSession>('GET', '/platform/session'),
+    summary: () => apiRequest<{ data: PlatformSummary }>('GET', '/platform/summary'),
     clients: () => apiRequest<{ data: PlatformClient[] }>('GET', '/platform/clients'),
     client: (slug: string) => apiRequest<{ data: PlatformClient }>('GET', `/platform/clients/${encodeURIComponent(slug)}`),
     slugAvailability: (slug: string) => apiRequest<SlugCheck>('GET', `/platform/slug-availability?slug=${encodeURIComponent(slug)}`),
@@ -74,3 +75,27 @@ export const platformAdminsApi = {
     link: (id: string) => apiRequest<{ url: string }>('GET', `/platform/admins/${encodeURIComponent(id)}/invitation/link`),
     revoke: (id: string) => apiRequest<void>('POST', `/platform/admins/${encodeURIComponent(id)}/revoke`),
 };
+
+/** Riepilogo della piattaforma (12.9, ADR-0024): solo totali, stati e conteggi. */
+export interface PlatformAlert {
+    slug: string;
+    name: string;
+    stripe_missing: boolean;
+    dpa_missing: boolean;
+    invitation_expiring: boolean;
+    calendars_unsynced: number;
+    conflicts_open: number;
+}
+
+export interface DirectTotals {
+    month: string;
+    count: number;
+    total_cents: number;
+}
+
+export interface PlatformSummary {
+    clients: { invited: number; active: number; suspended: number; offboarding: number };
+    published_properties: number;
+    direct_bookings: { month: DirectTotals; previous: DirectTotals };
+    alerts: PlatformAlert[];
+}

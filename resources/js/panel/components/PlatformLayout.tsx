@@ -1,11 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 
 import { SkipLink } from '../../shared/ui';
 import { platformApi } from '../api/platform';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 import { LogoutButton } from './LogoutButton';
+
+/** Voci dell'area (12.9–12.10): Riepilogo, Clienti, Amministratori. */
+const PLATFORM_NAV: { to: string; end: boolean; icon: IconName; label: string }[] = [
+    { to: '/piattaforma', end: true, icon: 'home', label: 'platform.summaryPage.nav' },
+    { to: '/piattaforma/clienti', end: false, icon: 'users', label: 'platform.clients' },
+    { to: '/piattaforma/amministratori', end: false, icon: 'lock', label: 'platform.admins.nav' },
+];
 
 /**
  * Layout dell'area della piattaforma (11.1, ADR-0023): separato dal menu del gestore, con una barra in
@@ -15,7 +22,6 @@ export function PlatformLayout() {
     const { t } = useTranslation();
     const session = useQuery({ queryKey: ['platform', 'session'], queryFn: platformApi.session, staleTime: 60_000 });
     const email = session.data?.user.email ?? '';
-    const onAdmins = useLocation().pathname.startsWith('/piattaforma/amministratori');
 
     return (
         <div className="min-h-screen bg-canvas">
@@ -34,23 +40,19 @@ export function PlatformLayout() {
                         </span>
                     </p>
                     <nav aria-label={t('platform.nav')} className="flex flex-1 flex-wrap items-center gap-1">
-                        <Link
-                            to="/piattaforma"
-                            aria-current={onAdmins ? undefined : 'page'}
-                            className={`flex min-h-tap items-center gap-2 rounded-control px-3 text-sm ${!onAdmins ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink hover:bg-surface-muted'}`}
-                        >
-                            <Icon name="users" />
-                            {t('platform.clients')}
-                        </Link>
-                        <NavLink
-                            to="/piattaforma/amministratori"
-                            className={({ isActive }) =>
-                                `flex min-h-tap items-center gap-2 rounded-control px-3 text-sm ${isActive ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink hover:bg-surface-muted'}`
-                            }
-                        >
-                            <Icon name="lock" />
-                            {t('platform.admins.nav')}
-                        </NavLink>
+                        {PLATFORM_NAV.map((item) => (
+                            <NavLink
+                                key={item.to}
+                                to={item.to}
+                                end={item.end}
+                                className={({ isActive }) =>
+                                    `flex min-h-tap items-center gap-2 rounded-control px-3 text-sm ${isActive ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink hover:bg-surface-muted'}`
+                                }
+                            >
+                                <Icon name={item.icon} />
+                                {t(item.label)}
+                            </NavLink>
+                        ))}
                         {session.data?.has_tenant && (
                             <Link to="/" className="flex min-h-tap items-center gap-2 rounded-control px-3 text-sm text-ink hover:bg-surface-muted">
                                 <Icon name="building" />

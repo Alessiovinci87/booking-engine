@@ -66,7 +66,7 @@ function ClientsTable({ clients }: { clients: PlatformClient[] }) {
                 {clients.map((client) => (
                     <tr key={client.slug} data-testid={`platform-client-${client.slug}`}>
                         <td className={tdClass}>
-                            <Link to={`clienti/${client.slug}`} className="block font-medium text-brand-800 hover:underline" aria-label={t('platform.open', { name: client.name })}>
+                            <Link to={`/piattaforma/clienti/${encodeURIComponent(client.slug)}`} className="block font-medium text-brand-800 hover:underline" aria-label={t('platform.open', { name: client.name })}>
                                 {client.name}
                             </Link>
                             <span className="block font-mono text-xs text-muted">{client.slug}</span>

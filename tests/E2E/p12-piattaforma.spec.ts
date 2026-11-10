@@ -145,4 +145,61 @@ test.describe('M12 area della piattaforma', () => {
         await expectNoHorizontalScroll(page);
         await snap(page, 'm12-amministratori-telefono');
     });
+
+    test('12.9: riepilogo con soli totali e stati, avvisi per cliente, nessun dato degli ospiti', async ({ page }) => {
+        await page.setViewportSize(DESKTOP);
+        await signInOwner(page);
+        await page.goto('/app/piattaforma');
+        await expect(page.getByRole('heading', { level: 1, name: 'Riepilogo' })).toBeVisible();
+        await expect(page.getByRole('navigation', { name: 'Menu della piattaforma' }).getByRole('link', { name: 'Riepilogo' })).toHaveAttribute('aria-current', 'page');
+
+        // Clienti per stato e strutture pubblicate (demo: due strutture; p11: il cliente invitato).
+        await expect(page.getByTestId('summary-active')).toContainText(/\d+/);
+        await expect(page.getByTestId('summary-invited')).toContainText('1');
+        await expect(page.getByTestId('summary-published')).toContainText(/[1-9]/);
+
+        // Prenotazioni dirette: totale in euro e numero, mese corrente e precedente.
+        await expect(page.getByTestId('summary-direct-month')).toContainText('€');
+        await expect(page.getByTestId('summary-direct-month')).toContainText(/\d+ prenotazion[ei]/);
+        await expect(page.getByTestId('summary-direct-previous')).toContainText('€');
+
+        // Avvisi: il cliente di p11 ha Stripe non collegato; dal nome si apre la sua scheda.
+        const alert = page.getByTestId('summary-alert-bb-prova-e2e');
+        await expect(alert).toContainText('Stripe non collegato');
+        await snap(page, 'm12-riepilogo');
+
+        // Nessun dato degli ospiti né singole prenotazioni nella pagina.
+        const text = (await page.locator('main').textContent()) ?? '';
+        for (const forbidden of ['Giulia', 'Ferri', 'Chiara Prova', '@example.test']) {
+            expect(text).not.toContain(forbidden);
+        }
+
+        await alert.getByRole('link').click();
+        await expect(page).toHaveURL(/\/app\/piattaforma\/clienti\/bb-prova-e2e$/);
+
+        await page.setViewportSize(PHONE);
+        await page.goto('/app/piattaforma');
+        await expect(page.getByTestId('summary-clients')).toBeVisible();
+        await expectNoHorizontalScroll(page);
+        await snap(page, 'm12-riepilogo-telefono');
+    });
+
+    test('12.9: un gestore non vede l\'area della piattaforma', async ({ page }) => {
+        // Il proprietario demo senza il permesso: l'area risponde "pagina non trovata", l'API 404.
+        artisan(['platform:admin', OWNER_EMAIL, '--remove']);
+        try {
+            await page.setViewportSize(DESKTOP);
+            await signInOwner(page);
+            await page.goto('/app/piattaforma');
+            await expect(page.getByTestId('platform-area')).toHaveCount(0);
+            await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Riepilogo');
+            const origin = new URL(page.url()).origin;
+            for (const path of ['/api/v1/admin/platform/summary', '/api/v1/admin/platform/admins', '/api/v1/admin/platform/clients']) {
+                const response = await page.request.get(path, { headers: { Accept: 'application/json', Referer: `${origin}/app` } });
+                expect(response.status(), path).toBe(404);
+            }
+        } finally {
+            artisan(['platform:admin', OWNER_EMAIL]);
+        }
+    });
 });

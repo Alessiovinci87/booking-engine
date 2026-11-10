@@ -45,7 +45,7 @@ export function PlatformClientPage() {
     return (
         <main className={pageClass}>
             <p className="mb-2 text-sm">
-                <Link to="/piattaforma" className="font-medium text-brand-800 hover:underline">
+                <Link to="/piattaforma/clienti" className="font-medium text-brand-800 hover:underline">
                     ← {t('platform.backToClients')}
                 </Link>
             </p>

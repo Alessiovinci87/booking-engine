@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\Admin\Platform\PlatformClientController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformDpaController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformInvitationController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSessionController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSummaryController;
 use App\Http\Controllers\Api\V1\Admin\PricePreviewController;
 use App\Http\Controllers\Api\V1\Admin\PropertyController;
 use App\Http\Controllers\Api\V1\Admin\QuoteController;
@@ -82,6 +83,7 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
     // altro), MFA verificata, nessun contesto di tenant. Le azioni chiedono la password confermata.
     Route::prefix('platform')->middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'platform.admin', 'throttle:admin'])->group(function (): void {
         Route::get('session', PlatformSessionController::class)->name('admin.platform.session');
+        Route::get('summary', PlatformSummaryController::class)->name('admin.platform.summary');
         Route::get('clients', [PlatformClientController::class, 'index'])->name('admin.platform.clients.index');
         Route::get('clients/{slug}', [PlatformClientController::class, 'show'])->name('admin.platform.clients.show');
         Route::get('slug-availability', [PlatformClientController::class, 'slugAvailability'])->name('admin.platform.slug-availability');

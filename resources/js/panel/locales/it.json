@@ -1318,6 +1318,35 @@
         "dpaSubmit": "Registra l'accordo",
         "dpaRecorded": "Accordo registrato.",
         "dpaCurrent": "Accordo attuale: firmato il {{date}}, versione {{version}}. Una nuova registrazione lo sostituisce.",
+        "summaryPage": {
+            "nav": "Riepilogo",
+            "title": "Riepilogo",
+            "intro": "Lo stato della piattaforma in numeri: clienti, strutture pubblicate e prenotazioni dirette. Solo totali, nessun dato degli ospiti.",
+            "clients": "Clienti",
+            "state": {
+                "active": "Attivi",
+                "invited": "Invitati",
+                "suspended": "Sospesi",
+                "offboarding": "In uscita"
+            },
+            "published": "Strutture pubblicate",
+            "direct": "Prenotazioni dirette",
+            "directMonth": "Confermate a {{month}}",
+            "bookings_one": "{{count}} prenotazione",
+            "bookings_other": "{{count}} prenotazioni",
+            "directHint": "Prenotazioni dalla pagina di prenotazione, confermate nel mese (ora italiana). Totale di tutti i clienti.",
+            "alerts": "Avvisi per cliente",
+            "noAlerts": "Nessun avviso: tutti i clienti sono in regola.",
+            "alert": {
+                "stripe": "Stripe non collegato",
+                "dpa": "Accordo sui dati mancante",
+                "invitation": "Invito in scadenza",
+                "calendars_one": "{{count}} calendario non sincronizzato",
+                "calendars_other": "{{count}} calendari non sincronizzati",
+                "conflicts_one": "{{count}} conflitto aperto",
+                "conflicts_other": "{{count}} conflitti aperti"
+            }
+        },
         "admins": {
             "nav": "Amministratori",
             "title": "Amministratori",
