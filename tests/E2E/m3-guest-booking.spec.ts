@@ -173,9 +173,10 @@ test.describe('M3', () => {
         });
 
         await test.step('calendario con prenotazioni e blocco', async () => {
-            await page.getByRole('link', { name: 'Calendario' }).click();
-            await page.getByLabel('Unità').selectOption({ label: 'Bilocale Vista Mare' });
-            await expect(page.getByTestId('calendar-reservation').filter({ hasText: 'Chiara Prova' }).first()).toBeVisible();
+            await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Calendario', exact: true }).click();
+            // 12.4: da computer griglia di 14 giorni con tutte le unità; la riga dell'unità ha la barra della prenotazione.
+            const row = page.getByTestId('calendar-row').and(page.locator('[data-unit="Bilocale Vista Mare"]'));
+            await expect(row.getByTestId('calendar-bar').filter({ hasText: 'Chiara Prova' }).first()).toBeVisible();
             await snap(page, 'pannello-calendario');
         });
 

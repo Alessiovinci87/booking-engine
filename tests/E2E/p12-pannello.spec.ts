@@ -124,4 +124,67 @@ test.describe('M12 pannello a card', () => {
         await snap(page, 'm12-oggi-telefono');
         await context.close();
     });
+
+    test('12.4: calendario a 14 giorni da computer e mese di un\'unità dal telefono', async ({ page }) => {
+        await page.setViewportSize(DESKTOP);
+        await signIn(page);
+        await page.goto('/app/calendario');
+        const timeline = page.getByTestId('calendar-timeline');
+        await expect(timeline).toBeVisible();
+        await page.waitForLoadState('networkidle');
+
+        // Tutte le unità, una riga ciascuna; filtro per struttura con le pillole.
+        const rows = timeline.getByTestId('calendar-row');
+        await expect(rows.and(page.locator('[data-unit="Bilocale Vista Mare"]'))).toBeVisible();
+        await expect(rows.and(page.locator('[data-unit="Appartamento Golden"]'))).toBeVisible();
+        const all = await rows.count();
+        await page.getByTestId('calendar-property').getByRole('button', { name: 'Casa Demo Alghero' }).click();
+        await expect(page.getByTestId('calendar-property').getByRole('button', { name: 'Casa Demo Alghero' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(rows).toHaveCount(2);
+        await page.getByTestId('calendar-property').getByRole('button', { name: 'Tutte le strutture' }).click();
+        await expect(rows).toHaveCount(all);
+
+        // Le barre hanno nome accessibile con stato e date; le prenotazioni portano al dettaglio.
+        await expect(timeline.getByTestId('calendar-bar').first()).toHaveAttribute('title', / · .+ · /);
+        await snap(page, 'm12-calendario');
+
+        // Notte libera → modulo del blocco con unità e data; blocco creato, poi rimosso dal suo dettaglio.
+        const golden = rows.and(page.locator('[data-unit="Appartamento Golden"]'));
+        const free = golden.getByRole('button', { name: /^Nuovo blocco dal / }).last();
+        const label = (await free.getAttribute('aria-label')) ?? '';
+        await free.click();
+        const form = page.getByTestId('block-form');
+        await expect(form.getByLabel('Prima notte')).toBeFocused();
+        await expect(form.getByLabel('Unità')).toHaveValue(/.+/);
+        await form.getByLabel('Nota interna').fill('Prova M12');
+        await form.getByRole('button', { name: 'Blocca le date' }).click();
+        await expect(form.getByRole('status')).toHaveText('Date bloccate.');
+        const block = golden.getByTestId('calendar-block').filter({ hasText: 'Prova M12' });
+        await expect(block).toBeVisible();
+        expect(label).toContain('Appartamento Golden');
+        await block.click();
+        await page.getByTestId('remove-block').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Rimuovi il blocco' }).click();
+        await expect(golden.getByTestId('calendar-block').filter({ hasText: 'Prova M12' })).toHaveCount(0);
+
+        // Periodo successivo e ritorno a oggi.
+        const description = await page.locator('header p').last().textContent();
+        await page.getByRole('button', { name: '14 giorni successivi' }).click();
+        await expect(page.locator('header p').last()).not.toHaveText(description ?? '');
+        await page.getByRole('button', { name: 'Oggi', exact: true }).click();
+        await expect(page.locator('header p').last()).toHaveText(description ?? '');
+
+        // Telefono: mese di un'unità scelta con le pillole, elenco del mese.
+        await page.setViewportSize(PHONE);
+        await expect(page.getByTestId('calendar-month')).toBeVisible();
+        await expect(timeline).toHaveCount(0);
+        await page.getByTestId('calendar-unit').getByRole('button', { name: /Bilocale Vista Mare/ }).click();
+        await expect(page.getByTestId('calendar-unit').getByRole('button', { name: /Bilocale Vista Mare/ })).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByRole('heading', { name: 'In questo mese', level: 2 })).toBeVisible();
+        // Il Bilocale ha prenotazioni nel mese del seed (vedi la griglia sopra).
+        await expect(page.getByTestId('calendar-reservation').first()).toBeVisible();
+        await expect(page.locator('[data-testid="calendar-grid"] [data-night]:not(button)').first()).toBeVisible();
+        await expectNoHorizontalScroll(page);
+        await snap(page, 'm12-calendario-telefono');
+    });
 });

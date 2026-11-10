@@ -6,14 +6,15 @@ import { Badge, Card, IconTile, ProgressBar, StatCard, stretchedLinkClass } from
 import { adminApi } from '../api/admin';
 import { api } from '../api/client';
 import { metricsApi } from '../api/metrics';
-import { type CalendarData, reservationsApi } from '../api/reservations';
+import { reservationsApi } from '../api/reservations';
 import { ApprovalActions } from '../components/ApprovalActions';
 import { Loading, primaryButton, secondaryButton } from '../components/Form';
 import { Icon } from '../components/icons';
 import { PageHeader, pageClass } from '../components/PageHeader';
 import { usePanelAlerts } from '../components/panelAlerts';
+import { type Night, nightColors, nightOf } from '../components/occupancy';
 import { useAllUnits } from '../components/Reservations';
-import { addDays, coversNight, formatDate, formatDateTime, fromIsoDate, monthStart, today } from '../dates';
+import { addDays, formatDate, formatDateTime, fromIsoDate, monthStart, today } from '../dates';
 import { formatMoney } from '../money';
 
 /** Giorni mostrati nella griglia dell'occupazione. */
@@ -22,7 +23,6 @@ const GRID_DAYS = 14;
 const TODO_LIMIT = 6;
 
 type Tone = 'warning' | 'danger';
-type Night = 'free' | 'direct' | 'pending' | 'ota' | 'block';
 
 interface Todo {
     key: string;
@@ -46,40 +46,6 @@ interface Movement {
     detail: string;
     to: string;
     ota: boolean;
-}
-
-/** Colori delle notti come nel calendario (12.4): diretta, portali, in attesa, blocco; sempre con la parola. */
-const nightColors: Record<Night, string> = {
-    free: 'bg-line-soft',
-    direct: 'bg-brand-700',
-    pending: 'bg-pending',
-    ota: 'bg-portal-bar',
-    block: 'bg-blocked',
-};
-
-/**
- * Stato di una notte di un alloggio dai dati del calendario. Vendute: prenotazioni confermate ed eventi
- * attivi importati dalle OTA (escluse le eco delle nostre prenotazioni). In attesa: richieste da approvare
- * e prenotazioni in attesa di pagamento o di incasso, che tengono la data ma non sono vendute. A parità
- * di notte vince blocco, poi confermata, poi OTA, poi in attesa.
- */
-function nightOf(calendar: CalendarData | undefined, night: string): Night {
-    if (calendar === undefined) {
-        return 'free';
-    }
-
-    const active = calendar.occupancies.filter((o) => o.status === 'ACTIVE' && coversNight(o.check_in, o.check_out, night));
-    if (active.some((o) => o.kind === 'MANUAL_BLOCK')) {
-        return 'block';
-    }
-    if (active.some((o) => o.reservation?.status === 'CONFIRMED')) {
-        return 'direct';
-    }
-    if (calendar.external_events.some((e) => e.status === 'ACTIVE' && e.echo_kind !== 'CONFIRMED_ECHO' && coversNight(e.check_in, e.check_out, night))) {
-        return 'ota';
-    }
-
-    return active.length > 0 ? 'pending' : 'free';
 }
 
 /**
