@@ -5,6 +5,10 @@ import { pickDay } from './support/calendar';
 import { inDays } from './support/dates';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * Verifica pre-pilota (punto 9): flussi completi che gli spec di milestone non coprivano nella
@@ -95,7 +99,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('Verifica pre-pilota: flussi su telefono e desktop', () => {
     test.beforeEach(() => {
-        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
     });
 
     test('prenotazione immediata dal desktop, confermata dal pagamento simulato', async ({ browser }) => {

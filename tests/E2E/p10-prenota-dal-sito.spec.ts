@@ -6,6 +6,10 @@ import { pickDay } from './support/calendar';
 import { inDays } from './support/dates';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * M10 "Fai prenotare dal tuo sito" (ADR-0022), con i dati del seeder demo:
@@ -101,7 +105,7 @@ async function openReservation(page: Page, code: string): Promise<void> {
 }
 
 test.describe('M10 prenota dal tuo sito', () => {
-    test.skip(() => process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+    test.skip(() => process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
 
     test('10.1–10.2: pagina Prenotazioni dirette su computer e telefono', async ({ browser }) => {
         const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });

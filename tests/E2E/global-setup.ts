@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { demoToday } from './support/dates';
 import { E2E_ENV } from './support/environment';
 import { SCREENSHOT_DIR } from './support/screenshots';
+import { resetSharedState } from './support/state';
 
 /**
  * Database E2E dedicato (booking_engine_e2e) appena rigenerato: migrate:fresh con app_migrator
@@ -40,6 +41,8 @@ export default function globalSetup(): void {
     }
 
     process.env.E2E_DEMO_PASSWORD = password;
+    // Stato condiviso nuovo (support/state.ts): niente segreto MFA di esecuzioni precedenti.
+    resetSharedState({ E2E_DEMO_PASSWORD: password });
 
     // Issue #92: seeder e test devono contare i giorni dallo stesso "oggi" (fuso della struttura demo).
     const referenceDate = /(\d{4}-\d{2}-\d{2})\s*$/m.exec(output.split('\n').find((line) => line.includes('Data di riferimento')) ?? '')?.[1];

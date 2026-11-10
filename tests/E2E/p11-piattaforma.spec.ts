@@ -3,6 +3,10 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { artisan } from './support/artisan';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * M11 "Attivazione clienti e pagina del gestore" (ADR-0023), con i dati del seeder demo:
@@ -24,7 +28,7 @@ test.describe.configure({ mode: 'serial' });
 
 /** Per i test con l'accesso al pannello: il segreto MFA lo salva lo spec di M2 nello stesso processo. */
 function requireMfaSecret(): void {
-    test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+    test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
 }
 
 // Seconda struttura demo pubblicata (Casa Demo Stintino): solo da qui, gli spec precedenti contano una struttura.
