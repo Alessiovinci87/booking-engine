@@ -35,7 +35,7 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 - M7: verificata (ADR-0018 accettata); aperta solo con 7.3 (correzioni dal pilota).
 - M8 e M9: verificate e chiuse (ADR-0017 e ADR-0019 accettate).
 - M10: verificata e chiusa (ADR-0022 accettata).
-- M11: in sviluppo sul branch `m11-clienti-pagina-gestore` (ADR-0023 Proposta).
+- M11: verificata e chiusa (ADR-0023 accettata), con un'eccezione accettata: difetto preesistente della sessione dopo il cambio password (6.11), da correggere nel branch `fix-sessione-cambio-password`.
 - M12: pianificata (ADR-0024 Proposta, restyling approvato da Alessio il 10/11/2026); parte dopo la verifica di M11.
 - Campagna di verifica pre-pilota: unita; difetti #99–#102 decisi in ADR-0020 ([rapporto](reports/verifica-pre-pilota.md)).
 

@@ -1,6 +1,6 @@
 # ADR-0023 — Milestone M11 "Attivazione clienti e pagina del gestore"
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica di M11, 2026-11-10)
 - **Data**: 2026-11-10
 - **Autori**: Claude Code, su indicazione di Alessio
 - **Documenti di specifica toccati**: 01 ("Tenant", "Embed"), 02 (`users`, nuova tabella `tenant_invitations`), 07 (API della piattaforma, API pubblica del gestore), 08 ("Autenticazione e accesso", "Multi-tenancy"), 09 (requisito 1, DPA), 11 (M11)
@@ -164,5 +164,5 @@ Il gestore con più strutture, inoltre, non ha una pagina sua: ogni link porta a
 
 ## Aggiornamento della specifica
 
-- [ ] 01, 02, 07, 08 e 09 aggiornati con riferimento a questa ADR, quando viene accettata
-- [ ] Versione della specifica incrementata
+- [x] 01, 02, 07, 08 e 09 aggiornati con riferimento a questa ADR, quando viene accettata
+- [x] Versione della specifica incrementata (01 1.2, 02 1.6, 07 1.8, 08 1.8, 09 1.6)

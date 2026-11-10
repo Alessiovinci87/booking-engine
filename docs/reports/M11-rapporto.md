@@ -83,3 +83,8 @@ Criteri di uscita di M11 (11):
 
 ## Ore impiegate (stima) rispetto al previsto
 - Circa 2 giornate, in linea con il previsto.
+
+## Decisioni dopo la verifica (10/11/2026)
+- M11 approvata con l'eccezione accettata (difetto preesistente di 6.11). ADR-0023 **Accettata**; 01, 02, 07, 08 e 09 aggiornati.
+- La corsa della sessione dopo il cambio password e la robustezza della serie E2E (segreto MFA non solo in `process.env`) si correggono nel branch `fix-sessione-cambio-password`.
+- M12 non si apre ancora (ADR-0024 resta Proposta).
