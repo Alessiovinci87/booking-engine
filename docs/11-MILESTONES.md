@@ -36,7 +36,7 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 - M8 e M9: verificate e chiuse (ADR-0017 e ADR-0019 accettate).
 - M10: verificata e chiusa (ADR-0022 accettata).
 - M11: verificata e chiusa (ADR-0023 accettata), con un'eccezione accettata: difetto preesistente della sessione dopo il cambio password (6.11), da correggere nel branch `fix-sessione-cambio-password`.
-- M12: in corso (ADR-0024 Proposta, restyling approvato da Alessio il 10/11/2026, area della piattaforma aggiunta da Alessio lo stesso giorno), aperta dopo la verifica di M11.
+- M12: completata, in attesa della verifica ([rapporto](reports/M12-rapporto.md); ADR-0024 Proposta, restyling approvato da Alessio il 10/11/2026, area della piattaforma aggiunta da Alessio lo stesso giorno), aperta dopo la verifica di M11.
 - Campagna di verifica pre-pilota: unita; difetti #99–#102 decisi in ADR-0020 ([rapporto](reports/verifica-pre-pilota.md)).
 
 Le milestone dopo il pilota (abbonamenti, channel manager, adempimenti) si pianificano a giugno 2027 con lo stesso formato.
