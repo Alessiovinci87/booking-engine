@@ -216,16 +216,17 @@ function NewClientForm() {
                         {create.isPending ? t('common.wait') : t('platform.create')}
                     </button>
                 </div>
-                {create.isError && Object.keys(errors).length === 0 && (
-                    <div className="md:col-span-3">
-                        {needsReauth(create.error) ? (
-                            <ReauthPrompt onConfirmed={() => create.mutate()} onCancel={() => create.reset()} />
-                        ) : (
-                            <FormError message={errorMessage(create.error)} />
-                        )}
-                    </div>
-                )}
             </form>
+            {/* Fuori dal modulo: ReauthPrompt è un <form> e annidato riattiverebbe l'invio del modulo esterno. */}
+            {create.isError && Object.keys(errors).length === 0 && (
+                <div className="mt-4">
+                    {needsReauth(create.error) ? (
+                        <ReauthPrompt onConfirmed={() => create.mutate()} onCancel={() => create.reset()} />
+                    ) : (
+                        <FormError message={errorMessage(create.error)} />
+                    )}
+                </div>
+            )}
         </Section>
     );
 }
