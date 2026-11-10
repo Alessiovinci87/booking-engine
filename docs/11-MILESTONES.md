@@ -1,6 +1,6 @@
 # 11 — Piano di sviluppo a milestone
 
-Versione: 1.7 · Data: 09/11/2026 · Modifiche 1.7: milestone M10 "Fai prenotare dal tuo sito" ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) · 1.6: verifica di M7, M8 e M9 e campagna pre-pilota ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)); stato delle milestone · 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
+Versione: 1.8 · Data: 10/11/2026 · Modifiche 1.8: milestone M11 "Attivazione clienti e pagina del gestore" ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)) · 1.7: milestone M10 "Fai prenotare dal tuo sito" ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) · 1.6: verifica di M7, M8 e M9 e campagna pre-pilota ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)); stato delle milestone · 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
 
 Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta, nell'ordine indicato, e si passa alla successiva solo quando i criteri di uscita sono soddisfatti. Le decisioni tecniche sono già prese (specifica 01–10 e ADR-0006). Durante lo sviluppo non si discutono scelte, salvo i casi elencati in "Quando ci si ferma".
 
@@ -25,6 +25,7 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 | M8 | Qualità del frontend | dopo M7 (sviluppo anticipato, ADR-0017) | aspetto coerente, accessibilità, telefono, velocità, messaggi e testi; nessuna funzione nuova | M7 (senza 7.3) | pagina ospite e pannello per le demo ai gestori |
 | M9 | Nuovo pannello | dopo M8 (sviluppo anticipato, ADR-0019) | menu laterale, pagina "Oggi", prenotazioni con schede, calendari OTA guidati, pagine uniformi; nessun cambio del backend | M8 | pannello per le demo ai gestori |
 | M10 | Fai prenotare dal tuo sito | dopo M9 (sviluppo anticipato, ADR-0022) | pagina "Prenotazioni dirette": link con provenienza, pulsante HTML, calendario incorporabile ovunque, istruzioni, QR e cartoncino | M9 | il gestore porta gli ospiti alla sua pagina di prenotazione |
+| M11 | Attivazione clienti e pagina del gestore | dopo M10 (sviluppo anticipato, ADR-0023) | area della piattaforma separata dal pannello: clienti, invito del gestore, DPA; pagina del gestore con tutte le strutture | M10 | Alessio attiva un cliente dal browser; il gestore ha una pagina con tutte le sue strutture |
 
 **Stato al 09/11/2026** (tutto unito in `main`):
 
@@ -33,6 +34,7 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 - M7: verificata (ADR-0018 accettata); aperta solo con 7.3 (correzioni dal pilota).
 - M8 e M9: verificate e chiuse (ADR-0017 e ADR-0019 accettate).
 - M10: verificata e chiusa (ADR-0022 accettata).
+- M11: in sviluppo sul branch `m11-clienti-pagina-gestore` (ADR-0023 Proposta).
 - Campagna di verifica pre-pilota: unita; difetti #99–#102 decisi in ADR-0020 ([rapporto](reports/verifica-pre-pilota.md)).
 
 Le milestone dopo il pilota (abbonamenti, channel manager, adempimenti) si pianificano a giugno 2027 con lo stesso formato.
@@ -316,6 +318,24 @@ Alla fine apri la pull request e scrivi il rapporto di fine milestone.
 | 10.5 | QR code (bacon-qr-code, già presente) verso il link con `?da=qr`: download in PNG e SVG e cartoncino stampabile in PDF A6, in italiano e in inglese ("La prossima volta prenota direttamente: miglior prezzo, nessuna commissione"), con il nome della struttura. Test che il QR decodificato corrisponda al link |
 
 **Criteri di uscita:** test per ogni attività (provenienza salvata e mostrata, CSP per superficie, QR decodificato uguale al link, PDF A6); E2E della prenotazione dalla vista incorporata in un sito di prova con il gateway finto; zero violazioni axe serie o critiche sulle pagine nuove, su telefono e computer; testi solo da chiavi di traduzione; nessun dato dell'ospite nei link; rapporto con screenshot (pagina del pannello, pulsante, calendario incorporato nel sito di prova, cartoncino QR); CI verde; PR verso `main` senza merge, nessun deploy sullo staging prima della verifica.
+
+---
+
+## M11 — Attivazione clienti e pagina del gestore
+
+**Periodo:** dopo M10, in sviluppo anticipato.
+**Perché:** oggi un cliente si attiva solo da riga di comando, con una password provvisoria da consegnare a mano. Per i piloti serve un'area della piattaforma da cui creare un cliente, invitare il gestore (che sceglie password e MFA da solo) e registrare il DPA, senza che chi attiva i clienti veda i loro dati. Il gestore con più strutture ha bisogno di una pagina sua che le mostri tutte ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)).
+**Documenti:** 01 ("Tenant", "Embed"), 02 (`users`, `tenant_invitations`), 07 (API della piattaforma e API pubblica del gestore), 08 ("Autenticazione e accesso", "Multi-tenancy"), 09 (requisito 1), ADR-0016 (link monouso), ADR-0018 (operatori di supporto), ADR-0022 (vista incorporabile e provenienza).
+
+| # | Attività |
+|---|---|
+| 11.1 | Area della piattaforma `/app/piattaforma`, separata dal pannello dei gestori, visibile solo con il nuovo permesso `users.is_platform_admin` (distinto da `is_platform_operator`: chi attiva clienti non ottiene l'accesso ai loro dati). MFA verificata obbligatoria e password confermata (`reauth`) per ogni azione. Comando `platform:admin {email} [--remove]` |
+| 11.2 | Pagina "Clienti": elenco con stato (invitato, attivo, Stripe collegato, struttura pubblicata, DPA con data e versione) letto da una funzione `SECURITY DEFINER` con un elenco chiuso di campi; "Nuovo cliente" (nome dell'attività, email del gestore, slug con controllo di formato e unicità). Nessun dato degli ospiti nell'area; ogni azione nell'audit, senza dati personali |
+| 11.3 | Invito via email: link monouso di 72 ore (token nel frammento dell'indirizzo) per scegliere la password con `PasswordPolicy`, poi configurazione della MFA al primo accesso. Reinvio e annullamento. Fuori dalla produzione (staging, dove le email non partono) l'amministratore copia il link dalla pagina del cliente |
+| 11.4 | Registrazione del DPA (data e versione) dalla pagina del cliente. In produzione una struttura non si pubblica senza DPA; nello staging sì, con un avviso |
+| 11.5 | Pagina del gestore `/p/{cliente}` e vista incorporabile `/e/{cliente}` (come ADR-0022): strutture pubblicate con foto, località e "prezzo da", in italiano e inglese; con una sola struttura porta direttamente a quella. In "Prenotazioni dirette" il gestore con più strutture sceglie link, pulsante, calendario e QR della singola struttura o della pagina del gestore (anche con `?da=`) |
+
+**Criteri di uscita:** test per ogni attività; RLS e isolamento tra clienti testati anche per la nuova area (404 senza permesso, nessun dato degli ospiti nelle risposte della piattaforma); testi solo da chiavi di traduzione; zero violazioni axe sulle pagine nuove, su telefono e computer; rapporto M11 con screenshot; serie E2E completa con `--workers=1`; CI verde; PR verso `main` senza merge; nessun deploy sullo staging prima della verifica.
 
 ---
 
