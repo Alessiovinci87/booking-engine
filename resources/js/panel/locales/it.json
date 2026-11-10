@@ -73,7 +73,9 @@
         "conflictsNote_other": "{{count}} conflitti di calendario aperti",
         "calendarsNote_one": "{{count}} calendario importato non sincronizzato",
         "calendarsNote_other": "{{count}} calendari importati non sincronizzati",
-        "directBooking": "Prenotazioni dirette"
+        "directBooking": "Prenotazioni dirette",
+        "platform": "Area della piattaforma",
+        "groupPlatform": "Piattaforma"
     },
     "notFound": {
         "title": "Pagina non trovata",
@@ -1203,5 +1205,12 @@
                 "Mettilo dove gli ospiti lo vedono: ingresso, frigorifero, comodino o insieme alle chiavi."
             ]
         }
+    },
+    "platform": {
+        "area": "Area della piattaforma",
+        "nav": "Menu della piattaforma",
+        "clients": "Clienti",
+        "clientsIntro": "Da qui attivi i clienti della piattaforma: li crei, inviti il gestore e registri l'accordo sul trattamento dei dati. Qui non vedi i dati dei clienti né quelli dei loro ospiti.",
+        "backToPanel": "Il mio pannello"
     }
 }

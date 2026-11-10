@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Admin\GuestPrivacyController;
 use App\Http\Controllers\Api\V1\Admin\IcsFeedController;
 use App\Http\Controllers\Api\V1\Admin\MeController;
 use App\Http\Controllers\Api\V1\Admin\MetricsController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSessionController;
 use App\Http\Controllers\Api\V1\Admin\PricePreviewController;
 use App\Http\Controllers\Api\V1\Admin\PropertyController;
 use App\Http\Controllers\Api\V1\Admin\QuoteController;
@@ -64,6 +65,12 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
                 ->middleware('mfa')
                 ->name('admin.auth.password.change');
         });
+    });
+
+    // Area della piattaforma (11.1, ADR-0023): solo amministratori della piattaforma (404 per chiunque
+    // altro), MFA verificata, nessun contesto di tenant. Le azioni chiedono la password confermata.
+    Route::prefix('platform')->middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'platform.admin', 'throttle:admin'])->group(function (): void {
+        Route::get('session', PlatformSessionController::class)->name('admin.platform.session');
     });
 
     // L'Idempotency-Key (07, I9) precede il middleware tenant: la risposta si salva dopo il commit.

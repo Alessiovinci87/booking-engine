@@ -21,6 +21,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property CarbonImmutable|null $sessions_revoked_at
  * @property Locale $locale
  * @property bool $is_platform_operator operatore di piattaforma per l'accesso di supporto (7.5)
+ * @property bool $is_platform_admin amministratore della piattaforma: area clienti, senza accesso ai dati dei tenant (11.1)
  */
 #[PersonalData('email')]
 class User extends Authenticatable
@@ -51,6 +52,7 @@ class User extends Authenticatable
             'sessions_revoked_at' => 'immutable_datetime',
             'locale' => Locale::class,
             'is_platform_operator' => 'boolean',
+            'is_platform_admin' => 'boolean',
         ];
     }
 
