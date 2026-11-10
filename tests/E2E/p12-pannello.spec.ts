@@ -1,0 +1,127 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { pickDay } from './support/calendar';
+import { inDays } from './support/dates';
+import { snap } from './support/screenshots';
+import { restoreSharedState } from './support/state';
+import { secondsLeftInStep, totp } from './support/totp';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
+
+/*
+ * M12 "Restyling a card" (ADR-0024), pannello del gestore (12.3–12.7): azioni nelle card di "Oggi",
+ * calendario su computer e telefono, filtri delle prenotazioni, dettaglio, strutture e pagine restanti.
+ * Ogni snap() controlla anche axe (zero violazioni serie o critiche). Dopo gli spec di M2 (MFA) e di M11.
+ */
+
+const OWNER_EMAIL = 'proprietario.demo@example.test';
+const GUEST_PAGE = '/p/demo-alghero/casa-demo-alghero';
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 };
+
+test.describe.configure({ mode: 'serial' });
+
+async function signIn(page: Page): Promise<void> {
+    await page.goto('/app');
+    await page.getByLabel('Email').fill(OWNER_EMAIL);
+    await page.getByLabel('Password').fill(process.env.E2E_DEMO_PASSWORD ?? '');
+    await page.getByRole('button', { name: 'Accedi' }).click();
+    await page.waitForTimeout(secondsLeftInStep() * 1000 + 500);
+    await page.getByLabel('Codice a 6 cifre').fill(totp(process.env.E2E_DEMO_MFA_SECRET ?? ''));
+    await page.getByRole('button', { name: 'Verifica' }).click();
+    await expect(page).not.toHaveURL(/\/(login|mfa)/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+/** Richiesta dell'ospite sul Trilocale (su richiesta) con autorizzazione simulata: resta da approvare. */
+async function guestRequest(page: Page, firstName: string, lastName: string, from: number): Promise<void> {
+    await page.goto(GUEST_PAGE);
+    await page.getByTestId('unit-card').filter({ hasText: 'Trilocale Giardino' }).getByRole('link', { name: 'Scegli le date' }).click();
+    await pickDay(page, inDays(from));
+    await pickDay(page, inDays(from + 2));
+    await expect(page.getByTestId('price-total')).toHaveText(/€/);
+    await page.getByLabel('Nome', { exact: true }).fill(firstName);
+    await page.getByLabel('Cognome', { exact: true }).fill(lastName);
+    await page.getByLabel('Email', { exact: true }).fill(`${firstName.toLowerCase()}.${lastName.toLowerCase()}@example.test`);
+    await page.getByLabel('Telefono', { exact: true }).fill('+39 333 000 0312');
+    await page.locator('select[name="country_code"]').selectOption('IT');
+    await page.locator('input[name="accept_terms"]').check();
+    await page.locator('input[name="accept_privacy"]').check();
+    await page.getByRole('button', { name: 'Invia la richiesta e autorizza il pagamento' }).click();
+    await expect(page.getByRole('heading', { name: 'Pagamento simulato' })).toBeVisible();
+    await page.getByRole('button', { name: 'Pagamento riuscito' }).click();
+    await expect(page.getByTestId('reservation-status')).toHaveAttribute('data-status', 'AWAITING_APPROVAL', { timeout: 15_000 });
+}
+
+/** Nessuno scorrimento orizzontale della pagina (12.1): in caso contrario elenca gli elementi che sbordano. */
+async function expectNoHorizontalScroll(page: Page): Promise<void> {
+    const overflow = await page.evaluate(() => {
+        const width = document.documentElement.clientWidth;
+        const offenders = [...document.querySelectorAll<HTMLElement>('body *')]
+            .filter((el) => el.getBoundingClientRect().right > width + 1 && el.getClientRects().length > 0)
+            .filter((el) => getComputedStyle(el).position !== 'fixed')
+            .slice(0, 8)
+            .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 80)} → ${Math.round(el.getBoundingClientRect().right)}`);
+
+        return { scroll: document.documentElement.scrollWidth, width, offenders };
+    });
+    expect(overflow.scroll, overflow.offenders.join('\n')).toBeLessThanOrEqual(overflow.width);
+}
+
+test.describe('M12 pannello a card', () => {
+    test.skip(() => process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
+
+    test('12.3: "Oggi" a card, con Approva e Rifiuta nella card della richiesta', async ({ browser }) => {
+        const guestContext = await browser.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome' });
+        await guestRequest(await guestContext.newPage(), 'Nadia', 'Cardtest', 120);
+        await guestContext.close();
+
+        const context = await browser.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome', viewport: DESKTOP });
+        const page = await context.newPage();
+        await signIn(page);
+        await expect(page.getByRole('heading', { name: 'Oggi', level: 1 })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+
+        for (const kpi of ['kpi-arrivals', 'kpi-departures', 'kpi-todo', 'kpi-occupancy', 'kpi-revenue']) {
+            await expect(page.getByTestId(kpi)).toBeVisible();
+        }
+        await expect(page.getByTestId('kpi-occupancy').getByRole('progressbar')).toHaveAttribute('aria-valuenow', /^\d+$/);
+        await expect(page.getByTestId('today-property').first()).toBeVisible();
+
+        const card = page.getByTestId('today-todo').filter({ hasText: 'Nadia Cardtest' });
+        await expect(card).toBeVisible();
+        await expect(card.getByText('Da approvare')).toBeVisible();
+
+        // "Approva" apre la stessa conferma del dettaglio, con l'avviso sulle OTA; "Annulla" non cambia nulla.
+        await card.getByTestId('today-approve').click();
+        await expect(card.getByTestId('today-action-form')).toContainText('Prima di approvare controlla Booking.com e Airbnb');
+        await snap(page, 'm12-oggi-approva');
+        await card.getByRole('button', { name: 'Annulla' }).click();
+        await expect(card.getByTestId('today-action-form')).toHaveCount(0);
+
+        // "Rifiuta" con il motivo facoltativo, dallo stesso endpoint del dettaglio.
+        await card.getByTestId('today-reject').click();
+        await card.getByLabel('Motivo (facoltativo, solo per il pannello)').fill('Date non disponibili (test M12)');
+        await card.getByTestId('today-action-form').getByRole('button', { name: 'Rifiuta' }).click();
+        await expect(page.getByTestId('toasts')).toContainText('Richiesta rifiutata');
+        await expect(page.getByTestId('today-todo').filter({ hasText: 'Nadia Cardtest' })).toHaveCount(0);
+        await snap(page, 'm12-oggi');
+
+        // La prenotazione è davvero rifiutata.
+        await page.goto('/app/prenotazioni?status=REJECTED');
+        await expect(page.getByText('Nadia Cardtest').first()).toBeVisible();
+
+        // Telefono: tre card compatte, la richiesta con le azioni.
+        await page.setViewportSize(PHONE);
+        await page.goto('/app');
+        await page.waitForLoadState('networkidle');
+        for (const kpi of ['kpi-arrivals-phone', 'kpi-departures-phone', 'kpi-todo-phone']) {
+            await expect(page.getByTestId(kpi)).toBeVisible();
+        }
+        await expect(page.getByTestId('kpi-occupancy')).toBeHidden();
+        await expectNoHorizontalScroll(page);
+        await snap(page, 'm12-oggi-telefono');
+        await context.close();
+    });
+});

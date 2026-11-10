@@ -1,12 +1,13 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { Badge, Card, IconTile, ProgressBar, StatCard, stretchedLinkClass } from '../../shared/ui';
 import { adminApi } from '../api/admin';
 import { api } from '../api/client';
 import { metricsApi } from '../api/metrics';
 import { type CalendarData, reservationsApi } from '../api/reservations';
+import { ApprovalActions } from '../components/ApprovalActions';
 import { Loading, primaryButton, secondaryButton } from '../components/Form';
 import { Icon } from '../components/icons';
 import { PageHeader, pageClass } from '../components/PageHeader';
@@ -32,6 +33,8 @@ interface Todo {
     text: string;
     to: string;
     action: string;
+    /** Richiesta da approvare: "Approva" e "Rifiuta" nella card (12.3). */
+    approval: string | null;
 }
 
 interface Movement {
@@ -42,19 +45,16 @@ interface Movement {
     unit: string;
     detail: string;
     to: string;
+    ota: boolean;
 }
 
-const todoTones: Record<Tone, { card: string; tag: string }> = {
-    warning: { card: 'border-amber-200', tag: 'bg-warning-soft text-warning' },
-    danger: { card: 'border-red-200', tag: 'bg-danger-soft text-danger' },
-};
-
+/** Colori delle notti come nel calendario (12.4): diretta, portali, in attesa, blocco; sempre con la parola. */
 const nightColors: Record<Night, string> = {
-    free: 'bg-surface-muted',
+    free: 'bg-line-soft',
     direct: 'bg-brand-700',
-    pending: 'bg-amber-400',
-    ota: 'bg-blue-600',
-    block: 'bg-slate-400',
+    pending: 'bg-pending',
+    ota: 'bg-portal-bar',
+    block: 'bg-blocked',
 };
 
 /**
@@ -82,20 +82,10 @@ function nightOf(calendar: CalendarData | undefined, night: string): Night {
     return active.length > 0 ? 'pending' : 'free';
 }
 
-function Kpi({ label, value, note, testId }: { label: string; value: ReactNode; note: ReactNode; testId: string }) {
-    return (
-        <div className="rounded-card border border-line-soft bg-surface p-4 shadow-card" data-testid={testId}>
-            <p className="text-sm text-muted">{label}</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{value}</p>
-            <p className="mt-1 text-xs text-muted">{note}</p>
-        </div>
-    );
-}
-
 /**
- * Pagina iniziale del pannello (9.2, ADR-0019): cosa aspetta il gestore, i numeri del giorno, arrivi
- * e partenze, occupazione dei prossimi 14 giorni. Solo API esistenti: prenotazioni, conflitti,
- * calendari importati, calendario per alloggio e metriche.
+ * Pagina iniziale del pannello (12.3, ADR-0024; contenuti di 9.2): card numeriche, "Da fare" con l'azione
+ * nella card, arrivi e partenze, occupazione dei prossimi 14 giorni per struttura. Solo API esistenti:
+ * prenotazioni, conflitti, calendari importati, calendario per alloggio e metriche.
  */
 export function TodayPage() {
     const { t } = useTranslation();
@@ -129,16 +119,18 @@ export function TodayPage() {
     const todos: Todo[] = [
         ...alerts.actions.rows.map((row): Todo => {
             const deadline = row.approval_deadline ?? row.decision_deadline ?? row.recovery_deadline;
+            const title = `${row.guest.first_name} ${row.guest.last_name} · ${row.unit.name}`;
 
             return {
                 key: `r-${row.id}`,
                 tone: row.status === 'CAPTURE_FAILED' ? 'danger' : 'warning',
                 tag: t(`reservationStatus.${row.status}`),
                 when: deadline ? t('today.deadline', { time: formatDateTime(deadline) }) : null,
-                title: `${row.guest.first_name} ${row.guest.last_name} · ${row.unit.name}`,
+                title,
                 text: t('today.stay', { from: formatDate(row.check_in), to: formatDate(row.check_out), nights: row.nights, count: row.nights, amount: formatMoney(row.contract_total) }),
                 to: `/prenotazioni/${row.id}`,
                 action: row.status === 'AWAITING_APPROVAL' ? t('today.decide') : t('today.openReservation'),
+                approval: row.status === 'AWAITING_APPROVAL' ? row.id : null,
             };
         }),
         ...alerts.conflictList.map(
@@ -151,6 +143,7 @@ export function TodayPage() {
                 text: t('today.conflictText'),
                 to: '/conflitti',
                 action: t('today.resolveConflict'),
+                approval: null,
             }),
         ),
         ...alerts.unhealthyCalendars.map(
@@ -163,6 +156,7 @@ export function TodayPage() {
                 text: t('today.calendarText'),
                 to: `/calendari?unit=${calendar.unit_id}`,
                 action: t('today.checkCalendar'),
+                approval: null,
             }),
         ),
     ];
@@ -193,6 +187,7 @@ export function TodayPage() {
                         unit: unit.name,
                         detail: `${guests} · ${t(`reservationStatus.${reservation.status}`)}`,
                         to: `/prenotazioni/${reservation.id}`,
+                        ota: false,
                     });
                 }
             }
@@ -216,6 +211,7 @@ export function TodayPage() {
                         unit: unit.name,
                         detail: t('today.fromImported'),
                         to: `/calendario?unit=${unit.id}`,
+                        ota: true,
                     });
                 }
             }
@@ -227,22 +223,28 @@ export function TodayPage() {
 
     const arrivalsToday = movements.filter((m) => m.kind === 'arrival' && m.day === day).length;
     const departuresToday = movements.filter((m) => m.kind === 'departure' && m.day === day).length;
+    const arrivalsTomorrow = movements.filter((m) => m.kind === 'arrival' && m.day === tomorrow).length;
+    const departuresTomorrow = movements.filter((m) => m.kind === 'departure' && m.day === tomorrow).length;
 
     // Griglia dei prossimi 14 giorni e occupazione del periodo: vendute / disponibili (notti non bloccate);
     // le notti in attesa si contano a parte e non entrano nelle vendute.
     const nights = Array.from({ length: GRID_DAYS }, (_, i) => addDays(day, i));
-    const lanes = options.map(({ unit }, index) => ({ unit, nights: nights.map((night) => nightOf(calendars[index]?.data, night)) }));
-    const count = (kinds: Night[]) => lanes.reduce((sum, lane) => sum + lane.nights.filter((n) => kinds.includes(n)).length, 0);
+    const lanes = options.map(({ unit, property }, index) => ({ unit, property, nights: nights.map((night) => nightOf(calendars[index]?.data, night)) }));
+    const count = (kinds: Night[], list = lanes) => list.reduce((sum, lane) => sum + lane.nights.filter((n) => kinds.includes(n)).length, 0);
     const sold = count(['direct', 'ota']);
     const pending = count(['pending']);
     const available = lanes.reduce((sum, lane) => sum + lane.nights.filter((n) => n !== 'block').length, 0);
     const occupancy = available === 0 ? 0 : Math.round((sold / available) * 100);
+    const groups = (properties.data?.data ?? [])
+        .map((property) => ({ property, lanes: lanes.filter((lane) => lane.property.id === property.id) }))
+        .filter((group) => group.lanes.length > 0);
 
     const hour = new Date().getHours();
     const property = properties.data?.data.length === 1 ? properties.data.data[0] : undefined;
     const bookingPage = property && me.data ? `/p/${me.data.tenant.slug}/${property.slug}` : null;
     const shownTodos = todos.slice(0, TODO_LIMIT);
     const weekday = new Intl.DateTimeFormat('it-IT', { weekday: 'short' });
+    const revenue = metrics.data ? formatMoney({ amount_cents: metrics.data.data.direct_revenue_cents, currency: metrics.data.data.currency }) : '…';
 
     return (
         <main className={pageClass}>
@@ -252,15 +254,15 @@ export function TodayPage() {
                 actions={
                     <>
                         {bookingPage && (
-                            <a href={bookingPage} target="_blank" rel="noopener" className={`${secondaryButton} inline-flex items-center gap-2`}>
+                            <a href={bookingPage} target="_blank" rel="noopener" className={`${secondaryButton} hidden sm:inline-flex`}>
                                 <Icon name="external" size={16} />
                                 {t('today.bookingPage')}
                             </a>
                         )}
-                        <Link to="/preventivi" className={secondaryButton}>
+                        <Link to="/preventivi" className={`${secondaryButton} hidden sm:inline-flex`}>
                             {t('today.newQuote')}
                         </Link>
-                        <Link to="/prenotazioni/nuova" className={`${primaryButton} inline-flex items-center gap-2`}>
+                        <Link to="/prenotazioni/nuova" className={primaryButton}>
                             <Icon name="plus" size={16} />
                             {t('today.newReservation')}
                         </Link>
@@ -268,132 +270,180 @@ export function TodayPage() {
                 }
             />
 
-            <section aria-labelledby="today-todo" className="space-y-3">
-                <h2 id="today-todo" className="text-base font-semibold text-ink">
-                    {t('today.todo')} <span className="font-medium text-muted">· {todos.length}</span>
-                </h2>
-                {todos.length === 0 ? (
-                    <p className="flex items-center gap-2 rounded-card border border-line-soft bg-surface p-4 text-sm text-success" data-testid="today-all-clear">
-                        <Icon name="check" />
-                        {t('today.allClear')}
-                    </p>
-                ) : (
-                    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        {shownTodos.map((todo) => (
-                            <li key={todo.key} className={`flex flex-col gap-2.5 rounded-card border bg-surface p-4 shadow-card ${todoTones[todo.tone].card}`} data-testid="today-todo">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${todoTones[todo.tone].tag}`}>{todo.tag}</span>
-                                    {todo.when && <span className="text-xs text-muted">{todo.when}</span>}
-                                </div>
-                                <div>
-                                    <p className="font-semibold text-ink">{todo.title}</p>
-                                    <p className="mt-0.5 text-sm text-muted">{todo.text}</p>
-                                </div>
-                                <Link to={todo.to} className={`${todo.tone === 'danger' ? primaryButton : secondaryButton} mt-auto self-start`}>
-                                    {todo.action}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                {todos.length > TODO_LIMIT && <p className="text-sm text-muted">{t('today.more', { count: todos.length - TODO_LIMIT })}</p>}
+            {/* Telefono: tre card compatte; da 640 px le card numeriche complete. */}
+            <section aria-label={t('today.numbers')} className="grid grid-cols-3 gap-2 sm:hidden">
+                <StatCard compact label={t('today.arrivals')} value={arrivalsToday} testId="kpi-arrivals-phone" />
+                <StatCard compact label={t('today.departures')} value={departuresToday} testId="kpi-departures-phone" />
+                <StatCard compact label={t('today.todo')} value={todos.length} tone={todos.length > 0 ? 'warning' : 'default'} testId="kpi-todo-phone" />
             </section>
-
-            <section aria-label={t('today.numbers')} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <Kpi label={t('today.arrivalsToday')} value={arrivalsToday} note={t('today.tomorrowCount', { count: movements.filter((m) => m.kind === 'arrival' && m.day === tomorrow).length })} testId="kpi-arrivals" />
-                <Kpi label={t('today.departuresToday')} value={departuresToday} note={t('today.tomorrowCount', { count: movements.filter((m) => m.kind === 'departure' && m.day === tomorrow).length })} testId="kpi-departures" />
-                <Kpi label={t('today.occupancy')} value={`${occupancy}%`} note={t('today.nightsSold', { sold, available, pending })} testId="kpi-occupancy" />
-                <Kpi
-                    label={t('today.revenue')}
-                    value={metrics.data ? formatMoney({ amount_cents: metrics.data.data.direct_revenue_cents, currency: metrics.data.data.currency }) : '…'}
-                    note={metrics.data ? t('today.revenueNote', { count: metrics.data.data.reservations }) : ''}
-                    testId="kpi-revenue"
+            <section aria-label={t('today.numbers')} className="hidden gap-4 sm:grid sm:grid-cols-2 xl:grid-cols-5">
+                <StatCard label={t('today.arrivalsToday')} value={arrivalsToday} hint={t('today.tomorrowCount', { count: arrivalsTomorrow })} testId="kpi-arrivals" />
+                <StatCard label={t('today.departuresToday')} value={departuresToday} hint={t('today.tomorrowCount', { count: departuresTomorrow })} testId="kpi-departures" />
+                <StatCard
+                    label={t('today.todo')}
+                    value={todos.length}
+                    tone={todos.length > 0 ? 'warning' : 'default'}
+                    hint={todos.length > 0 ? t('today.todoHint', { count: alerts.actions.count }) : t('today.todoNone')}
+                    testId="kpi-todo"
                 />
+                <StatCard label={t('today.occupancy')} value={`${occupancy}%`} hint={t('today.nightsSold', { sold, available, pending })} testId="kpi-occupancy">
+                    <ProgressBar value={occupancy} label={t('today.occupancyBar', { occupancy })} />
+                </StatCard>
+                <StatCard label={t('today.revenue')} value={revenue} hint={metrics.data ? t('today.revenueNote', { count: metrics.data.data.reservations }) : ''} testId="kpi-revenue" />
             </section>
 
-            <div className="grid gap-4 xl:grid-cols-5">
-                <section aria-labelledby="today-moves" className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card xl:col-span-2">
-                    <div className="flex items-center justify-between border-b border-line-soft px-4 py-3">
-                        <h2 id="today-moves" className="text-base font-semibold text-ink">
-                            {t('today.movements')}
-                        </h2>
-                        <span className="text-sm text-muted">{t('today.movementsWhen')}</span>
-                    </div>
-                    {movements.length === 0 ? (
-                        <p className="px-4 py-6 text-sm text-muted">{t('today.noMovements')}</p>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+                <Card
+                    title={
+                        <>
+                            {t('today.todo')} <span className="font-medium text-muted">· {todos.length}</span>
+                        </>
+                    }
+                    actions={
+                        alerts.actions.count > 0 ? (
+                            <Link to="/prenotazioni?status=AWAITING_APPROVAL&status=CAPTURE_FAILED" className="text-sm font-semibold text-brand-800 hover:underline">
+                                {t('today.seeAll')}
+                            </Link>
+                        ) : undefined
+                    }
+                    testId="today-todo-card"
+                >
+                    {todos.length === 0 ? (
+                        <p className="flex items-center gap-2 text-sm text-success" data-testid="today-all-clear">
+                            <Icon name="check" />
+                            {t('today.allClear')}
+                        </p>
                     ) : (
-                        <ul>
-                            {movements.map((move) => (
-                                <li key={move.key} className="border-b border-line-soft last:border-b-0" data-testid="today-movement">
-                                    <Link to={move.to} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
-                                        <span className={`w-20 shrink-0 rounded-control py-1 text-center text-xs font-bold ${move.kind === 'arrival' ? 'bg-brand-50 text-brand-800' : 'bg-surface-muted text-ink'}`}>
-                                            {t(move.kind === 'arrival' ? 'today.arrival' : 'today.departure')}
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate font-semibold text-ink">{move.guest}</span>
-                                            <span className="block truncate text-sm text-muted">
-                                                {move.unit} · {move.detail}
-                                            </span>
-                                        </span>
-                                        <span className="shrink-0 text-sm text-muted">{t(move.day === day ? 'today.today' : 'today.tomorrow')}</span>
-                                    </Link>
+                        <ul className="space-y-3">
+                            {shownTodos.map((todo) => (
+                                <li key={todo.key} className={`flex flex-col gap-2.5 rounded-[0.875rem] border p-3.5 ${todo.tone === 'danger' ? 'border-red-200' : 'border-line-soft'}`} data-testid="today-todo">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Badge tone={todo.tone}>{todo.tag}</Badge>
+                                        {todo.when && <span className={`text-sm ${todo.tone === 'warning' ? 'text-warning' : 'text-muted'}`}>{todo.when}</span>}
+                                    </div>
+                                    {todo.approval !== null ? (
+                                        <>
+                                            <div>
+                                                <Link to={todo.to} className="font-semibold text-ink hover:underline">
+                                                    {todo.title}
+                                                </Link>
+                                                <p className="mt-0.5 text-sm text-muted">{todo.text}</p>
+                                            </div>
+                                            <ApprovalActions reservationId={todo.approval} label={todo.title} />
+                                        </>
+                                    ) : (
+                                        <div className="flex items-center gap-3">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="font-semibold text-ink">{todo.title}</p>
+                                                <p className="mt-0.5 text-sm text-muted">{todo.text}</p>
+                                            </div>
+                                            <Link to={todo.to} className="inline-flex min-h-tap shrink-0 items-center gap-1 text-sm font-semibold text-brand-800 hover:underline">
+                                                {todo.action}
+                                                <Icon name="chevron" size={16} />
+                                            </Link>
+                                        </div>
+                                    )}
                                 </li>
                             ))}
                         </ul>
                     )}
-                </section>
+                    {todos.length > TODO_LIMIT && <p className="mt-3 text-sm text-muted">{t('today.more', { count: todos.length - TODO_LIMIT })}</p>}
+                </Card>
 
-                <section aria-labelledby="today-grid" className="space-y-3 rounded-card border border-line-soft bg-surface p-4 shadow-card xl:col-span-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 id="today-grid" className="text-base font-semibold text-ink">
-                            {t('today.next14')}
-                        </h2>
-                        <ul className="flex flex-wrap gap-3 text-xs text-ink" aria-label={t('today.legend')}>
-                            {(['direct', 'ota', 'pending', 'block'] as const).map((kind) => (
-                                <li key={kind} className="flex items-center gap-1.5">
-                                    <span aria-hidden="true" className={`size-3 rounded-sm ${nightColors[kind]}`} />
-                                    {t(`today.night.${kind}`)}
+                <Card title={t('today.movements')} actions={<span className="text-sm text-muted">{t('today.movementsWhen')}</span>} testId="today-moves">
+                    {movements.length === 0 ? (
+                        <p className="text-sm text-muted">{t('today.noMovements')}</p>
+                    ) : (
+                        <ul className="-my-2.5">
+                            {movements.map((move) => (
+                                <li key={move.key} className="relative flex items-center gap-3 border-b border-surface-muted py-2.5 last:border-b-0" data-testid="today-movement">
+                                    <IconTile tone={move.kind === 'arrival' ? 'brand' : 'neutral'}>
+                                        <Icon name={move.kind === 'arrival' ? 'arrowIn' : 'arrowOut'} size={20} />
+                                    </IconTile>
+                                    <div className="min-w-0 flex-1">
+                                        <Link to={move.to} className={`${stretchedLinkClass} block truncate`}>
+                                            {move.guest} · {move.unit}
+                                        </Link>
+                                        <p className="truncate text-sm text-muted">
+                                            {t(move.kind === 'arrival' ? 'today.arrival' : 'today.departure')} · {move.detail}
+                                        </p>
+                                    </div>
+                                    <span className="flex shrink-0 flex-col items-end gap-1">
+                                        {move.ota && <Badge tone="portal">{t('today.portal')}</Badge>}
+                                        <span className="text-sm text-muted">{t(move.day === day ? 'today.today' : 'today.tomorrow')}</span>
+                                    </span>
                                 </li>
                             ))}
                         </ul>
-                    </div>
-                    {/* Regione focalizzabile: su schermi stretti la griglia scorre anche da tastiera (WCAG 2.1.1). */}
-                    <div className="overflow-x-auto rounded-control" role="region" aria-label={t('today.gridCaption')} tabIndex={0}>
-                        <table className="w-full min-w-[36rem] border-separate border-spacing-1 text-center" data-testid="today-grid">
-                            <caption className="sr-only">{t('today.gridCaption')}</caption>
-                            <thead>
-                                <tr className="text-xs text-muted">
-                                    <th scope="col" className="w-36 text-left font-medium">
-                                        <span className="sr-only">{t('today.unit')}</span>
-                                    </th>
-                                    {nights.map((night, i) => (
-                                        <th key={night} scope="col" className={`font-medium ${i === 0 ? 'text-brand-800' : ''}`}>
-                                            <span className="block">{weekday.format(fromIsoDate(night))}</span>
-                                            <span className="block text-sm">{fromIsoDate(night).getDate()}</span>
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {lanes.map((lane) => (
-                                    <tr key={lane.unit.id}>
-                                        <th scope="row" className="max-w-36 truncate text-left text-sm font-semibold text-ink">
-                                            {lane.unit.name}
-                                        </th>
-                                        {lane.nights.map((night, i) => (
-                                            <td key={nights[i]} title={t(`today.night.${night}`)} data-night={night}>
-                                                <span aria-hidden="true" className={`block h-7 rounded-md ${nightColors[night]}`} />
-                                                <span className="sr-only">{t(`today.night.${night}`)}</span>
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                    <p className="text-sm text-muted">{t('today.occupancyLine', { occupancy, sold, available, pending })}</p>
-                </section>
+                    )}
+                </Card>
             </div>
+
+            <Card
+                title={t('today.next14')}
+                actions={
+                    <ul className="flex flex-wrap gap-3.5 text-sm text-muted" aria-label={t('today.legend')}>
+                        {(['direct', 'ota', 'pending', 'block', 'free'] as const).map((kind) => (
+                            <li key={kind} className="flex items-center gap-1.5">
+                                <span aria-hidden="true" className={`size-2.5 rounded-[3px] ${nightColors[kind]}`} />
+                                {t(`today.night.${kind}`)}
+                            </li>
+                        ))}
+                    </ul>
+                }
+                testId="today-occupancy"
+            >
+                {/* Regione focalizzabile: su schermi stretti la griglia scorre anche da tastiera (WCAG 2.1.1). */}
+                <div className="relative overflow-x-auto" role="region" aria-label={t('today.gridCaption')} tabIndex={0}>
+                    <table className="w-full min-w-[36rem] border-separate border-spacing-[3px] text-center" data-testid="today-grid">
+                        <caption className="sr-only">{t('today.gridCaption')}</caption>
+                        <thead>
+                            <tr className="text-xs text-muted">
+                                <th scope="col" className="w-40 text-left font-medium">
+                                    <span className="sr-only">{t('today.unit')}</span>
+                                </th>
+                                {nights.map((night, i) => (
+                                    <th key={night} scope="col" className={`font-medium ${i === 0 ? 'text-brand-800' : ''}`}>
+                                        <span className="block">{weekday.format(fromIsoDate(night))}</span>
+                                        <span className="block text-sm">{fromIsoDate(night).getDate()}</span>
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        {groups.map((group) => {
+                            const groupSold = count(['direct', 'ota'], group.lanes);
+                            const groupNights = group.lanes.length * GRID_DAYS;
+
+                            return (
+                                <tbody key={group.property.id} data-testid="today-property">
+                                    {groups.length > 1 && (
+                                        <tr>
+                                            <th scope="colgroup" colSpan={GRID_DAYS + 1} className="pt-3 text-left text-sm font-semibold text-ink">
+                                                {group.property.name} <span className="font-normal text-muted">· {t('today.propertyNights', { sold: groupSold, total: groupNights })}</span>
+                                            </th>
+                                        </tr>
+                                    )}
+                                    {group.lanes.map((lane) => (
+                                        <tr key={lane.unit.id}>
+                                            <th scope="row" className="max-w-40 truncate pr-2 text-left text-sm font-semibold text-ink">
+                                                {lane.unit.name}
+                                            </th>
+                                            {lane.nights.map((night, i) => (
+                                                <td key={nights[i]} title={t(`today.night.${night}`)} data-night={night}>
+                                                    <span aria-hidden="true" className={`block h-[1.375rem] rounded ${nightColors[night]}`} />
+                                                    <span className="sr-only">{t(`today.night.${night}`)}</span>
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            );
+                        })}
+                    </table>
+                </div>
+                <p className="mt-3 text-sm text-muted">{t('today.occupancyLine', { occupancy, sold, available, pending })}</p>
+            </Card>
+
         </main>
     );
 }

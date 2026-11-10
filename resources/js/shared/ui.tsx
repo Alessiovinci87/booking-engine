@@ -140,7 +140,7 @@ export interface PillOption<T extends string> {
  */
 export function PillFilter<T extends string>({ label, options, value, onChange, testId }: { label: string; options: PillOption<T>[]; value: T; onChange: (value: T) => void; testId?: string }) {
     return (
-        <div role="group" aria-label={label} className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap sm:overflow-visible" data-testid={testId}>
+        <div role="group" aria-label={label} className="relative -mx-1 flex gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap sm:overflow-visible" data-testid={testId}>
             {options.map((option) => {
                 const active = option.value === value;
 
@@ -280,7 +280,7 @@ export function EmptyState({ title, body, action, testId }: { title: string; bod
 /** Tabella con scorrimento orizzontale nel suo riquadro (mai della pagina) e didascalia per gli screen reader. */
 export function DataTable({ caption, children, testId }: { caption: string; children: ReactNode; testId?: string }) {
     return (
-        <div className="overflow-x-auto rounded-tile bg-surface shadow-tile">
+        <div className="relative overflow-x-auto rounded-tile bg-surface shadow-tile">
             <table className="min-w-full divide-y divide-line-soft bg-surface text-left text-sm" data-testid={testId}>
                 <caption className="sr-only">{caption}</caption>
                 {children}

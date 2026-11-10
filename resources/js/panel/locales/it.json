@@ -1009,7 +1009,18 @@
             "ota": "Prenotazione da OTA",
             "block": "Blocco manuale"
         },
-        "occupancyLine": "Occupazione dei prossimi 14 giorni: {{occupancy}}% · {{sold}} notti vendute (confermate e OTA) su {{available}} disponibili · {{pending}} in attesa, non contate"
+        "occupancyLine": "Occupazione dei prossimi 14 giorni: {{occupancy}}% · {{sold}} notti vendute (confermate e OTA) su {{available}} disponibili · {{pending}} in attesa, non contate",
+        "arrivals": "Arrivi",
+        "departures": "Partenze",
+        "todoHint_one": "{{count}} prenotazione aspetta una tua risposta",
+        "todoHint_other": "{{count}} prenotazioni aspettano una tua risposta",
+        "todoNone": "Niente in sospeso",
+        "occupancyBar": "Occupazione a 14 giorni: {{occupancy}}%",
+        "seeAll": "Vedi tutto",
+        "approved": "Richiesta approvata: la prenotazione si conferma quando arriva l'esito dell'incasso.",
+        "rejected": "Richiesta rifiutata: le date sono di nuovo libere.",
+        "portal": "Portale",
+        "propertyNights": "{{sold}} notti vendute su {{total}}"
     },
     "directSource": {
         "label": "Provenienza",
