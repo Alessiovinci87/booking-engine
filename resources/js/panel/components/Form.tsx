@@ -100,6 +100,7 @@ export function TextInput({
     value: string;
     onChange: (value: string) => void;
     type?: string;
+    id?: string;
     placeholder?: string;
     required?: boolean;
     inputMode?: 'numeric' | 'decimal' | 'text' | 'email' | 'tel' | 'url';

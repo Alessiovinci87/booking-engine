@@ -198,5 +198,13 @@
         "privacy": "I tuoi dati",
         "privacyText": "Li riceve la struttura per gestire la prenotazione, come spiega la sua <privacyLink>informativa privacy</privacyLink>.",
         "questions": "Domande prima di prenotare?"
+    },
+    "tenant": {
+        "intro_one": "Una struttura in cui soggiornare.",
+        "intro_other": "{{count}} strutture in cui soggiornare: scegli la tua.",
+        "listLabel": "Strutture",
+        "priceFrom": "A partire da {{price}} a notte",
+        "open": "Vedi {{name}}",
+        "notFound": "Questa pagina non è disponibile."
     }
 }

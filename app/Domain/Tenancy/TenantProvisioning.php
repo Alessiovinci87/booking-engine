@@ -42,9 +42,14 @@ final class TenantProvisioning
     }
 
     /**
+     * Con $actor l'audit registra chi ha creato il cliente (amministratore della piattaforma, 11.2);
+     * senza, il comando interno (SYSTEM). $afterCreate gira nella stessa transazione, nel contesto del
+     * nuovo tenant (invito, 11.3).
+     *
+     * @param  (callable(Tenant, User, TenantMember): void)|null  $afterCreate
      * @return array{tenant: Tenant, owner: User}
      */
-    public function create(string $slug, string $name, string $ownerEmail, string $password): array
+    public function create(string $slug, string $name, string $ownerEmail, string $password, ?AuditActor $actor = null, ?callable $afterCreate = null): array
     {
         if (! self::slugIsValid($slug)) {
             throw TenantProvisioningFailed::invalidSlug();
@@ -60,7 +65,9 @@ final class TenantProvisioning
 
         $tenantId = (string) Str::uuid7();
 
-        return $this->tenantContext->run($tenantId, function () use ($tenantId, $slug, $name, $ownerEmail, $password): array {
+        $actor ??= AuditActor::system();
+
+        return $this->tenantContext->run($tenantId, function () use ($tenantId, $slug, $name, $ownerEmail, $password, $actor, $afterCreate): array {
             $owner = new User;
             $owner->forceFill([
                 'email' => User::normalizeEmail($ownerEmail),
@@ -73,8 +80,12 @@ final class TenantProvisioning
             $member = new TenantMember;
             $member->forceFill(['user_id' => $owner->id, 'role' => MemberRole::OWNER])->save();
 
-            $this->audit->record('tenant.created', 'tenant', $tenantId, ['slug' => $slug], actor: AuditActor::system());
-            $this->audit->record('tenant_member.created', 'tenant_member', $member->id, ['role' => MemberRole::OWNER->value], actor: AuditActor::system());
+            $this->audit->record('tenant.created', 'tenant', $tenantId, ['slug' => $slug], actor: $actor);
+            $this->audit->record('tenant_member.created', 'tenant_member', $member->id, ['role' => MemberRole::OWNER->value], actor: $actor);
+
+            if ($afterCreate !== null) {
+                $afterCreate($tenant, $owner, $member);
+            }
 
             return ['tenant' => $tenant->refresh(), 'owner' => $owner];
         });

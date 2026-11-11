@@ -95,6 +95,10 @@ function victimTenant(): array
             'export' => $export->id,
             // Non è una risorsa: formato del QR (10.5); la rotta si controlla con la struttura di B.
             'format' => 'png',
+            // Rotte dell'area della piattaforma (M11, ADR-0023): per il proprietario di A sono 404 anche con lo slug di B.
+            'slug' => $b['slug'],
+            // Amministratori della piattaforma (12.8, ADR-0024): per il proprietario di A sono 404.
+            'userId' => uuid7(),
         ],
         'ids' => [$b['property'], $b['unit'], $awaiting->id, $confirmed->id, $toRefund->id, $refund->id, $confirmed->guest_id,
             $calendar->id, $event, $conflict, $feed->id, $quote->id, $grant->id, $export->id, $photo, $season, $block->id],
@@ -123,7 +127,9 @@ it('ogni rotta del pannello con ID del tenant B risponde 404 e non cambia nulla 
     foreach (panelRoutes() as $route) {
         $names = $route->parameterNames();
 
-        if ($names === []) {
+        // Senza parametri, o con il solo formato del file (QR della pagina del gestore, 11.5): nessuna
+        // risorsa di B da indicare; quelle rotte restituiscono solo dati di A (TenantPageTest).
+        if (array_diff($names, ['format']) === []) {
             continue;
         }
 

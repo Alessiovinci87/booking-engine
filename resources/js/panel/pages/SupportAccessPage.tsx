@@ -44,7 +44,7 @@ export function SupportAccessPage() {
             {items.length === 0 ? (
                 <EmptyState title={t('support.empty')} testId="support-access-empty" />
             ) : (
-                <ul className="divide-y divide-line-soft rounded-control border border-line-soft bg-surface text-sm" data-testid="support-access-list">
+                <ul className="divide-y divide-line-soft rounded-tile bg-surface shadow-tile text-sm" data-testid="support-access-list">
                     {items.map((grant) => (
                         <GrantRow key={grant.id} grant={grant} />
                     ))}

@@ -3,6 +3,10 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
 import { inDays } from './support/dates';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * Verifica di M3 nel browser, sul database demo appena rigenerato (struttura pubblicata con
@@ -127,7 +131,7 @@ test.describe('M3', () => {
     test('il gestore ritrova la prenotazione nel pannello', async ({ page }) => {
         const password = process.env.E2E_DEMO_PASSWORD;
         const secret = process.env.E2E_DEMO_MFA_SECRET;
-        test.skip(secret === undefined || reservationCode === '', 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+        test.skip(secret === undefined || reservationCode === '', 'Serve la MFA configurata dallo spec di M2.');
 
         await test.step('accesso con password e MFA', async () => {
             await page.goto('/app');
@@ -147,7 +151,7 @@ test.describe('M3', () => {
             await snap(page, 'pannello-elenco');
             await page.getByLabel('Codice prenotazione').fill(reservationCode);
             await page.getByRole('button', { name: 'Filtra' }).click();
-            await expect(page.getByTestId('reservations-table').locator('tbody tr')).toHaveCount(1);
+            await expect(page.getByTestId('reservations-table').getByTestId('reservation-card')).toHaveCount(1);
         });
 
         await test.step('dettaglio con righe, pagamenti, storico e azioni', async () => {
@@ -169,9 +173,10 @@ test.describe('M3', () => {
         });
 
         await test.step('calendario con prenotazioni e blocco', async () => {
-            await page.getByRole('link', { name: 'Calendario' }).click();
-            await page.getByLabel('Unità').selectOption({ label: 'Bilocale Vista Mare' });
-            await expect(page.getByTestId('calendar-reservation').filter({ hasText: 'Chiara Prova' }).first()).toBeVisible();
+            await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Calendario', exact: true }).click();
+            // 12.4: da computer griglia di 14 giorni con tutte le unità; la riga dell'unità ha la barra della prenotazione.
+            const row = page.getByTestId('calendar-row').and(page.locator('[data-unit="Bilocale Vista Mare"]'));
+            await expect(row.getByTestId('calendar-bar').filter({ hasText: 'Chiara Prova' }).first()).toBeVisible();
             await snap(page, 'pannello-calendario');
         });
 

@@ -5,6 +5,7 @@ use App\Domain\Inventory\DirectBooking\QrMatrix;
 use App\Domain\Inventory\DirectBooking\SimplePdf;
 use App\Domain\Inventory\Models\Property;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Zxing\QrReader;
 
 /*
@@ -59,12 +60,33 @@ function matrixFromPdf(string $pdf, int $size): array
     return $rows;
 }
 
-it('il QR in PNG si decodifica esattamente nel link con provenienza qr, nelle due lingue', function (string $locale) {
+/*
+ * Link fissi, non casuali: con gli slug casuali delle fixture il test falliva circa una volta su 27.
+ * Analisi (verifica della PR #120): su 300 QR casuali 11 non si decodificavano con le opzioni
+ * predefinite di khanamiryan/qrcode-detector-decoder, ma erano tutti validi (letti esattamente da un
+ * secondo decodificatore indipendente, zxing-cpp, livello M). Con TRY_HARDER la stessa libreria li legge
+ * tutti, e anche 1000 nuovi QR casuali, senza errori. Il difetto era del decodificatore, non del QR.
+ * I primi due casi sono tra quelli che senza TRY_HARDER non si leggevano; base come in CI.
+ */
+it('il QR in PNG si decodifica esattamente nel link con provenienza qr, nelle due lingue', function (string $locale, string $tenantSlug, string $propertySlug) {
+    config(['app.url' => 'http://127.0.0.1:8000']);
+    inTenant($this->fx['tenant'], function () use ($tenantSlug, $propertySlug): void {
+        DB::table('tenants')->where('id', $this->fx['tenant'])->update(['slug' => $tenantSlug]);
+        DB::table('properties')->where('id', $this->fx['property'])->update(['slug' => $propertySlug]);
+    });
+    $link = "http://127.0.0.1:8000/p/{$tenantSlug}/{$propertySlug}?lang={$locale}&da=qr";
+
     $response = panelGet($this, "{$this->base}/qr.png?locale={$locale}")->assertOk()->assertHeader('Content-Type', 'image/png');
 
     expect($response->headers->get('Content-Disposition'))->toContain('attachment; filename="')->toContain('.png"')
-        ->and((new QrReader($response->getContent(), QrReader::SOURCE_TYPE_BLOB, false))->text())->toBe(($this->link)($locale));
-})->with(['it', 'en']);
+        ->and(QrMatrix::for($link)->content)->toBe($link)
+        ->and((new QrReader($response->getContent(), QrReader::SOURCE_TYPE_BLOB, false))->text(['TRY_HARDER' => true]))->toBe($link);
+})->with([
+    'caso difficile, en' => ['en', 'tenant-bk-e78a9250', 'casa-golden-64c515'],
+    'caso difficile, it' => ['it', 'tenant-bk-384343b2', 'casa-golden-3f3ef7'],
+    'caso comune, it' => ['it', 'tenant-bk-0f1e2d3c', 'casa-golden-4b5a69'],
+    'caso comune, en' => ['en', 'tenant-bk-7c8d9e0f', 'casa-golden-a1b2c3'],
+]);
 
 it('il QR in SVG ha gli stessi moduli della matrice del link', function () {
     $response = panelGet($this, "{$this->base}/qr.svg?locale=en")->assertOk()->assertHeader('Content-Type', 'image/svg+xml');

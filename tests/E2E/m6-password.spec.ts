@@ -3,6 +3,10 @@ import { type Browser, expect, type Page, test } from '@playwright/test';
 import { runOutbox } from './support/artisan';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { restoreSharedState, setShared } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * 6.11 — Gestione password del gestore nel browser (ADR-0016), senza accesso diretto al database:
@@ -26,7 +30,7 @@ test.beforeAll(() => {
 });
 
 test.beforeEach(() => {
-    test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+    test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
 });
 
 async function enterPassword(page: Page, password: string): Promise<void> {
@@ -108,7 +112,7 @@ test('6.11: password dimenticata con il link della email; il login chiede ancora
         await expect(page.getByTestId('reset-done')).toBeVisible();
         // Il token non resta nella barra degli indirizzi.
         expect(new URL(page.url()).hash).toBe('');
-        process.env.E2E_DEMO_PASSWORD = RESET_PASSWORD;
+        setShared('E2E_DEMO_PASSWORD', RESET_PASSWORD);
         await snap(page, 'm6-password-reimpostata');
 
         // Navigazione completa (non un semplice cambio di frammento sulla stessa pagina).
@@ -152,7 +156,7 @@ test('6.11: cambio password da /app/account; la sessione corrente resta, l\'altr
         await page.getByRole('link', { name: OWNER_EMAIL }).click();
         await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible();
         await changePassword(page, current, CHANGED_PASSWORD);
-        process.env.E2E_DEMO_PASSWORD = CHANGED_PASSWORD;
+        setShared('E2E_DEMO_PASSWORD', CHANGED_PASSWORD);
         await snap(page, 'm6-password-cambiata');
 
         // La sessione che ha cambiato la password resta aperta.
@@ -167,7 +171,7 @@ test('6.11: cambio password da /app/account; la sessione corrente resta, l\'altr
 
     await test.step('ripristino della password del global setup', async () => {
         await changePassword(page, CHANGED_PASSWORD, originalPassword);
-        process.env.E2E_DEMO_PASSWORD = originalPassword;
+        setShared('E2E_DEMO_PASSWORD', originalPassword);
     });
 
     await other.context().close();

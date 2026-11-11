@@ -63,6 +63,52 @@ const paths: Record<IconName, ReactNode> = {
     ),
     check: <path d="m5 12 5 5L20 7" />,
     link: <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />,
+    shield: <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" />,
+    users: (
+        <>
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
+        </>
+    ),
+    // 12.2 (ADR-0024): voci della barra in basso e riquadri di "Altro".
+    sun: (
+        <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </>
+    ),
+    more: (
+        <>
+            <circle cx="5" cy="12" r="1.5" />
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="19" cy="12" r="1.5" />
+        </>
+    ),
+    home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+    lines: <path d="M4 6h16M4 12h16M4 18h10" />,
+    user: (
+        <>
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+        </>
+    ),
+    lock: (
+        <>
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </>
+    ),
+    lifebuoy: (
+        <>
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6" />
+        </>
+    ),
+    chevron: <path d="m9 6 6 6-6 6" />,
+    back: <path d="m15 6-6 6 6 6" />,
+    arrowIn: <path d="M5 12h14M13 6l6 6-6 6" />,
+    arrowOut: <path d="M19 12H5M11 6l-6 6 6 6" />,
 };
 
 export type IconName =
@@ -82,7 +128,20 @@ export type IconName =
     | 'external'
     | 'search'
     | 'check'
-    | 'link';
+    | 'link'
+    | 'shield'
+    | 'users'
+    | 'sun'
+    | 'more'
+    | 'home'
+    | 'lines'
+    | 'user'
+    | 'lock'
+    | 'lifebuoy'
+    | 'chevron'
+    | 'back'
+    | 'arrowIn'
+    | 'arrowOut';
 
 export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
     return (

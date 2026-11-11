@@ -7,7 +7,7 @@ it('serve il pannello su /app e sui suoi sottopercorsi', function (string $path)
         ->assertOk()
         ->assertSee('<html lang="it">', escape: false)
         ->assertSee('<div id="app"></div>', escape: false);
-})->with(['/app', '/app/', '/app/prenotazioni/123', '/app/pagamenti', '/app/preventivi', '/app/conflitti', '/app/calendari', '/app/metriche', '/app/ospiti/123/dati', '/app/account', '/app/uscita', '/app/accessi-supporto', '/app/password-dimenticata', '/app/reimposta-password']);
+})->with(['/app', '/app/', '/app/prenotazioni/123', '/app/pagamenti', '/app/preventivi', '/app/conflitti', '/app/calendari', '/app/metriche', '/app/ospiti/123/dati', '/app/account', '/app/uscita', '/app/accessi-supporto', '/app/password-dimenticata', '/app/reimposta-password', '/app/invito', '/app/piattaforma', '/app/piattaforma/clienti/casa-demo', '/app/altro', '/app/piattaforma/amministratori', '/app/piattaforma/clienti']);
 
 it('serve la pagina ospite su /p/{tenant}/{struttura} e sui suoi sottopercorsi', function (string $path) {
     $this->get($path)
@@ -76,7 +76,8 @@ it('ogni codice di errore di 07 ha un messaggio IT/EN nell\'API, IT nel pannello
         'DPA_NOT_SIGNED', 'GUEST_HAS_ACTIVE_RESERVATION', 'ICS_FEED_EXISTS', 'INVALID_ICAL_URL', 'UNIT_IS_INSTANT',
         'CHECKLIST_STEP_INVALID', 'TENANT_NOT_OFFBOARDING', 'OFFBOARDING_NOT_READY', 'EXPORT_EXPIRED',
         'SUPPORT_READ_ONLY', 'SUPPORT_ACCESS_INACTIVE', 'SUPPORT_ACCESS_NOT_ACTIVE', 'PAYMENT_PROVIDER_REJECTED',
-        'FEED_RETIRED',
+        'FEED_RETIRED', 'TENANT_SLUG_TAKEN', 'USER_EMAIL_TAKEN', 'INVITATION_INVALID', 'OWNER_ALREADY_ACTIVE', 'INVITATION_NOT_OPEN',
+        'ADMIN_ALREADY_ACTIVE', 'CANNOT_REMOVE_SELF', 'LAST_PLATFORM_ADMIN',
     ];
     $json = fn (string $path): array => json_decode((string) file_get_contents(resource_path($path)), true, flags: JSON_THROW_ON_ERROR);
     $panel = $json('js/panel/locales/it.json')['errors'];

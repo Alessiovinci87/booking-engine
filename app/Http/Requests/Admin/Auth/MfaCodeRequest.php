@@ -15,6 +15,8 @@ final class MfaCodeRequest extends FormRequest
         return [
             'code' => ['required_without:recovery_code', 'nullable', 'string', 'max:16'],
             'recovery_code' => ['required_without:code', 'nullable', 'string', 'max:32'],
+            // Dispositivo ricordato (ADR-0026), solo in verifica.
+            'remember_device' => ['sometimes', 'boolean'],
         ];
     }
 }

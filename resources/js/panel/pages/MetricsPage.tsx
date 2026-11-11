@@ -9,6 +9,7 @@ import { ProtectedDownload } from '../components/ProtectedDownload';
 import { today } from '../dates';
 import { formatMoney } from '../money';
 import { PageHeader, pageClass } from '../components/PageHeader';
+import { StatCard } from '../../shared/ui';
 
 function monthBounds(date: string): { from: string; to: string } {
     const [year, month] = date.split('-').map((part) => Number.parseInt(part, 10));
@@ -98,28 +99,30 @@ export function MetricsPage() {
                     </Section>
 
                     <Section title={t('metrics.byProperty')}>
-                        <table className="w-full text-left text-sm">
-                            <thead className="text-muted">
-                                <tr>
-                                    <th className="py-1">{t('metrics.property')}</th>
-                                    <th className="py-1">{t('metrics.otaPercent')}</th>
-                                    <th className="py-1 text-right">{t('metrics.reservations')}</th>
-                                    <th className="py-1 text-right">{t('metrics.directRevenue')}</th>
-                                    <th className="py-1 text-right">{t('metrics.otaAvoided')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {data.properties.map((p) => (
-                                    <tr key={p.property_id} className="border-t border-slate-100" data-testid="metrics-property">
-                                        <td className="py-1">{p.name}</td>
-                                        <td className="py-1">{percent(p.ota_commission_bps)}</td>
-                                        <td className="py-1 text-right">{p.reservations}</td>
-                                        <td className="py-1 text-right">{money(p.direct_revenue_cents)}</td>
-                                        <td className="py-1 text-right">{money(p.ota_commission_avoided_cents)}</td>
+                        <div className="relative -mx-1 overflow-x-auto px-1" tabIndex={0}>
+                            <table className="w-full min-w-[36rem] text-left text-sm">
+                                <thead className="text-muted">
+                                    <tr>
+                                        <th className="py-1">{t('metrics.property')}</th>
+                                        <th className="py-1">{t('metrics.otaPercent')}</th>
+                                        <th className="py-1 text-right">{t('metrics.reservations')}</th>
+                                        <th className="py-1 text-right">{t('metrics.directRevenue')}</th>
+                                        <th className="py-1 text-right">{t('metrics.otaAvoided')}</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    {data.properties.map((p) => (
+                                        <tr key={p.property_id} className="border-t border-slate-100" data-testid="metrics-property">
+                                            <td className="py-1">{p.name}</td>
+                                            <td className="py-1">{percent(p.ota_commission_bps)}</td>
+                                            <td className="py-1 text-right">{p.reservations}</td>
+                                            <td className="py-1 text-right">{money(p.direct_revenue_cents)}</td>
+                                            <td className="py-1 text-right">{money(p.ota_commission_avoided_cents)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                         <p className="mt-2 text-sm text-muted">{t('metrics.otaPercentHint')}</p>
                     </Section>
 
@@ -130,27 +133,29 @@ export function MetricsPage() {
                                 {t('metrics.bySourceEmpty')}
                             </p>
                         ) : (
-                            <table className="w-full text-left text-sm" data-testid="metrics-by-source">
-                                <thead className="text-muted">
-                                    <tr>
-                                        <th className="py-1">{t('directSource.label')}</th>
-                                        <th className="py-1 text-right">{t('metrics.reservations')}</th>
-                                        <th className="py-1 text-right">{t('metrics.directRevenue')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data.by_source
-                                        .filter((s) => s.reservations > 0)
-                                        .sort((a, b) => b.reservations - a.reservations)
-                                        .map((s) => (
-                                            <tr key={s.source ?? 'none'} className="border-t border-slate-100" data-testid="metrics-source">
-                                                <td className="py-1">{t(`directSource.${s.source ?? 'none'}`)}</td>
-                                                <td className="py-1 text-right">{s.reservations}</td>
-                                                <td className="py-1 text-right">{money(s.direct_revenue_cents)}</td>
-                                            </tr>
-                                        ))}
-                                </tbody>
-                            </table>
+                            <div className="relative -mx-1 overflow-x-auto px-1" tabIndex={0}>
+                                <table className="w-full text-left text-sm" data-testid="metrics-by-source">
+                                    <thead className="text-muted">
+                                        <tr>
+                                            <th className="py-1">{t('directSource.label')}</th>
+                                            <th className="py-1 text-right">{t('metrics.reservations')}</th>
+                                            <th className="py-1 text-right">{t('metrics.directRevenue')}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {data.by_source
+                                            .filter((s) => s.reservations > 0)
+                                            .sort((a, b) => b.reservations - a.reservations)
+                                            .map((s) => (
+                                                <tr key={s.source ?? 'none'} className="border-t border-slate-100" data-testid="metrics-source">
+                                                    <td className="py-1">{t(`directSource.${s.source ?? 'none'}`)}</td>
+                                                    <td className="py-1 text-right">{s.reservations}</td>
+                                                    <td className="py-1 text-right">{money(s.direct_revenue_cents)}</td>
+                                                </tr>
+                                            ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         )}
                     </Section>
                 </>
@@ -160,11 +165,5 @@ export function MetricsPage() {
 }
 
 function Metric({ label, value, hint, testId }: { label: string; value: string; hint: string; testId: string }) {
-    return (
-        <div className="rounded-card border border-line-soft bg-surface p-4" data-testid={testId}>
-            <p className="text-sm text-muted">{label}</p>
-            <p className="mt-1 text-2xl font-semibold text-ink">{value}</p>
-            <p className="mt-1 text-xs text-muted">{hint}</p>
-        </div>
-    );
+    return <StatCard label={label} value={value} hint={hint} testId={testId} />;
 }

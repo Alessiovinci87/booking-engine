@@ -1,6 +1,6 @@
 # 01 — Scope MVP 1.0
 
-Versione: 1.1 · Data: 06/11/2026 · Perimetro invariato; criteri di accettazione aggiornati ([CHANGELOG-v1.1](CHANGELOG-v1.1.md))
+Versione: 1.2 · Data: 10/11/2026 · Perimetro invariato; criteri di accettazione aggiornati ([CHANGELOG-v1.1](CHANGELOG-v1.1.md)) · 1.2: area della piattaforma e pagina del gestore ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md))
 
 ## Obiettivo
 
@@ -14,7 +14,7 @@ Non è un mini-PMS generico, né un concorrente completo di VikBooking.
 
 | Area | Specifica 1.0 |
 |---|---|
-| Tenant | Creato da procedura amministrativa interna. Nessun self-service pubblico |
+| Tenant | Creato da procedura amministrativa interna: area della piattaforma `/app/piattaforma` per gli amministratori, con invito del gestore e registrazione del DPA ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)). Nessun self-service pubblico |
 | Utenti | Un solo utente amministratore operativo per tenant. Il modello dati supporta membri e ruoli, senza UI di gestione |
 | Strutture | Crea/modifica: nome, indirizzo, descrizione IT/EN, CIN, fuso orario, contatti, politiche |
 | Unità | 1–20 per tenant. Capienza base e massima, foto, descrizione IT/EN, modalità di prenotazione |
@@ -22,7 +22,7 @@ Non è un mini-PMS generico, né un concorrente completo di VikBooking.
 | Calendario | Disponibilità per unità, prenotazioni, blocchi manuali, conflitti |
 | iCal | Import da Booking.com e Airbnb; export con un feed per destinazione, in topologia a stella (vedi 06) |
 | Pagina ospite | Pagina ospitata IT/EN: struttura, unità, foto, calendario, prezzo, condizioni, checkout |
-| Embed | Pulsante/link "Prenota" e iframe opzionale per ricerca date. Il pagamento si apre sempre top-level |
+| Embed | Pulsante/link "Prenota" e iframe opzionale per ricerca date. Il pagamento si apre sempre top-level. Pagina del gestore con tutte le strutture pubblicate (`/p/{tenant}`, incorporabile `/e/{tenant}`, [ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)) |
 | Prenotazione | Modalità `REQUEST` (conferma manuale, obbligatoria per unità con iCal) e `INSTANT` (solo unità senza calendari esterni) |
 | Pagamenti | Stripe Connect direct charges, caparra 30% o saldo totale, EUR. Pre-autorizzazione in `REQUEST` (vedi 05) |
 | Preventivi | Risorsa `Quote` con link pubblico, scadenza (48 h di default), sconto esplicito, stesso flusso di prenotazione |

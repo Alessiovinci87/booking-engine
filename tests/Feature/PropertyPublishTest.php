@@ -205,6 +205,28 @@ it('senza DPA firmato la struttura non si pubblica (09 requisito 1, ADR-0014)', 
     expect(inTenant($this->tenant, fn () => AuditLog::query()->where('action', 'tenant.dpa_recorded')->count()))->toBe(1);
 });
 
+it('nello staging la struttura si pubblica senza DPA, con l\'avviso (ADR-0023 punto 5)', function () {
+    publishReady($this->tenant, $this->property);
+    inTenant($this->tenant, fn () => DB::table('tenants')->update(['dpa_signed_at' => null, 'dpa_version' => null]));
+    // Fuori da testing la protezione CSRF è attiva: la richiesta porta il token come il pannello.
+    $this->app->instance('env', 'staging');
+    $this->withSession(['_token' => 'csrf-di-prova'])->withHeader('X-CSRF-TOKEN', 'csrf-di-prova');
+
+    panelPost($this, $this->publishUrl)
+        ->assertOk()
+        ->assertJsonPath('status', 'PUBLISHED')
+        ->assertJsonPath('warnings', ['DPA_NOT_SIGNED']);
+});
+
+it('con il DPA registrato la pubblicazione non porta avvisi, nemmeno nello staging', function () {
+    publishReady($this->tenant, $this->property);
+    // Fuori da testing la protezione CSRF è attiva: la richiesta porta il token come il pannello.
+    $this->app->instance('env', 'staging');
+    $this->withSession(['_token' => 'csrf-di-prova'])->withHeader('X-CSRF-TOKEN', 'csrf-di-prova');
+
+    panelPost($this, $this->publishUrl)->assertOk()->assertJsonMissingPath('warnings');
+});
+
 it('tenant:dpa rifiuta tenant sconosciuti e date non valide', function () {
     $slug = inTenant($this->tenant, fn () => DB::table('tenants')->value('slug'));
 
