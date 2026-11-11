@@ -203,3 +203,8 @@ Criteri di uscita di M12 (11):
 
 ## Ore impiegate (stima) rispetto al previsto
 - Circa 9 ore di lavoro effettivo (10/11/2026), comprese le attività 12.8–12.10 aggiunte all'apertura e la chiusura con le serie E2E complete. 11 non indica una stima per M12; all'aggiunta di 12.8–12.10 avevo stimato 5–7 ore per il lavoro restante.
+
+## Decisioni dopo la verifica (11/11/2026)
+- M12 approvata da Alessio, grafica compresa. ADR-0024 **Accettata** (verificata da Claude per Alessio).
+- Controllo architetturale chiesto alla verifica: `app_platform_clients` e `app_platform_activity` si chiamano solo da `App\Domain\Tenancy\Platform` (`tests/Arch/PlatformAreaTest.php`).
+- Merge su `main` con merge commit; issue #122–#131 chiuse, milestone M12 chiusa. Deploy sullo staging da `main` dopo il merge.

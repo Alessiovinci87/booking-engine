@@ -1,6 +1,6 @@
 # ADR-0024 — Milestone M12 "Restyling a card"
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica di M12, 2026-11-11, verificata da Claude per Alessio)
 - **Data**: 2026-11-10
 - **Autori**: Claude Code (stesura) su richiesta di Alessio, da verificare con Claude (chat) per Alessio
 - **Documenti di specifica toccati**: 11-MILESTONES (nuova sezione M12, versione 1.9; area della piattaforma, versione 1.10), 10-TRACEABILITY (a fine milestone); per 12.8–12.9 anche 02 (`users.last_login_at`, `PlatformAdminInvitation`), 07 (`/admin/platform/admins`, `/admin/platform/summary`), 08 (amministratori della piattaforma); modifica l'impostazione del menu decisa in [ADR-0019](0019-milestone-m9-nuovo-pannello.md) (attività 9.1)
@@ -92,4 +92,4 @@ Le attività sono le seguenti.
 - [x] 11-MILESTONES: sezione M12, versione 1.9; 12.8–12.10, versione 1.10
 - [x] 02, 07, 08: amministratori e riepilogo della piattaforma (con 12.8–12.9)
 - [x] 10-TRACEABILITY: righe di M12 a fine milestone
-- [ ] Stato "Accettata" alla verifica di M12
+- [x] Stato "Accettata" alla verifica di M12 (11/11/2026)
