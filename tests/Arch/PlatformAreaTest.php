@@ -26,7 +26,10 @@ arch('i controller della piattaforma non usano dati di ospiti, prenotazioni o pa
     ->not->toUse(PLATFORM_FORBIDDEN);
 
 it('la funzione dell\'elenco clienti non nomina tabelle di ospiti, prenotazioni o pagamenti', function (string $migration) {
-    $source = (string) file_get_contents(base_path('database/migrations/'.$migration.'.php'));
+    // Percorso diretto, non base_path(): la suite Arch può girare da sola, senza l'avvio di Laravel.
+    $path = dirname(__DIR__, 2).'/database/migrations/'.$migration.'.php';
+    expect(is_file($path))->toBeTrue("Migration mancante: {$migration}");
+    $source = (string) file_get_contents($path);
 
     foreach (['guests', 'reservations', 'payments', 'refunds', 'quotes', 'email', 'phone'] as $forbidden) {
         expect(preg_match('/\b'.$forbidden.'\b/', $source))->toBe(0, "La funzione dell'elenco clienti nomina «{$forbidden}»");
