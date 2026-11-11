@@ -60,30 +60,32 @@ async function apiList(page: Page, path: string): Promise<StaySummary[]> {
 test.describe('M9 nuovo pannello', () => {
     test.skip(() => process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
 
-    test('9.1: menu laterale con gruppi, contatori, struttura e account', async ({ page }) => {
+    test('9.1, 12.2: menu laterale con cinque voci, contatori, struttura e account', async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await signIn(page);
         const nav = page.getByRole('navigation', { name: 'Menu principale' });
 
-        for (const group of ['Operativo', 'Impostazioni', 'Report']) {
-            await expect(nav.getByText(group, { exact: true })).toBeVisible();
-        }
+        // 12.2 (ADR-0024): cinque voci al posto dei gruppi di 9.1.
+        await expect(nav.getByRole('link')).toHaveText(['Oggi', 'Calendario', /Prenotazioni/, 'Strutture', /Altro/]);
 
         // I contatori seguono l'API: gli spec precedenti possono aver già gestito richieste e conflitti del seed.
         const actions = await apiCount(page, '/reservations?status[]=AWAITING_APPROVAL&status[]=CAPTURE_FAILED');
         const openConflicts = await apiCount(page, '/conflicts?status[]=OPEN&status[]=INVESTIGATING');
         const reservations = nav.getByRole('link', { name: 'Prenotazioni', exact: true });
-        const conflicts = nav.getByRole('link', { name: 'Conflitti', exact: true });
+        // I conflitti sono sotto "Altro" (12.2): il loro contatore sta sulla voce "Altro".
+        const more = nav.getByRole('link', { name: 'Altro', exact: true });
         await expect(reservations).toHaveAccessibleDescription(actions > 0 ? new RegExp(`^${actions} prenotazion. aspett`) : '');
-        await expect(conflicts).toHaveAccessibleDescription(openConflicts > 0 ? new RegExp(`^${openConflicts} conflitt. di calendario apert`) : '');
+        await expect(more).toHaveAccessibleDescription(openConflicts > 0 ? new RegExp(`^${openConflicts} conflitt. di calendario apert`) : /^(?!.*conflitt)/);
 
         await expect(page.getByTestId('tenant-name')).toHaveText('Demo Alghero');
         await expect(page.getByTestId('sidebar-property')).toBeVisible();
         await expect(page.getByRole('link', { name: /Account/ })).toContainText(OWNER_EMAIL);
         await expect(page.getByRole('button', { name: 'Esci' })).toBeVisible();
 
-        await conflicts.click();
-        await expect(conflicts).toHaveAttribute('aria-current', 'page');
+        await more.click();
+        await page.getByRole('link', { name: 'Conflitti', exact: true }).click();
+        await expect(page.getByRole('heading', { name: 'Conflitti', level: 1 })).toBeVisible();
+        await expect(more).toHaveAttribute('aria-current', 'page');
         await snap(page, 'm9-menu-laterale');
     });
 
@@ -166,7 +168,7 @@ test.describe('M9 nuovo pannello', () => {
         await expect(page.getByRole('heading', { name: 'Prenotazioni', level: 1 })).toBeVisible();
         const tabs = page.getByTestId('reservation-tabs');
         const table = page.getByTestId('reservations-table');
-        await expect(table.locator('tbody tr').first()).toBeVisible();
+        await expect(table.getByTestId('reservation-card').first()).toBeVisible();
         await expect(page.getByTestId('reservation-tab-all')).toHaveAttribute('aria-pressed', 'true');
 
         // Contatore della scheda "Confermate" uguale all'API (prima pagina, "+" se ce ne sono altre).
@@ -175,17 +177,17 @@ test.describe('M9 nuovo pannello', () => {
         await tabs.getByTestId('reservation-tab-confirmed').click();
         await expect(page).toHaveURL(/status=CONFIRMED/);
         await expect(page.getByTestId('reservation-tab-confirmed')).toHaveAttribute('aria-pressed', 'true');
-        await expect(table.locator('tbody tr').first()).toBeVisible();
-        expect(await table.locator('tbody tr').count()).toBe(Math.min(confirmed, 50));
-        for (const row of await table.locator('tbody tr').all()) {
+        await expect(table.getByTestId('reservation-card').first()).toBeVisible();
+        expect(await table.getByTestId('reservation-card').count()).toBe(Math.min(confirmed, 50));
+        for (const row of await table.getByTestId('reservation-card').all()) {
             await expect(row).toContainText('Confermata');
         }
 
         // Dettaglio laterale: si apre sulla prima riga e segue la selezione.
         const preview = page.getByTestId('reservation-preview');
         await expect(preview).toBeVisible();
-        const second = table.locator('tbody tr').nth(1);
-        if ((await table.locator('tbody tr').count()) > 1) {
+        const second = table.getByTestId('reservation-card').nth(1);
+        if ((await table.getByTestId('reservation-card').count()) > 1) {
             const code = (await second.getByRole('link').first().textContent())?.trim() ?? '';
             await second.getByTestId('reservation-select').click();
             await expect(page).toHaveURL(/sel=/);
@@ -199,7 +201,7 @@ test.describe('M9 nuovo pannello', () => {
         await page.getByTestId('reservation-tab-all').click();
         await page.getByLabel('Codice prenotazione').fill(code);
         await page.getByRole('button', { name: 'Filtra' }).click();
-        await expect(table.locator('tbody tr')).toHaveCount(1);
+        await expect(table.getByTestId('reservation-card')).toHaveCount(1);
         await page.getByTestId('reservation-open').click();
         await expect(page.getByTestId('reservation-code')).toHaveText(code);
     });
@@ -248,27 +250,57 @@ test.describe('M9 nuovo pannello', () => {
         await expect(other.getByRole('button', { name: 'Incolla il loro indirizzo' })).toBeVisible();
     });
 
-    test('9.1: da telefono il menu si apre con un pulsante e si chiude con Esc o cambiando pagina', async ({ page }) => {
+    // 12.2 (ADR-0024): la barra in basso sostituisce il menu a scomparsa di 9.1.
+    test('12.2: da telefono barra in basso con quattro voci e sezioni secondarie in "Altro"', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await signIn(page);
-        const nav = page.getByRole('navigation', { name: 'Menu principale' });
-        const toggle = page.getByRole('button', { name: 'Menu' });
+        const tabs = page.getByTestId('tab-bar');
+        const more = tabs.getByRole('link', { name: 'Altro', exact: true });
 
         await page.goto('/app/calendario');
-        await expect(nav).toBeHidden();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(tabs).toBeVisible();
+        await expect(tabs).toHaveAccessibleName('Menu principale');
+        await expect(tabs.getByRole('link')).toHaveText(['Oggi', 'Calendario', /Prenotazioni$/, /Altro$/]);
+        await expect(tabs.getByRole('link', { name: 'Calendario', exact: true })).toHaveAttribute('aria-current', 'page');
+        await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+        await snap(page, 'm12-barra-telefono');
 
-        await toggle.click();
-        await expect(nav).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Chiudi' })).toHaveAttribute('aria-expanded', 'true');
-        await snap(page, 'm9-menu-telefono');
+        await more.click();
+        await expect(page.getByRole('heading', { name: 'Altro', level: 1 })).toBeVisible();
+        await expect(page.getByTestId('more-properties')).toBeVisible();
+        await expect(page.getByTestId('more-session').getByRole('button', { name: 'Esci' })).toBeVisible();
+        await snap(page, 'm12-altro-telefono');
 
-        await page.keyboard.press('Escape');
-        await expect(nav).toBeHidden();
-
-        await toggle.click();
-        await nav.getByRole('link', { name: 'Preventivi' }).click();
+        // Le sezioni secondarie accendono "Altro".
+        await page.getByRole('link', { name: 'Preventivi' }).click();
         await expect(page.getByRole('heading', { name: 'Preventivi', level: 1 })).toBeVisible();
-        await expect(nav).toBeHidden();
+        await expect(more).toHaveAttribute('aria-current', 'page');
+
+        await more.click();
+        await page.getByTestId('more-properties').getByRole('link', { name: 'Strutture' }).click();
+        await expect(page.getByRole('heading', { name: 'Strutture', level: 1 })).toBeVisible();
+        await expect(more).toHaveAttribute('aria-current', 'page');
+    });
+
+    test('12.2: pagina "Altro" da computer con un riquadro per sezione e lo stato', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await signIn(page);
+        await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Altro', exact: true }).click();
+        await expect(page.getByRole('heading', { name: 'Altro', level: 1 })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+
+        for (const key of ['payments', 'quotes', 'calendars', 'direct', 'metrics', 'conflicts', 'guests', 'support', 'account']) {
+            await expect(page.getByTestId(`more-${key}`)).toBeVisible();
+        }
+
+        // Strutture è nel menu laterale: in "Altro" solo sul telefono.
+        await expect(page.getByTestId('more-properties')).toBeHidden();
+        const openConflicts = await apiCount(page, '/conflicts?status[]=OPEN&status[]=INVESTIGATING');
+        await expect(page.getByTestId('more-conflicts')).toContainText(openConflicts > 0 ? `${openConflicts} da risolvere` : 'Nessuno');
+        await expect(page.getByTestId('more-account')).toContainText('Protetto');
+        await snap(page, 'm12-altro');
+
+        await page.getByTestId('more-payments').getByRole('link', { name: 'Pagamenti' }).click();
+        await expect(page.getByRole('heading', { name: 'Pagamenti', level: 1 })).toBeVisible();
     });
 });

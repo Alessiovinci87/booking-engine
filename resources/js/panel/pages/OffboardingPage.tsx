@@ -118,7 +118,7 @@ export function OffboardingPage() {
                     {exports.length === 0 ? (
                         <EmptyState title={t('offboarding.noExports')} />
                     ) : (
-                        <ul className="divide-y divide-line-soft rounded-control border border-line-soft" data-testid="offboarding-exports">
+                        <ul className="divide-y divide-line-soft rounded-tile bg-surface shadow-tile" data-testid="offboarding-exports">
                             {exports.map((item) => (
                                 <ExportRow key={item.id} item={item} />
                             ))}
@@ -133,7 +133,7 @@ export function OffboardingPage() {
                     {data.feeds.length === 0 ? (
                         <EmptyState title={t('offboarding.noFeeds')} />
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="relative overflow-x-auto" tabIndex={0}>
                             <table className="min-w-full text-left" data-testid="offboarding-feeds">
                                 <thead className="text-xs uppercase text-muted">
                                     <tr>

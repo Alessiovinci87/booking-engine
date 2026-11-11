@@ -52,30 +52,17 @@
         "properties": "Strutture",
         "calendar": "Calendario",
         "reservations": "Prenotazioni",
-        "payments": "Pagamenti",
-        "quotes": "Preventivi",
-        "conflicts": "Conflitti",
-        "calendars": "Calendari OTA",
-        "metrics": "Metriche",
         "account": "Account",
         "mainNav": "Menu principale",
-        "groupOperations": "Operativo",
-        "groupSettings": "Impostazioni",
-        "groupReports": "Report",
-        "property": "Struttura",
         "propertyCount_one": "Vedi tutte ({{count}})",
         "propertyCount_other": "Vedi tutte ({{count}})",
-        "openMenu": "Menu",
-        "closeMenu": "Chiudi",
         "actionsNote_one": "{{count}} prenotazione aspetta una tua azione",
         "actionsNote_other": "{{count}} prenotazioni aspettano una tua azione",
         "conflictsNote_one": "{{count}} conflitto di calendario aperto",
         "conflictsNote_other": "{{count}} conflitti di calendario aperti",
         "calendarsNote_one": "{{count}} calendario importato non sincronizzato",
         "calendarsNote_other": "{{count}} calendari importati non sincronizzati",
-        "directBooking": "Prenotazioni dirette",
-        "platform": "Area della piattaforma",
-        "groupPlatform": "Piattaforma"
+        "more": "Altro"
     },
     "notFound": {
         "title": "Pagina non trovata",
@@ -129,6 +116,9 @@
         "INVITATION_NOT_OPEN": "Non c'è un invito aperto per questo cliente.",
         "TENANT_SLUG_TAKEN": "Questo indirizzo è già usato da un altro cliente: scegline un altro.",
         "USER_EMAIL_TAKEN": "Esiste già un utente con questa email.",
+        "CANNOT_REMOVE_SELF": "Non puoi togliere il tuo permesso di amministratore.",
+        "LAST_PLATFORM_ADMIN": "È l'ultimo amministratore con la verifica in due passaggi attiva: l'area resterebbe senza amministratori.",
+        "ADMIN_ALREADY_ACTIVE": "Questo amministratore ha già scelto la password: l'invito non serve più.",
         "DPA_NOT_SIGNED": "Manca l'accordo sul trattamento dei dati (DPA) firmato con la piattaforma: contatta l'assistenza.",
         "GUEST_HAS_ACTIVE_RESERVATION": "L'ospite ha una prenotazione attiva non ancora conclusa: non si può anonimizzare.",
         "TENANT_OFFBOARDING": "L'uscita dalla piattaforma è in corso: il pannello è in sola lettura, salvo cancellazioni, rimborsi ed esportazione dei dati.",
@@ -149,6 +139,13 @@
         "empty": "Non hai ancora strutture.",
         "create": "Nuova struttura",
         "createSubmit": "Crea struttura",
+        "units_one": "{{count}} unità",
+        "units_other": "{{count}} unità",
+        "draftHint": "Non ancora visibile agli ospiti. Le voci mancanti compaiono quando provi a pubblicarla.",
+        "manage": "Gestisci",
+        "manageLabel": "Gestisci {{name}}",
+        "links": "Link e QR",
+        "linksLabel": "Link e QR di {{name}}",
         "status": {
             "DRAFT": "Bozza",
             "PUBLISHED": "Pubblicata",
@@ -428,7 +425,6 @@
         "next": "Mese successivo",
         "today": "Oggi",
         "block": "Blocco",
-        "external": "Esterno ({{source}})",
         "externalLegend": "Calendario esterno",
         "legendHint": "Bordo tratteggiato: date tenute in via temporanea (pagamento o approvazione in corso). Bordo rosso: conflitto aperto.",
         "blockFrom": "Nuovo blocco dal {{date}}",
@@ -443,9 +439,29 @@
         "blockNoteHint": "Visibile solo nel pannello. Non inserire dati dell'ospite.",
         "createBlock": "Blocca le date",
         "blockCreated": "Date bloccate.",
-        "conflicts": "Conflitti aperti",
-        "conflictLine": "Dal {{from}} al {{to}}",
-        "removeBlockConfirm": "Rimuovere il blocco? Le date tornano prenotabili."
+        "removeBlockConfirm": "Rimuovere il blocco? Le date tornano prenotabili.",
+        "blockDates": "Blocca date",
+        "filterProperty": "Struttura",
+        "allProperties": "Tutte le strutture",
+        "previousPeriod": "14 giorni precedenti",
+        "nextPeriod": "14 giorni successivi",
+        "timelineCaption": "Prenotazioni, blocchi e calendari importati di tutte le unità nei 14 giorni",
+        "periodNights": "Notti vendute nel periodo",
+        "manageCalendars": "Gestisci i calendari",
+        "conflictCount_one": "{{count}} conflitto aperto",
+        "conflictCount_other": "{{count}} conflitti aperti",
+        "noConflicts": "Nessun conflitto aperto",
+        "blockFromUnit": "Nuovo blocco dal {{date}} · {{unit}}",
+        "kind": {
+            "direct": "Confermata",
+            "pending": "In attesa",
+            "ota": "Airbnb, Booking e altri portali",
+            "block": "Bloccata"
+        },
+        "inThisMonth": "In questo mese",
+        "nothingThisMonth": "Nessuna prenotazione e nessun blocco in questo mese.",
+        "itemNights_one": "{{count}} notte · fino al {{until}}",
+        "itemNights_other": "{{count}} notti · fino al {{until}}"
     },
     "reservations": {
         "title": "Prenotazioni",
@@ -468,10 +484,10 @@
         "applyFilters": "Filtra",
         "clearFilters": "Azzera i filtri",
         "allUnits": "Tutte le unità",
-        "intro": "Tutte le prenotazioni delle tue strutture. Seleziona un ospite per vedere il riepilogo, apri il codice per le operazioni complete.",
+        "intro": "Tutte le prenotazioni delle tue strutture: filtra per stato, cerca per codice, apri una card per le operazioni complete.",
         "tab": {
             "all": "Tutte",
-            "action": "Da gestire",
+            "action": "Da fare",
             "payment": "In attesa di pagamento",
             "confirmed": "Confermate",
             "closed": "Chiuse"
@@ -482,10 +498,14 @@
         "captureFailedHint": "Incasso non riuscito: serve un nuovo pagamento.",
         "deadline": "Entro {{time}}.",
         "openToDecide": "Approva o rifiuta",
-        "open": "Apri la prenotazione"
+        "open": "Apri la prenotazione",
+        "listLabel": "Elenco delle prenotazioni",
+        "stayLine": "{{nights}} · {{guests}}",
+        "searchPlaceholder": "Cerca per codice",
+        "moreFilters": "Periodo e unità"
     },
     "reservation": {
-        "back": "Prenotazioni",
+        "back": "Tutte le prenotazioni",
         "stay": "Soggiorno",
         "unit": "Unità",
         "dates": "Date",
@@ -524,7 +544,9 @@
         "attempts_one": "{{count}} tentativo",
         "attempts_other": "{{count}} tentativi",
         "changes": "Modifiche",
-        "history": "Storico",
+        "history": "Cronologia",
+        "notes": "Note dell'ospite",
+        "paidShare": "Incassato il {{pct}}% del totale",
         "actions": "Azioni",
         "confirm": "Conferma",
         "approveHint": "Prima di approvare controlla Booking.com e Airbnb: le date potrebbero essere già occupate lì. Approvando incassi l'importo autorizzato; la prenotazione diventa confermata quando arriva l'esito.",
@@ -1022,7 +1044,18 @@
             "ota": "Prenotazione da OTA",
             "block": "Blocco manuale"
         },
-        "occupancyLine": "Occupazione dei prossimi 14 giorni: {{occupancy}}% · {{sold}} notti vendute (confermate e OTA) su {{available}} disponibili · {{pending}} in attesa, non contate"
+        "occupancyLine": "Occupazione dei prossimi 14 giorni: {{occupancy}}% · {{sold}} notti vendute (confermate e OTA) su {{available}} disponibili · {{pending}} in attesa, non contate",
+        "arrivals": "Arrivi",
+        "departures": "Partenze",
+        "todoHint_one": "{{count}} prenotazione aspetta una tua risposta",
+        "todoHint_other": "{{count}} prenotazioni aspettano una tua risposta",
+        "todoNone": "Niente in sospeso",
+        "occupancyBar": "Occupazione a 14 giorni: {{occupancy}}%",
+        "seeAll": "Vedi tutto",
+        "approved": "Richiesta approvata: la prenotazione si conferma quando arriva l'esito dell'incasso.",
+        "rejected": "Richiesta rifiutata: le date sono di nuovo libere.",
+        "portal": "Portale",
+        "propertyNights": "{{sold}} notti vendute su {{total}}"
     },
     "directSource": {
         "label": "Provenienza",
@@ -1284,7 +1317,61 @@
         "dpaDate": "Data della firma",
         "dpaSubmit": "Registra l'accordo",
         "dpaRecorded": "Accordo registrato.",
-        "dpaCurrent": "Accordo attuale: firmato il {{date}}, versione {{version}}. Una nuova registrazione lo sostituisce."
+        "dpaCurrent": "Accordo attuale: firmato il {{date}}, versione {{version}}. Una nuova registrazione lo sostituisce.",
+        "summaryPage": {
+            "nav": "Riepilogo",
+            "title": "Riepilogo",
+            "intro": "Lo stato della piattaforma in numeri: clienti, strutture pubblicate e prenotazioni dirette. Solo totali, nessun dato degli ospiti.",
+            "clients": "Clienti",
+            "state": {
+                "active": "Attivi",
+                "invited": "Invitati",
+                "suspended": "Sospesi",
+                "offboarding": "In uscita"
+            },
+            "published": "Strutture pubblicate",
+            "direct": "Prenotazioni dirette",
+            "directMonth": "Confermate a {{month}}",
+            "bookings_one": "{{count}} prenotazione",
+            "bookings_other": "{{count}} prenotazioni",
+            "directHint": "Prenotazioni dalla pagina di prenotazione, confermate nel mese (ora italiana). Totale di tutti i clienti.",
+            "alerts": "Avvisi per cliente",
+            "noAlerts": "Nessun avviso: tutti i clienti sono in regola.",
+            "alert": {
+                "stripe": "Stripe non collegato",
+                "dpa": "Accordo sui dati mancante",
+                "invitation": "Invito in scadenza",
+                "calendars_one": "{{count}} calendario non sincronizzato",
+                "calendars_other": "{{count}} calendari non sincronizzati",
+                "conflicts_one": "{{count}} conflitto aperto",
+                "conflicts_other": "{{count}} conflitti aperti"
+            }
+        },
+        "admins": {
+            "nav": "Amministratori",
+            "title": "Amministratori",
+            "intro": "Chi può attivare i clienti e seguirne lo stato. Un amministratore non diventa proprietario di nessun cliente e non vede i dati dei clienti né dei loro ospiti.",
+            "newTitle": "Nuovo amministratore",
+            "newIntro": "Riceverà un invito per scegliere la password (link monouso valido 72 ore) e al primo accesso dovrà configurare la verifica in due passaggi.",
+            "email": "Email",
+            "invite": "Invita",
+            "invited": "Invito inviato a {{email}}.",
+            "list": "Amministratori della piattaforma",
+            "you": "(tu)",
+            "lastLogin": "Ultimo accesso: {{date}}",
+            "neverLoggedIn": "Non è ancora entrato",
+            "mfaOn": "Verifica in due passaggi attiva",
+            "mfaOff": "Verifica in due passaggi non attiva",
+            "resent": "Nuovo invito inviato. Il link precedente non vale più.",
+            "revoke": "Togli il permesso",
+            "revokeConfirm": "Togliere il permesso di amministratore a {{email}}? Non potrà più entrare nell'area della piattaforma. Ti chiederemo la password.",
+            "status": {
+                "ACTIVE": "Attivo",
+                "INVITED": "Invitato",
+                "INVITE_EXPIRED": "Invito scaduto",
+                "PASSWORD_SET": "Password scelta, verifica in due passaggi da configurare"
+            }
+        }
     },
     "invitation": {
         "title": "Scegli la tua password",
@@ -1293,5 +1380,76 @@
         "done": "Password salvata. Ora accedi con la tua email e la nuova password.",
         "goToLogin": "Vai all'accesso",
         "missingToken": "Il link d'invito è incompleto. Apri di nuovo il link dall'email o chiedi un nuovo invito."
+    },
+    "more": {
+        "title": "Altro",
+        "description": "Strumenti, incassi e impostazioni",
+        "tiles": {
+            "properties": {
+                "title": "Strutture",
+                "description": "Alloggi, foto, prezzi e pubblicazione"
+            },
+            "payments": {
+                "title": "Pagamenti",
+                "description": "Incassi con carta, rimborsi e contestazioni"
+            },
+            "quotes": {
+                "title": "Preventivi",
+                "description": "Offerte su misura da inviare agli ospiti"
+            },
+            "calendars": {
+                "title": "Calendari esterni",
+                "description": "Airbnb, Booking e altri portali"
+            },
+            "direct": {
+                "title": "Prenotazioni dirette",
+                "description": "Pulsante per il sito, link da condividere, QR"
+            },
+            "metrics": {
+                "title": "Statistiche",
+                "description": "Occupazione, incassi, canali"
+            },
+            "conflicts": {
+                "title": "Conflitti",
+                "description": "Date occupate su più canali"
+            },
+            "guests": {
+                "title": "Dati degli ospiti",
+                "description": "Esportazione e cancellazione, dalla scheda della prenotazione"
+            },
+            "support": {
+                "title": "Accesso di supporto",
+                "description": "Permetti all'assistenza di vedere il pannello"
+            },
+            "account": {
+                "title": "Account",
+                "description": "Password e verifica in due passaggi"
+            },
+            "platform": {
+                "title": "Area della piattaforma",
+                "description": "Clienti, inviti e amministratori"
+            }
+        },
+        "status": {
+            "properties": "{{published}} pubblicate · {{drafts}} in bozza",
+            "stripeConnected": "Stripe collegato",
+            "stripeMissing": "Stripe da collegare",
+            "quotesOpen_one": "{{count}} in attesa",
+            "quotesOpen_other": "{{count}} in attesa",
+            "quotesNone": "Nessuno in attesa",
+            "calendarsUnhealthy_one": "{{count}} da controllare",
+            "calendarsUnhealthy_other": "{{count}} da controllare",
+            "calendarsSynced_one": "{{count}} sincronizzato",
+            "calendarsSynced_other": "{{count}} sincronizzati",
+            "calendarsNone": "Nessuno collegato",
+            "directProperties_one": "{{count}} struttura",
+            "directProperties_other": "{{count}} strutture",
+            "conflictsOpen_one": "{{count}} da risolvere",
+            "conflictsOpen_other": "{{count}} da risolvere",
+            "conflictsNone": "Nessuno",
+            "supportActive": "Attivo",
+            "supportOff": "Disattivato",
+            "accountProtected": "Protetto"
+        }
     }
 }

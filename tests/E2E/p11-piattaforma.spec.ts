@@ -76,7 +76,7 @@ test('11.1–11.4: nuovo cliente, link d\'invito, DPA e primo accesso del gestor
     await page.setViewportSize({ width: 1440, height: 900 });
     await signInWithMfa(page);
 
-    await page.goto('/app/piattaforma');
+    await page.goto('/app/piattaforma/clienti');
     await expect(page.getByRole('heading', { level: 1, name: 'Clienti' })).toBeVisible();
     await expect(page.getByTestId('platform-client-demo-alghero')).toBeVisible();
     await snap(page, 'm11-clienti');
@@ -126,7 +126,7 @@ test('11.1–11.4 su telefono: elenco e scheda del cliente senza scorrimento ori
     requireMfaSecret();
     await page.setViewportSize({ width: 390, height: 844 });
     await signInWithMfa(page);
-    await page.goto('/app/piattaforma');
+    await page.goto('/app/piattaforma/clienti');
     await expect(page.getByTestId(`platform-client-${CLIENT.slug}`)).toBeVisible();
     await expectNoHorizontalScroll(page);
     await snap(page, 'm11-clienti-telefono');

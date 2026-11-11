@@ -76,6 +76,8 @@ final class MfaSetupController extends Controller
 
         $request->session()->regenerate();
         (new PanelSession($request->session()))->markMfaVerified();
+        // 12.8: ultimo accesso completato con la MFA, per l'elenco degli amministratori.
+        $user->forceFill(['last_login_at' => now()])->save();
 
         $this->audit->record(
             'auth.mfa.enabled',

@@ -106,6 +106,10 @@ return [
         'subject' => 'Reset your panel password',
         'lines' => ['We have received a request to reset the password of your account.', 'The link below is valid for 60 minutes and can be used only once. After the new password you will still be asked for your two-step verification code.', 'If you did not request a reset, please ignore this email: your current password remains valid.'],
     ],
+    'platform_admin_invitation' => [
+        'subject' => 'Your access to the :app platform area',
+        'lines' => ['You have been made an administrator of the :app platform: from the platform area you activate clients and follow their status, without seeing guest data.', 'Choose your password from the link below. The link is valid for :hours hours and can be used only once.', 'On your first sign-in we will ask you to set up two-step verification with an authenticator app on your phone: the area does not open without it.', 'If you were not expecting this invitation, ignore this email.'],
+    ],
     'account_invitation' => [
         'subject' => 'Your access to the :tenant panel',
         'lines' => ['We have created your access to the :tenant panel: from there you manage properties, calendars and direct bookings.', 'Choose your password from the link below. The link is valid for :hours hours and can be used only once.', 'At your first sign-in we will ask you to set up two-step verification with an authenticator app on your phone.', 'If you were not expecting this invitation, ignore this email.'],

@@ -75,26 +75,28 @@ export function PricePreviewSection({ unitId }: { unitId: string }) {
 
             {quote !== undefined && (
                 <div className="mt-6" data-testid="price-preview">
-                    <table className="w-full text-left text-sm">
-                        <thead className="text-muted">
-                            <tr>
-                                <th className="py-1 font-medium">{t('preview.line')}</th>
-                                <th className="py-1 font-medium">{t('preview.date')}</th>
-                                <th className="py-1 text-right font-medium">{t('preview.quantity')}</th>
-                                <th className="py-1 text-right font-medium">{t('preview.amount')}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-line-soft">
-                            {quote.lines.map((line, index) => (
-                                <tr key={`${line.kind}-${line.date ?? index}`}>
-                                    <td className="py-1.5">{t(`preview.kinds.${line.kind}`)}</td>
-                                    <td className="py-1.5">{line.date ?? '—'}</td>
-                                    <td className="py-1.5 text-right">{line.quantity}</td>
-                                    <td className="py-1.5 text-right">{formatMoney(line.amount)}</td>
+                    <div className="relative -mx-1 overflow-x-auto px-1" tabIndex={0}>
+                        <table className="w-full text-left text-sm">
+                            <thead className="text-muted">
+                                <tr>
+                                    <th className="py-1 font-medium">{t('preview.line')}</th>
+                                    <th className="py-1 font-medium">{t('preview.date')}</th>
+                                    <th className="py-1 text-right font-medium">{t('preview.quantity')}</th>
+                                    <th className="py-1 text-right font-medium">{t('preview.amount')}</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody className="divide-y divide-line-soft">
+                                {quote.lines.map((line, index) => (
+                                    <tr key={`${line.kind}-${line.date ?? index}`}>
+                                        <td className="py-1.5">{t(`preview.kinds.${line.kind}`)}</td>
+                                        <td className="py-1.5">{line.date ?? '—'}</td>
+                                        <td className="py-1.5 text-right">{line.quantity}</td>
+                                        <td className="py-1.5 text-right">{formatMoney(line.amount)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                     <dl className="mt-4 grid max-w-sm grid-cols-2 gap-x-4 gap-y-1 text-sm">
                         <dt className="text-muted">{t('preview.nights')}</dt>
                         <dd className="text-right">{quote.nights}</dd>

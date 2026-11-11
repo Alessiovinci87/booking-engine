@@ -44,6 +44,8 @@ test.describe('M5 preventivi', () => {
 
         await test.step('pannello: nuovo preventivo con sconto', async () => {
             await signIn(manager);
+            // 12.2: i preventivi sono sotto "Altro".
+            await manager.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Altro', exact: true }).click();
             await manager.getByRole('link', { name: 'Preventivi' }).click();
             await expect(manager.getByRole('heading', { name: 'Preventivi', level: 1 })).toBeVisible();
 

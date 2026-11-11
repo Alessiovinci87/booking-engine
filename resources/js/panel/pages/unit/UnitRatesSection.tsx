@@ -41,36 +41,38 @@ export function UnitRatesSection({ unitId }: { unitId: string }) {
             <Warnings warnings={seasons.data?.warnings ?? []} />
             {seasons.data?.data.length === 0 && <p className="mt-2 text-sm text-muted">{t('seasons.empty')}</p>}
             {(seasons.data?.data.length ?? 0) > 0 && (
-                <table className="mt-3 w-full text-left text-sm">
-                    <thead className="text-muted">
-                        <tr>
-                            <th className="py-1 font-medium">{t('seasons.name')}</th>
-                            <th className="py-1 font-medium">{t('seasons.firstNight')}</th>
-                            <th className="py-1 font-medium">{t('seasons.lastNight')}</th>
-                            <th className="py-1 font-medium">{t('seasons.nightly')}</th>
-                            <th className="py-1 font-medium">{t('seasons.priority')}</th>
-                            <th className="py-1 font-medium">{t('seasons.minNights')}</th>
-                            <th />
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line-soft">
-                        {seasons.data?.data.map((season) => (
-                            <tr key={season.id}>
-                                <td className="py-2">{season.name}</td>
-                                <td className="py-2">{season.first_night}</td>
-                                <td className="py-2">{season.last_night}</td>
-                                <td className="py-2">{formatMoney(season.nightly)}</td>
-                                <td className="py-2">{season.priority}</td>
-                                <td className="py-2">{season.min_nights ?? '—'}</td>
-                                <td className="py-2 text-right">
-                                    <button className={secondaryButton} type="button" onClick={() => setEditing(season)}>
-                                        {t('common.edit')}
-                                    </button>
-                                </td>
+                <div className="relative -mx-1 mt-3 overflow-x-auto px-1" tabIndex={0}>
+                    <table className="w-full text-left text-sm">
+                        <thead className="text-muted">
+                            <tr>
+                                <th className="py-1 font-medium">{t('seasons.name')}</th>
+                                <th className="py-1 font-medium">{t('seasons.firstNight')}</th>
+                                <th className="py-1 font-medium">{t('seasons.lastNight')}</th>
+                                <th className="py-1 font-medium">{t('seasons.nightly')}</th>
+                                <th className="py-1 font-medium">{t('seasons.priority')}</th>
+                                <th className="py-1 font-medium">{t('seasons.minNights')}</th>
+                                <th />
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="divide-y divide-line-soft">
+                            {seasons.data?.data.map((season) => (
+                                <tr key={season.id}>
+                                    <td className="py-2">{season.name}</td>
+                                    <td className="py-2">{season.first_night}</td>
+                                    <td className="py-2">{season.last_night}</td>
+                                    <td className="py-2">{formatMoney(season.nightly)}</td>
+                                    <td className="py-2">{season.priority}</td>
+                                    <td className="py-2">{season.min_nights ?? '—'}</td>
+                                    <td className="py-2 text-right">
+                                        <button className={secondaryButton} type="button" onClick={() => setEditing(season)}>
+                                            {t('common.edit')}
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             )}
             {editing !== null && (
                 <SeasonForm

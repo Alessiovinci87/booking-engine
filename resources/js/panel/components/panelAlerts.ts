@@ -17,6 +17,8 @@ export interface PanelAlerts {
     conflictList: Conflict[];
     /** Calendari importati non sincronizzati (UNHEALTHY o DEGRADED), con l'alloggio. */
     unhealthyCalendars: Array<ExternalCalendar & { unitName: string }>;
+    /** Calendari importati attivi (non disattivati), per lo stato in "Altro" (12.2). */
+    calendarsTotal: number;
 }
 
 /**
@@ -55,5 +57,6 @@ export function usePanelAlerts(): PanelAlerts {
         conflicts: conflicts.data?.length ?? 0,
         conflictList: conflicts.data ?? [],
         unhealthyCalendars,
+        calendarsTotal: options.reduce((total, _option, index) => total + (calendars[index]?.data ?? []).filter((calendar) => calendar.health !== 'DISABLED').length, 0),
     };
 }

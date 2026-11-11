@@ -30,6 +30,9 @@ it('nessuna rotta permette di aggiungere membri o cambiarne il ruolo', function 
             'api/v1/admin/auth/invitation/accept',
             'api/v1/admin/platform/clients/{slug}/invitation',
             'api/v1/admin/platform/clients/{slug}/invitation/revoke',
+            // Inviti degli amministratori della piattaforma (12.8, ADR-0024): permesso dell'area, nessuna
+            // membership di tenant (PlatformAdminsTest verifica che non se ne creino).
+            'api/v1/admin/platform/admins/{userId}/invitation',
         ], true));
 
     expect($uris->filter(fn (string $uri): bool => (bool) preg_match('/member|role|invit|team|users?\b/i', $uri))->values()->all())->toBe([]);

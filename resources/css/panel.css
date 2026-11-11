@@ -5,3 +5,10 @@
 @source '../views/panel.blade.php';
 @source '../js/panel/**/*.{ts,tsx}';
 @source '../js/shared/**/*.{ts,tsx}';
+
+/* Sfondo dell'app del pannello (12.1, ADR-0024). */
+@layer base {
+    html {
+        background-color: var(--color-app);
+    }
+}

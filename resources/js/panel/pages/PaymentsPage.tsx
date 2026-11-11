@@ -270,7 +270,7 @@ function DisputesNotice() {
     }
 
     return (
-        <div className="rounded-card border border-red-300 bg-danger-soft p-4 text-sm text-danger" role="alert" data-testid="disputes">
+        <div className="rounded-tile border border-red-300 bg-danger-soft p-4 text-sm text-danger" role="alert" data-testid="disputes">
             <p className="font-semibold">{t('payments.disputes.title', { count: rows.length })}</p>
             <p className="mt-1">{t('payments.disputes.hint')}</p>
             <ul className="mt-2 list-disc pl-5">

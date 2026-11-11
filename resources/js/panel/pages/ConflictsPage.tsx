@@ -129,7 +129,7 @@ function ConflictRow({ conflict }: { conflict: Conflict }) {
                         {conflict.resolution !== null && ` · ${t(`conflictResolution.${conflict.resolution}`)}`}
                     </p>
                 </div>
-                <span className="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-ink" data-testid="conflict-status">
+                <span className="inline-flex items-center rounded-md bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink" data-testid="conflict-status">
                     {t(`conflictStatus.${conflict.status}`)}
                 </span>
             </div>

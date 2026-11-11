@@ -16,10 +16,12 @@ use App\Http\Controllers\Api\V1\Admin\GuestPrivacyController;
 use App\Http\Controllers\Api\V1\Admin\IcsFeedController;
 use App\Http\Controllers\Api\V1\Admin\MeController;
 use App\Http\Controllers\Api\V1\Admin\MetricsController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformAdminController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformClientController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformDpaController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformInvitationController;
 use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSessionController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSummaryController;
 use App\Http\Controllers\Api\V1\Admin\PricePreviewController;
 use App\Http\Controllers\Api\V1\Admin\PropertyController;
 use App\Http\Controllers\Api\V1\Admin\QuoteController;
@@ -81,6 +83,7 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
     // altro), MFA verificata, nessun contesto di tenant. Le azioni chiedono la password confermata.
     Route::prefix('platform')->middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'platform.admin', 'throttle:admin'])->group(function (): void {
         Route::get('session', PlatformSessionController::class)->name('admin.platform.session');
+        Route::get('summary', PlatformSummaryController::class)->name('admin.platform.summary');
         Route::get('clients', [PlatformClientController::class, 'index'])->name('admin.platform.clients.index');
         Route::get('clients/{slug}', [PlatformClientController::class, 'show'])->name('admin.platform.clients.show');
         Route::get('slug-availability', [PlatformClientController::class, 'slugAvailability'])->name('admin.platform.slug-availability');
@@ -89,6 +92,12 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::post('clients/{slug}/invitation/revoke', [PlatformInvitationController::class, 'revoke'])->middleware(['reauth', 'idempotent'])->name('admin.platform.invitation.revoke');
         Route::post('clients/{slug}/dpa', PlatformDpaController::class)->middleware(['reauth', 'idempotent'])->name('admin.platform.dpa');
         Route::get('clients/{slug}/invitation/link', [PlatformInvitationController::class, 'link'])->middleware('reauth')->name('admin.platform.invitation.link');
+        // 12.8 Amministratori della piattaforma (ADR-0024).
+        Route::get('admins', [PlatformAdminController::class, 'index'])->name('admin.platform.admins.index');
+        Route::post('admins', [PlatformAdminController::class, 'store'])->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.store');
+        Route::post('admins/{userId}/invitation', [PlatformAdminController::class, 'resend'])->whereUuid('userId')->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.resend');
+        Route::get('admins/{userId}/invitation/link', [PlatformAdminController::class, 'link'])->whereUuid('userId')->middleware('reauth')->name('admin.platform.admins.link');
+        Route::post('admins/{userId}/revoke', [PlatformAdminController::class, 'destroy'])->whereUuid('userId')->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.destroy');
     });
 
     // L'Idempotency-Key (07, I9) precede il middleware tenant: la risposta si salva dopo il commit.

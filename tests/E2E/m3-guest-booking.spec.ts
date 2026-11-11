@@ -151,7 +151,7 @@ test.describe('M3', () => {
             await snap(page, 'pannello-elenco');
             await page.getByLabel('Codice prenotazione').fill(reservationCode);
             await page.getByRole('button', { name: 'Filtra' }).click();
-            await expect(page.getByTestId('reservations-table').locator('tbody tr')).toHaveCount(1);
+            await expect(page.getByTestId('reservations-table').getByTestId('reservation-card')).toHaveCount(1);
         });
 
         await test.step('dettaglio con righe, pagamenti, storico e azioni', async () => {
@@ -173,9 +173,10 @@ test.describe('M3', () => {
         });
 
         await test.step('calendario con prenotazioni e blocco', async () => {
-            await page.getByRole('link', { name: 'Calendario' }).click();
-            await page.getByLabel('Unità').selectOption({ label: 'Bilocale Vista Mare' });
-            await expect(page.getByTestId('calendar-reservation').filter({ hasText: 'Chiara Prova' }).first()).toBeVisible();
+            await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Calendario', exact: true }).click();
+            // 12.4: da computer griglia di 14 giorni con tutte le unità; la riga dell'unità ha la barra della prenotazione.
+            const row = page.getByTestId('calendar-row').and(page.locator('[data-unit="Bilocale Vista Mare"]'));
+            await expect(row.getByTestId('calendar-bar').filter({ hasText: 'Chiara Prova' }).first()).toBeVisible();
             await snap(page, 'pannello-calendario');
         });
 
