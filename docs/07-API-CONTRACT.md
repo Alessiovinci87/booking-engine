@@ -1,6 +1,6 @@
 # 07 — Contratto API
 
-Versione: 1.7 · Data: 09/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi); 1.5: ADR-0013 (calendari, feed, conflitti e preventivi dopo M5); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (`Idempotency-Key` su ogni `POST` che crea una risorsa, `403 FORBIDDEN` per i ruoli diversi da `OWNER`); 1.7: [ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md) (`source`, `by_source`, `direct-booking`)
+Versione: 1.10 · Data: 11/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi); 1.5: ADR-0013 (calendari, feed, conflitti e preventivi dopo M5); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (`Idempotency-Key` su ogni `POST` che crea una risorsa, `403 FORBIDDEN` per i ruoli diversi da `OWNER`); 1.7: [ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md) (`source`, `by_source`, `direct-booking`) · 1.8: area della piattaforma, invito, DPA, `GET /public/{t}` e prenotazioni dirette del gestore ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)) · 1.9: amministratori della piattaforma ([ADR-0024](adr/0024-milestone-m12-restyling-card.md), 12.8), riepilogo (12.9) · 1.10: dispositivo ricordato per la MFA ([ADR-0026](adr/0026-dispositivo-ricordato-mfa.md))
 
 REST JSON, prefisso `/api/v1`. Tre superfici con autenticazione diversa:
 
@@ -44,14 +44,16 @@ L'API pubblica non usa cookie di sessione e quindi non usa il token CSRF (ADR-00
 | 401 | `UNAUTHENTICATED`, `MFA_REQUIRED`, `MFA_SETUP_REQUIRED`, `INVALID_CREDENTIALS`, `INVALID_MFA_CODE` |
 | 403 | `FORBIDDEN` (anche per l'API pubblica chiamata da un'origine non ammessa, ADR-0011), `REAUTH_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_ACCESS_INACTIVE` (accesso di supporto, ADR-0018 punto 22) |
 | 404 | `NOT_FOUND` (anche per risorse di altri tenant: mai `403`) |
-| 409 | `IDEMPOTENCY_KEY_IN_USE` (ADR-0011), `DATES_UNAVAILABLE`, `CHECKOUT_EXPIRED`, `CONFLICT_OPEN`, `ILLEGAL_TRANSITION`, `PRICE_CHANGED`, `MFA_ALREADY_ENABLED`, `EXTERNAL_CALENDARS_ACTIVE`, `UNIT_NOT_BOOKABLE`, `ICS_FEED_EXISTS`, `UNIT_IS_INSTANT`, `QUOTE_ALREADY_ACCEPTED`, `QUOTE_CHECKOUT_IN_PROGRESS` (ADR-0013), `GUEST_HAS_ACTIVE_RESERVATION` (ADR-0014), `TENANT_OFFBOARDING`, `TENANT_NOT_OFFBOARDING`, `TENANT_CLOSED`, `OFFBOARDING_NOT_READY` (`details.missing`: `feeds_retired` o `export_wait`) (ADR-0018), `SUPPORT_ACCESS_NOT_ACTIVE` (ADR-0018 punto 24) |
+| 409 | `IDEMPOTENCY_KEY_IN_USE` (ADR-0011), `TENANT_SLUG_TAKEN`, `USER_EMAIL_TAKEN`, `OWNER_ALREADY_ACTIVE`, `INVITATION_NOT_OPEN` (area della piattaforma, ADR-0023), `ADMIN_ALREADY_ACTIVE`, `CANNOT_REMOVE_SELF`, `LAST_PLATFORM_ADMIN` (amministratori della piattaforma, ADR-0024), `DATES_UNAVAILABLE`, `CHECKOUT_EXPIRED`, `CONFLICT_OPEN`, `ILLEGAL_TRANSITION`, `PRICE_CHANGED`, `MFA_ALREADY_ENABLED`, `EXTERNAL_CALENDARS_ACTIVE`, `UNIT_NOT_BOOKABLE`, `ICS_FEED_EXISTS`, `UNIT_IS_INSTANT`, `QUOTE_ALREADY_ACCEPTED`, `QUOTE_CHECKOUT_IN_PROGRESS` (ADR-0013), `GUEST_HAS_ACTIVE_RESERVATION` (ADR-0014), `TENANT_OFFBOARDING`, `TENANT_NOT_OFFBOARDING`, `TENANT_CLOSED`, `OFFBOARDING_NOT_READY` (`details.missing`: `feeds_retired` o `export_wait`) (ADR-0018), `SUPPORT_ACCESS_NOT_ACTIVE` (ADR-0018 punto 24) |
 | 419 | `CSRF_TOKEN_EXPIRED` (la SPA richiede un nuovo cookie CSRF e ripete una volta) |
 | 410 | `QUOTE_EXPIRED`, `QUOTE_REVOKED`, `QUOTE_EXHAUSTED`, `FEED_RETIRED`, `EXPORT_EXPIRED` (ADR-0018) |
 | 412 | `VERSION_MISMATCH` |
-| 422 | `MIN_NIGHTS_NOT_MET`, `OCCUPANCY_EXCEEDED`, `AMOUNT_BELOW_MINIMUM`, `PAYMENTS_NOT_ENABLED`, `IDEMPOTENCY_KEY_REUSED`, `INVALID_ICAL_URL`, `CANCELLATION_POLICY_MISSING`, `PRIVACY_POLICY_MISSING`, `DPA_NOT_SIGNED` (ADR-0014), `NO_ACTIVE_UNITS`, `TRANSLATION_IT_MISSING`, `QUOTE_EMAIL_MISSING`, `CHECKLIST_STEP_INVALID` (ADR-0013), `PASSWORD_RESET_INVALID` (ADR-0016) |
+| 422 | `MIN_NIGHTS_NOT_MET`, `OCCUPANCY_EXCEEDED`, `AMOUNT_BELOW_MINIMUM`, `PAYMENTS_NOT_ENABLED`, `IDEMPOTENCY_KEY_REUSED`, `INVALID_ICAL_URL`, `CANCELLATION_POLICY_MISSING`, `PRIVACY_POLICY_MISSING`, `DPA_NOT_SIGNED` (ADR-0014), `NO_ACTIVE_UNITS`, `TRANSLATION_IT_MISSING`, `QUOTE_EMAIL_MISSING`, `CHECKLIST_STEP_INVALID` (ADR-0013), `PASSWORD_RESET_INVALID` (ADR-0016), `INVITATION_INVALID` (ADR-0023) |
 | 429 | `RATE_LIMITED` |
 | 502 | `PAYMENT_PROVIDER_REJECTED` (richiesta rifiutata da Stripe; codice di Stripe in `details.provider_code`, ADR-0012) |
 | 503 | `PAYMENT_PROVIDER_UNAVAILABLE` (Stripe non risponde) |
+
+Nello **staging** dimostrativo (ADR-0023 punto 5) `DPA_NOT_SIGNED` non blocca `POST /properties/{id}/publish`: la pubblicazione riesce e la risposta contiene `warnings: ["DPA_NOT_SIGNED"]`. In `production`, `local` e `testing` resta una guardia.
 
 I messaggi `message` sono localizzati; il client si basa sempre su `code`.
 
@@ -60,6 +62,9 @@ I messaggi `message` sono localizzati; il client si basa sempre su `code`.
 ## API pubblica (ospite)
 
 Senza cookie né CSRF. Ogni richiesta con intestazione `Origin` deve provenire dall'origine dell'app o da una delle `embed_allowed_origins` del tenant, altrimenti `403 FORBIDDEN` (ADR-0011).
+
+### `GET /public/{t}` *(ADR-0023)*
+Pagina del gestore: nome dell'attività e strutture **pubblicate**, ordinate per nome nella lingua richiesta. Per ciascuna: `slug`, `name` (con il ripiego di `GET /public/{t}/{p}`), `locality` (`city`, `province`), `photo` (prima foto della prima unità attiva, o `null`) e `price_from` (`{ amount_cents, currency }` o `null`). "Prezzo da" = minimo, tra le unità attive, del prezzo base per notte del piano attivo e dei prezzi per notte delle stagioni non ancora finite; pulizie e supplementi esclusi. Tenant inesistente, non attivo o senza strutture pubblicate: `404 NOT_FOUND`. Le pagine `/p/{t}` e `/e/{t}` con una sola struttura pubblicata rispondono `302` verso `/p/{t}/{p}` (o `/e/{t}/{p}`) conservando `lang` e `da` validi.
 
 ### `GET /public/{t}/{p}`
 Struttura pubblicata: nomi e descrizioni nella lingua richiesta (con `translation_fallback: true` se manca), foto, orari, politiche, unità attive con capienza e foto, `privacy_policy_url`, `terms_url` e le rispettive versioni `privacy_version`, `terms_version` (primi 12 caratteri esadecimali dello SHA-256 dell'URL, ADR-0011). Una struttura pubblicata senza unità attive risponde con `units: []`: la pagina ospite mostra "Nessuna disponibilità al momento" (ADR-0010).
@@ -120,17 +125,48 @@ Sotto `/admin/auth/`, con sessione Sanctum e CSRF:
 
 | Metodo | Percorso | Note |
 |---|---|---|
-| POST | `/auth/login` | email e password; risponde `{ mfa_setup_required }`; limite 5 tentativi/15 min per account e per IP |
-| GET | `/auth/session` | `{ mfa_enabled, mfa_verified }` |
+| POST | `/auth/login` | email e password; risponde `{ mfa_setup_required, mfa_verified }` (`mfa_verified` true se il browser è un dispositivo ricordato valido, ADR-0026); limite 5 tentativi/15 min per account e per IP |
+| GET | `/auth/session` | `{ mfa_enabled, mfa_verified, trusted_device_available, trusted_device_days }` (ADR-0026: la spunta si offre solo se `trusted_device_available`) |
 | POST | `/auth/logout` | |
 | GET/POST | `/auth/mfa/setup` | solo con la MFA non ancora attiva: QR (SVG generato in locale) e chiave; la conferma restituisce 10 codici di recupero, una sola volta |
-| POST | `/auth/mfa/verify` | `code` TOTP oppure `recovery_code`; stesso limite di tentativi del login |
+| POST | `/auth/mfa/verify` | `code` TOTP oppure `recovery_code`; `remember_device` facoltativo *(ADR-0026)*: imposta il cookie del dispositivo ricordato per 30 giorni, ignorato per amministratori della piattaforma e operatori di supporto; stesso limite di tentativi del login |
 | POST | `/auth/confirm-password` | ri-autenticazione valida 15 minuti per le azioni sensibili (`403 REAUTH_REQUIRED` senza) |
 | POST | `/auth/password/forgot` | *(ADR-0016)* senza sessione; `{ email }` → sempre `202 { status: "accepted" }`, che l'email esista o no; limite 3/ora per email e 10/ora per IP (`429 RATE_LIMITED`); link monouso di 60 minuti via email (outbox) |
 | POST | `/auth/password/reset` | *(ADR-0016)* senza sessione; `{ token, password, password_confirmation }` → `204`; `422 PASSWORD_RESET_INVALID` per link inesistente, scaduto, usato o sostituito; chiude tutte le sessioni e **non** apre la sessione: dopo serve il login con la MFA |
 | POST | `/auth/password` | *(ADR-0016)* sessione con MFA verificata; `{ current_password, password, password_confirmation }` → `204`; `401 INVALID_CREDENTIALS` con la password attuale errata (limite del login); chiude le altre sessioni (confronto al microsecondo con `sessions_revoked_at`), la corrente resta aperta |
+| GET | `/auth/devices` | *(ADR-0026)* sessione con MFA verificata; `{ data: [ { id, browser, platform, created_at, last_used_at, expires_at, current } ] }`: solo i dispositivi validi dell'utente |
+| POST | `/auth/devices/{device}/revoke` | *(ADR-0026)* sessione con MFA verificata; → `204`, senza ri-autenticazione; `404 NOT_FOUND` se non è un dispositivo dell'utente; cancella il cookie se è il dispositivo corrente |
+| POST | `/auth/devices/revoke-all` | *(ADR-0026)* sessione con MFA verificata; → `204`; cancella il cookie |
 
 Ogni altra rotta `/admin/*` richiede, nell'ordine: sessione valida (2 h di inattività, 12 h assolute), MFA verificata nella sessione, limite di 300 richieste/min per utente, tenant dalla membership.
+
+### Area della piattaforma *(ADR-0023)*
+
+Solo per gli amministratori della piattaforma (`users.is_platform_admin`): sessione valida, MFA verificata, permesso (`404 NOT_FOUND` per chiunque altro, anche proprietari e operatori di supporto), **senza** contesto di tenant. Il cliente si identifica con lo slug nel percorso (unica eccezione alla regola "tenant mai dal client", ADR-0023 punto 3). Nessun dato degli ospiti. Le azioni chiedono la ri-autenticazione (`403 REAUTH_REQUIRED`) e le POST la `Idempotency-Key`.
+
+| Metodo | Percorso | Note |
+|---|---|---|
+| GET | `/admin/platform/session` | `{ user: { id, email }, has_tenant, invitation_link_visible }` |
+| GET | `/admin/platform/summary` | `{ data: { clients: { invited, active, suspended, offboarding }, published_properties, direct_bookings: { month: { month, count, total_cents }, previous: { … } }, alerts: [ { slug, name, stripe_missing, dpa_missing, invitation_expiring, calendars_unsynced, conflicts_open } ] } }`: solo totali e stati (12.9, ADR-0024). *invitato* = cliente attivo con il gestore senza MFA; prenotazioni `DIRECT_WEB` confermate per data di conferma nei mesi di calendario di Europe/Rome; `alerts` solo per i clienti con almeno un avviso; i clienti chiusi non contano. Nessuna email, nessuna singola prenotazione, nessun dato degli ospiti |
+| GET | `/admin/platform/clients` | `{ data: [ { slug, name, status, created_at, owner: { email, status, invitation_expires_at }, stripe_connected, published_properties, dpa: null \| { signed_at, version } } ] }`; `owner.status` ∈ `INVITED`, `INVITE_EXPIRED`, `INVITE_REVOKED`, `PASSWORD_SET`, `ACTIVE` |
+| GET | `/admin/platform/clients/{slug}` | un cliente, stessa forma; `404` se lo slug non esiste |
+| GET | `/admin/platform/slug-availability?slug=` | `{ slug, valid, available }` |
+| POST | `/admin/platform/clients` | `{ name, owner_email, slug }` → `201 { data }`; crea tenant, gestore con password inutilizzabile, membership `OWNER` e invito (email in outbox); `409 TENANT_SLUG_TAKEN`, `409 USER_EMAIL_TAKEN` |
+| POST | `/admin/platform/clients/{slug}/invitation` | nuovo invito (annulla quello aperto) → `200 { data }`; `409 OWNER_ALREADY_ACTIVE` se il gestore ha già scelto la password |
+| POST | `/admin/platform/clients/{slug}/invitation/revoke` | annulla l'invito aperto → `200 { data }`; `409 INVITATION_NOT_OPEN` |
+| POST | `/admin/platform/clients/{slug}/dpa` | `{ version, signed_at }` (versione 1–50 caratteri, data `AAAA-MM-GG` non nel futuro) → `200 { data }`; stessa logica di `tenant:dpa` (`DpaService::record`), audit `tenant.dpa_recorded` con l'amministratore come autore |
+| GET | `/admin/platform/admins` | `{ data: [ { id, email, mfa_enabled, last_login_at, status, invitation_expires_at, is_self } ] }`; `status` ∈ `INVITED`, `INVITE_EXPIRED`, `PASSWORD_SET`, `ACTIVE`; solo gli amministratori della piattaforma (12.8, ADR-0024) |
+| POST | `/admin/platform/admins` | `{ email }` → `201 { data }`; utente con password inutilizzabile e `is_platform_admin`, senza membership, e invito di 72 ore in `platform_admin_invitations` (email da un job con soli ID, dopo il commit); ri-autenticazione; `409 USER_EMAIL_TAKEN` (tranne un amministratore invitato, mai entrato e poi rimosso); audit `platform.admin_invited` |
+| POST | `/admin/platform/admins/{userId}/invitation` | nuovo invito (annulla quello aperto) → `200 { data }`; `409 ADMIN_ALREADY_ACTIVE` se ha già scelto la password; audit `platform.admin_invitation_resent` |
+| GET | `/admin/platform/admins/{userId}/invitation/link` | `{ url }` con `Cache-Control: no-store`, come il link del gestore (mai in produzione: `404`); audit `platform.admin_invitation_link_copied`; `409 INVITATION_NOT_OPEN` |
+| POST | `/admin/platform/admins/{userId}/revoke` | toglie il permesso e annulla l'invito aperto → `204`; ri-autenticazione; `409 CANNOT_REMOVE_SELF`, `409 LAST_PLATFORM_ADMIN` (resterebbero solo amministratori senza MFA; righe bloccate nella transazione); `404` se non è amministratore; audit `platform.admin_removed` |
+| GET | `/admin/platform/clients/{slug}/invitation/link` | `{ url }` con `Cache-Control: no-store`, solo con `platform.invitation_link_visible` (mai in produzione: altrimenti `404`); ri-autenticazione; audit `tenant.invitation_link_copied`; `409 INVITATION_NOT_OPEN` |
+
+Accettazione dell'invito, senza sessione come la reimpostazione della password:
+
+| Metodo | Percorso | Note |
+|---|---|---|
+| POST | `/admin/auth/invitation/accept` | `{ token, password, password_confirmation }` → `204`; `PasswordPolicy`; `422 INVITATION_INVALID` per invito inesistente, scaduto, usato, annullato o sostituito; limite 10/ora per IP (`429 RATE_LIMITED`); chiude le sessioni e **non** apre la sessione: dopo il login il pannello chiede la configurazione della MFA |
 
 
 Tutte richiedono utente autenticato con MFA verificata nella sessione e membership `OWNER` nel tenant attivo (nella 1.0 c'è un solo tenant per utente; header `X-Tenant` riservato per il futuro, validato contro le membership). Negazione predefinita ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)): un ruolo diverso da `OWNER` riceve `403 FORBIDDEN` sulle rotte di uscita dalla piattaforma, export, pagamenti e rimborsi, Stripe e accessi di supporto; la matrice dei permessi arriverà con la gestione dei collaboratori.
@@ -143,6 +179,7 @@ Tutte richiedono utente autenticato con MFA verificata nella sessione e membersh
 | POST | `/properties/{id}/publish` | richiede, nell'ordine: ≥ 1 unità attiva (`422 NO_ACTIVE_UNITS`), traduzione `it` (`422 TRANSLATION_IT_MISSING`), politica di cancellazione predefinita della struttura (`422 CANCELLATION_POLICY_MISSING`, ADR-0009), link all'informativa privacy (`422 PRIVACY_POLICY_MISSING`, ADR-0011), DPA firmato (`422 DPA_NOT_SIGNED`, ADR-0014), account Stripe del tenant con `charges_enabled` (`422 PAYMENTS_NOT_ENABLED`). Risponde con il codice della prima guardia non soddisfatta e l'elenco di tutte in `details.missing`; già pubblicata → `200` senza modifiche; archiviata → `409 ILLEGAL_TRANSITION`. Senza `Idempotency-Key` finché non c'è il meccanismo generico di I9: l'operazione è idempotente per natura (ADR-0010) |
 | GET | `/properties/{id}/direct-booking` | link della struttura per lingua e provenienza, URL della vista incorporata e di `/embed.js`, stato di pubblicazione; nessun dato personale ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) |
 | GET | `/properties/{id}/direct-booking/qr.{png\|svg}?locale=it\|en` e `/card.pdf?locale=it\|en` | QR del link con `da=qr` e cartoncino A6 da stampare, come download ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) |
+| GET | `/direct-booking/tenant`, `/direct-booking/tenant/qr.{png\|svg}?locale=it\|en`, `/direct-booking/tenant/card.pdf?locale=it\|en` | stesse voci per la pagina del gestore `/p/{t}` (`tenant_name`, `published_count`, link, vista incorporata, QR e cartoncino con il nome dell'attività), [ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md) |
 | GET/POST | `/properties/{id}/units` | |
 | GET/PATCH | `/units/{id}` | cambio a `INSTANT` rifiutato se ci sono calendari esterni attivi (`409 EXTERNAL_CALENDARS_ACTIVE`, `details.active_calendars`); disattivare l'ultima unità attiva di una struttura pubblicata è consentito (il pannello mostra un avviso, ADR-0010); `cancellation_policy_id` facoltativa, solo tra le politiche della stessa struttura |
 | GET/POST | `/units/{id}/photos` | elenco e caricamento; lettura con URL firmato |

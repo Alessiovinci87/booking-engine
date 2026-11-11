@@ -1,31 +1,30 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { Badge, type Tone } from '../../shared/ui';
 import { adminApi, type Property, type Unit } from '../api/admin';
 import type { ReservationStatus } from '../api/reservations';
 
-/** Colori per stato: gli stessi nel calendario, nell'elenco e nel dettaglio (legenda unica). */
-export const statusColors: Record<ReservationStatus | 'BLOCK' | 'EXTERNAL', string> = {
-    AWAITING_PAYMENT: 'bg-amber-100 text-warning border-amber-300',
-    AWAITING_APPROVAL: 'bg-sky-100 text-sky-900 border-sky-300',
-    CAPTURING: 'bg-indigo-100 text-indigo-900 border-indigo-300',
-    CAPTURE_FAILED: 'bg-red-100 text-danger border-red-300',
-    CONFIRMED: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-    REJECTED: 'bg-surface-muted text-muted border-line',
-    EXPIRED: 'bg-surface-muted text-muted border-line',
-    PAYMENT_FAILED: 'bg-surface-muted text-muted border-line',
-    CANCELLED: 'bg-surface-muted text-muted border-line',
-    BLOCK: 'bg-slate-700 text-white border-slate-800',
-    EXTERNAL: 'bg-violet-100 text-violet-900 border-violet-300',
+/** Tono dello stato di una prenotazione (12.1): parola e colore insieme. */
+export const statusTones: Record<ReservationStatus, Tone> = {
+    AWAITING_PAYMENT: 'warning',
+    AWAITING_APPROVAL: 'warning',
+    CAPTURING: 'info',
+    CAPTURE_FAILED: 'danger',
+    CONFIRMED: 'success',
+    REJECTED: 'neutral',
+    EXPIRED: 'neutral',
+    PAYMENT_FAILED: 'neutral',
+    CANCELLED: 'neutral',
 };
 
 export function StatusBadge({ status }: { status: ReservationStatus }) {
     const { t } = useTranslation();
 
     return (
-        <span className={`inline-block rounded-full border px-2 py-0.5 text-xs font-medium ${statusColors[status]}`} data-testid="reservation-status">
+        <Badge tone={statusTones[status]} testId="reservation-status">
             {t(`reservationStatus.${status}`)}
-        </span>
+        </Badge>
     );
 }
 

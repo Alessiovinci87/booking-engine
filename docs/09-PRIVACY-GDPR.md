@@ -1,6 +1,6 @@
 # 09 — Privacy e GDPR
 
-Versione: 1.5 · Data: 09/11/2026 · Modifiche: ADR-0003, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0009; 1.3: ADR-0014 (DPA prima della pubblicazione, export stampabile, ri-autenticazione dell'anonimizzazione, link della piattaforma); 1.4: ADR-0016 (categoria H, link di reimpostazione della password); 1.5: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (risposte salvate dall'`Idempotency-Key`), durate in mesi di calendario (verifica pre-pilota)
+Versione: 1.6 · Data: 10/11/2026 · Modifiche: ADR-0003, [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0009; 1.3: ADR-0014 (DPA prima della pubblicazione, export stampabile, ri-autenticazione dell'anonimizzazione, link della piattaforma); 1.4: ADR-0016 (categoria H, link di reimpostazione della password); 1.5: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (risposte salvate dall'`Idempotency-Key`), durate in mesi di calendario (verifica pre-pilota) · 1.6: DPA dall'area della piattaforma, eccezione dello staging ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md))
 
 > Questo documento è una specifica tecnica e organizzativa, **non** un parere legale. DPA, informative, registro e condizioni di prenotazione vanno redatti o verificati da un professionista prima del pilota con ospiti reali.
 
@@ -19,7 +19,7 @@ La piattaforma **non** usa i dati degli ospiti per finalità proprie (marketing,
 
 | # | Requisito | Dove si implementa |
 |---|---|---|
-| 1 | DPA art. 28 firmato con ogni struttura prima dell'attivazione | onboarding; campo `Tenant.dpa_signed_at`, `dpa_version` (`php artisan tenant:dpa`; senza DPA la struttura non si pubblica, `422 DPA_NOT_SIGNED`, ADR-0014) |
+| 1 | DPA art. 28 firmato con ogni struttura prima dell'attivazione | onboarding; campo `Tenant.dpa_signed_at`, `dpa_version` (`php artisan tenant:dpa`; senza DPA la struttura non si pubblica, `422 DPA_NOT_SIGNED`, ADR-0014). Registrazione anche dalla pagina del cliente nell'area della piattaforma; solo nello staging dimostrativo (dati inventati) la pubblicazione senza DPA riesce con l'avviso `DPA_NOT_SIGNED` ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md) punto 5) |
 | 2 | Informativa della piattaforma (come responsabile) accessibile dal checkout | link fisso nel footer della pagina ospite (`PLATFORM_PRIVACY_NOTICE_URL`, ADR-0014) |
 | 3 | Informativa della struttura (come titolare) collegata nel checkout | `Property.privacy_policy_url` obbligatorio per pubblicare |
 | 4 | Registro dei trattamenti del responsabile | documento interno, revisionato a ogni nuovo sub-responsabile |

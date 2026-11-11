@@ -3,6 +3,10 @@ import { expect, type Page, test } from '@playwright/test';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
 import { inDays } from './support/dates';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * Verifica di M5 (preventivi) nel browser, sul database demo appena rigenerato e con il gateway finto:
@@ -31,7 +35,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('M5 preventivi', () => {
     test('il gestore invia un preventivo, l\'ospite lo accetta e paga', async ({ browser }) => {
-        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
 
         const panel = await browser.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome' });
         await panel.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -40,6 +44,8 @@ test.describe('M5 preventivi', () => {
 
         await test.step('pannello: nuovo preventivo con sconto', async () => {
             await signIn(manager);
+            // 12.2: i preventivi sono sotto "Altro".
+            await manager.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Altro', exact: true }).click();
             await manager.getByRole('link', { name: 'Preventivi' }).click();
             await expect(manager.getByRole('heading', { name: 'Preventivi', level: 1 })).toBeVisible();
 

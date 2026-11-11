@@ -1,6 +1,6 @@
 # 11 — Piano di sviluppo a milestone
 
-Versione: 1.7 · Data: 09/11/2026 · Modifiche 1.7: milestone M10 "Fai prenotare dal tuo sito" ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) · 1.6: verifica di M7, M8 e M9 e campagna pre-pilota ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)); stato delle milestone · 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
+Versione: 1.10 · Data: 10/11/2026 · Modifiche 1.10: M12 comprende anche l'area della piattaforma (12.8–12.10, decisione di Alessio, ADR-0024) · 1.9: milestone M12 "Restyling a card" ([ADR-0024](adr/0024-milestone-m12-restyling-card.md)) · 1.8: milestone M11 "Attivazione clienti e pagina del gestore" ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)) · 1.7: milestone M10 "Fai prenotare dal tuo sito" ([ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md)) · 1.6: verifica di M7, M8 e M9 e campagna pre-pilota ([ADR-0020](adr/0020-difetti-verifica-pre-pilota.md)); stato delle milestone · 1.5: milestone M9 "Nuovo pannello" ([ADR-0019](adr/0019-milestone-m9-nuovo-pannello.md)) · 1.4: milestone M8 "Qualità del frontend" ([ADR-0017](adr/0017-milestone-m8-qualita-frontend.md)) · 1.2: criterio di uscita della demo di M2, attività 3.2 e 3.7 dopo la verifica di M2 (ADR-0010) · 1.3: gate pilota sull'attivazione dei piloti (ADR-0007 aggiornata), attività 6.10 e 7.5 (ADR-0014), attività 6.11 (ADR-0016) · Scelte tecniche: [ADR-0006](adr/0006-scelte-di-implementazione.md) · Calendario: [ADR-0007](adr/0007-sviluppo-anticipato.md) (sviluppo anticipato)
 
 Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta, nell'ordine indicato, e si passa alla successiva solo quando i criteri di uscita sono soddisfatti. Le decisioni tecniche sono già prese (specifica 01–10 e ADR-0006). Durante lo sviluppo non si discutono scelte, salvo i casi elencati in "Quando ci si ferma".
 
@@ -25,6 +25,8 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 | M8 | Qualità del frontend | dopo M7 (sviluppo anticipato, ADR-0017) | aspetto coerente, accessibilità, telefono, velocità, messaggi e testi; nessuna funzione nuova | M7 (senza 7.3) | pagina ospite e pannello per le demo ai gestori |
 | M9 | Nuovo pannello | dopo M8 (sviluppo anticipato, ADR-0019) | menu laterale, pagina "Oggi", prenotazioni con schede, calendari OTA guidati, pagine uniformi; nessun cambio del backend | M8 | pannello per le demo ai gestori |
 | M10 | Fai prenotare dal tuo sito | dopo M9 (sviluppo anticipato, ADR-0022) | pagina "Prenotazioni dirette": link con provenienza, pulsante HTML, calendario incorporabile ovunque, istruzioni, QR e cartoncino | M9 | il gestore porta gli ospiti alla sua pagina di prenotazione |
+| M11 | Attivazione clienti e pagina del gestore | dopo M10 (sviluppo anticipato, ADR-0023) | area della piattaforma separata dal pannello: clienti, invito del gestore, DPA; pagina del gestore con tutte le strutture | M10 | Alessio attiva un cliente dal browser; il gestore ha una pagina con tutte le sue strutture |
+| M12 | Restyling a card | dopo M11 (sviluppo anticipato, ADR-0024) | pannello a card in stile app: menu con cinque voci più "Altro", barra in basso sul telefono, Oggi, Calendario, Prenotazioni, Strutture e pagine restanti a card (nessun cambio del backend); area della piattaforma con amministratori, riepilogo e card | M11 | pannello rinnovato per le demo ai gestori |
 
 **Stato al 09/11/2026** (tutto unito in `main`):
 
@@ -33,6 +35,8 @@ Questo documento è **vincolante**: lo sviluppo procede una milestone alla volta
 - M7: verificata (ADR-0018 accettata); aperta solo con 7.3 (correzioni dal pilota).
 - M8 e M9: verificate e chiuse (ADR-0017 e ADR-0019 accettate).
 - M10: verificata e chiusa (ADR-0022 accettata).
+- M11: verificata e chiusa (ADR-0023 accettata), con un'eccezione accettata: difetto preesistente della sessione dopo il cambio password (6.11), da correggere nel branch `fix-sessione-cambio-password`.
+- M12: verificata e chiusa l'11/11/2026 ([rapporto](reports/M12-rapporto.md); ADR-0024 accettata, grafica approvata da Alessio; restyling approvato da Alessio il 10/11/2026, area della piattaforma aggiunta da Alessio lo stesso giorno), aperta dopo la verifica di M11.
 - Campagna di verifica pre-pilota: unita; difetti #99–#102 decisi in ADR-0020 ([rapporto](reports/verifica-pre-pilota.md)).
 
 Le milestone dopo il pilota (abbonamenti, channel manager, adempimenti) si pianificano a giugno 2027 con lo stesso formato.
@@ -316,6 +320,47 @@ Alla fine apri la pull request e scrivi il rapporto di fine milestone.
 | 10.5 | QR code (bacon-qr-code, già presente) verso il link con `?da=qr`: download in PNG e SVG e cartoncino stampabile in PDF A6, in italiano e in inglese ("La prossima volta prenota direttamente: miglior prezzo, nessuna commissione"), con il nome della struttura. Test che il QR decodificato corrisponda al link |
 
 **Criteri di uscita:** test per ogni attività (provenienza salvata e mostrata, CSP per superficie, QR decodificato uguale al link, PDF A6); E2E della prenotazione dalla vista incorporata in un sito di prova con il gateway finto; zero violazioni axe serie o critiche sulle pagine nuove, su telefono e computer; testi solo da chiavi di traduzione; nessun dato dell'ospite nei link; rapporto con screenshot (pagina del pannello, pulsante, calendario incorporato nel sito di prova, cartoncino QR); CI verde; PR verso `main` senza merge, nessun deploy sullo staging prima della verifica.
+
+---
+
+## M11 — Attivazione clienti e pagina del gestore
+
+**Periodo:** dopo M10, in sviluppo anticipato.
+**Perché:** oggi un cliente si attiva solo da riga di comando, con una password provvisoria da consegnare a mano. Per i piloti serve un'area della piattaforma da cui creare un cliente, invitare il gestore (che sceglie password e MFA da solo) e registrare il DPA, senza che chi attiva i clienti veda i loro dati. Il gestore con più strutture ha bisogno di una pagina sua che le mostri tutte ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)).
+**Documenti:** 01 ("Tenant", "Embed"), 02 (`users`, `tenant_invitations`), 07 (API della piattaforma e API pubblica del gestore), 08 ("Autenticazione e accesso", "Multi-tenancy"), 09 (requisito 1), ADR-0016 (link monouso), ADR-0018 (operatori di supporto), ADR-0022 (vista incorporabile e provenienza).
+
+| # | Attività |
+|---|---|
+| 11.1 | Area della piattaforma `/app/piattaforma`, separata dal pannello dei gestori, visibile solo con il nuovo permesso `users.is_platform_admin` (distinto da `is_platform_operator`: chi attiva clienti non ottiene l'accesso ai loro dati). MFA verificata obbligatoria e password confermata (`reauth`) per ogni azione. Comando `platform:admin {email} [--remove]` |
+| 11.2 | Pagina "Clienti": elenco con stato (invitato, attivo, Stripe collegato, struttura pubblicata, DPA con data e versione) letto da una funzione `SECURITY DEFINER` con un elenco chiuso di campi; "Nuovo cliente" (nome dell'attività, email del gestore, slug con controllo di formato e unicità). Nessun dato degli ospiti nell'area; ogni azione nell'audit, senza dati personali |
+| 11.3 | Invito via email: link monouso di 72 ore (token nel frammento dell'indirizzo) per scegliere la password con `PasswordPolicy`, poi configurazione della MFA al primo accesso. Reinvio e annullamento. Fuori dalla produzione (staging, dove le email non partono) l'amministratore copia il link dalla pagina del cliente |
+| 11.4 | Registrazione del DPA (data e versione) dalla pagina del cliente. In produzione una struttura non si pubblica senza DPA; nello staging sì, con un avviso |
+| 11.5 | Pagina del gestore `/p/{cliente}` e vista incorporabile `/e/{cliente}` (come ADR-0022): strutture pubblicate con foto, località e "prezzo da", in italiano e inglese; con una sola struttura porta direttamente a quella. In "Prenotazioni dirette" il gestore con più strutture sceglie link, pulsante, calendario e QR della singola struttura o della pagina del gestore (anche con `?da=`) |
+
+**Criteri di uscita:** test per ogni attività; RLS e isolamento tra clienti testati anche per la nuova area (404 senza permesso, nessun dato degli ospiti nelle risposte della piattaforma); testi solo da chiavi di traduzione; zero violazioni axe sulle pagine nuove, su telefono e computer; rapporto M11 con screenshot; serie E2E completa con `--workers=1`; CI verde; PR verso `main` senza merge; nessun deploy sullo staging prima della verifica.
+
+---
+
+## M12 — Restyling a card
+
+**Periodo:** dopo M11, in sviluppo anticipato.
+**Perché:** Alessio ha chiesto un pannello "più card, app, semplice e intuitiva" e il 10/11/2026 ha approvato i mockup di sei schermate su computer e telefono (sorgente in `docs/design/m12-restyling.html`, [ADR-0024](adr/0024-milestone-m12-restyling-card.md)). **12.1–12.7: solo il pannello del gestore e solo la presentazione: nessun cambio del backend, nessuna libreria nuova, carattere di sistema.** Sostituisce il menu raggruppato di 9.1 (ADR-0019). **12.8–12.10** (aggiunte da Alessio il 10/11/2026): area della piattaforma con amministratori, riepilogo e stile a card; possono toccare il backend, con migration e test. Nessuna libreria nuova neanche qui.
+**Documenti:** ADR-0017 (componenti e accessibilità), ADR-0019 (impostazione di M9), ADR-0023 (area della piattaforma e inviti), 07 (API esistenti per 12.1–12.7; endpoint nuovi `/admin/platform/admins` e `/admin/platform/summary` per 12.8–12.9), 08 ("Header e frontend": CSP invariata; autenticazione), 09 (dati personali).
+
+| # | Attività |
+|---|---|
+| 12.1 | Elementi di base: token di superficie in `theme.css` (sfondo `#f4f6f8`, card bianche, raggio 16 px, ombra leggera) e componenti in `shared/ui.tsx`: Card, card numerica, card di elenco, filtro a pillola, riquadro della data; stati sempre con colore e parola |
+| 12.2 | Navigazione: su computer menu laterale con Oggi, Calendario, Prenotazioni, Strutture, Altro (contatori invariati); sotto i 1024 px barra in basso con Oggi, Calendario, Prenotazioni, Altro al posto del menu a scomparsa; pagina `/app/altro` con un riquadro per sezione e lo stato ricavato dalle API esistenti; indirizzi delle pagine invariati |
+| 12.3 | Oggi a card: card numeriche (arrivi, partenze, da fare, occupazione), "Da fare" con l'azione nella card (stessi endpoint, conferme e ri-autenticazione), arrivi e partenze, occupazione dei 14 giorni per struttura |
+| 12.4 | Calendario: su computer griglia di 14 giorni con tutte le unità e barre per canale e stato; su telefono mese di un'unità con le prenotazioni del mese |
+| 12.5 | Prenotazioni: elenco a card con filtri a pillola e ricerca; dettaglio a card (soggiorno, importi con righe di prezzo, acconto e saldo, ospite con note, azioni fisse in basso su telefono); cronologia solo con le date già disponibili |
+| 12.6 | Strutture: card con foto, stato, unità e azioni ("Gestisci", "Link e QR"); voci mancanti delle bozze come oggi (`details.missing` dopo il tentativo di pubblicazione) |
+| 12.7 | Pagine restanti a card con l'intestazione comune: Preventivi, Pagamenti, Calendari esterni, Prenotazioni dirette, Statistiche, Conflitti, Dati degli ospiti, Accesso di supporto, Account, pagine di struttura e unità |
+| 12.8 | Amministratori della piattaforma: pagina "Amministratori" (email, MFA attiva, ultimo accesso); "Nuovo amministratore" con invito via email come in 11.3 (link monouso di 72 ore, password con PasswordPolicy, MFA obbligatoria, link copiabile solo fuori dalla produzione); revoca del permesso con conferma della password; vietato togliere l'ultimo amministratore o il proprio permesso; nessuna membership né accesso ai dati dei clienti; audit senza dati personali; `platform:admin` resta per le emergenze |
+| 12.9 | Riepilogo, pagina iniziale dell'area della piattaforma: clienti per stato (invitato, attivo, sospeso, in uscita), strutture pubblicate, prenotazioni dirette del mese e del mese precedente (numero e valore), avvisi per cliente (Stripe non collegato, DPA mancante, invito in scadenza, calendari non sincronizzati, conflitti aperti: solo conteggi). Dati da una funzione `SECURITY DEFINER` con un elenco chiuso di campi aggregati; test che nessuna risposta contenga dati personali |
+| 12.10 | Area della piattaforma a card (Riepilogo, Clienti, scheda del cliente, Amministratori), su computer e telefono |
+
+**Criteri di uscita:** E2E esistenti verdi (modificati solo nei selettori e nei percorsi) più quelli nuovi di navigazione, "Altro", azioni di "Oggi", filtri e calendario su telefono, amministratori (compreso il divieto di togliere l'ultimo), riepilogo e isolamento (un gestore non vede l'area, un amministratore non vede i dati dei clienti); test Feature e migration di 12.8–12.9; zero violazioni axe serie o critiche su ogni pagina toccata, su telefono e computer; testi solo da chiavi di traduzione; nessuna richiesta a domini esterni (CSP invariata); rapporto M12 con screenshot prima e dopo; CI verde; PR verso `main` senza merge; nessun deploy sullo staging prima della verifica.
 
 ---
 

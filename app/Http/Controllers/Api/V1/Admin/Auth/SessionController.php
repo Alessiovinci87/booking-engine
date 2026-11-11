@@ -6,6 +6,7 @@ use App\Domain\Tenancy\Audit\AuditActor;
 use App\Domain\Tenancy\Audit\AuditLogger;
 use App\Domain\Tenancy\Auth\LoginThrottle;
 use App\Domain\Tenancy\Auth\PanelSession;
+use App\Domain\Tenancy\Auth\TrustedDevices;
 use App\Domain\Tenancy\Auth\UserTenants;
 use App\Domain\Tenancy\Models\User;
 use App\Http\Api\ApiError;
@@ -36,7 +37,13 @@ final class SessionController extends Controller
 
         return new JsonResponse([
             'mfa_enabled' => $user->hasMfaEnabled(),
-            'mfa_verified' => (new PanelSession($request->session()))->isMfaVerified(),
+            'mfa_verified' => (new PanelSession($request->session()))->isMfaSatisfiedFor($user),
+            // Dispositivo ricordato (ADR-0026): la spunta si offre solo a chi può usarlo.
+            'trusted_device_available' => TrustedDevices::availableFor($user),
+            'trusted_device_days' => TrustedDevices::days(),
+            // 11.1 (ADR-0023): la SPA porta all'area della piattaforma l'amministratore senza tenant.
+            'platform_admin' => $user->is_platform_admin,
+            'has_tenant' => $this->userTenants->primaryOf($user->id) !== null,
         ]);
     }
 

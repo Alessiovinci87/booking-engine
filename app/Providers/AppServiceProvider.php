@@ -22,12 +22,16 @@ use App\Domain\Tenancy\Outbox\AdminOpsPendingOutboxMessages;
 use App\Domain\Tenancy\Outbox\PendingOutboxMessages;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\TenantResolver;
+use App\Http\Middleware\StartSession;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession as FrameworkStartSession;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -45,6 +49,13 @@ class AppServiceProvider extends ServiceProvider
         // il risolutore restituisce null e il middleware risponde 404 (fail-closed). La superficie
         // pubblica usa PublicSlugTenantResolver tramite il middleware tenant:public.
         $this->app->scoped(TenantResolver::class, MembershipTenantResolver::class);
+
+        // StartSession senza cookie per le risposte a una sessione revocata (6.11). Sanctum la usa per
+        // nome di classe: si sostituisce il binding del framework, stessa costruzione.
+        $this->app->singleton(FrameworkStartSession::class, fn ($app): StartSession => new StartSession(
+            $app->make(SessionManager::class),
+            fn () => $app->make(CacheFactory::class),
+        ));
 
         // Dispatcher dell'outbox: lettura cross-tenant degli ID con app_admin_ops (08).
         $this->app->bind(PendingOutboxMessages::class, AdminOpsPendingOutboxMessages::class);

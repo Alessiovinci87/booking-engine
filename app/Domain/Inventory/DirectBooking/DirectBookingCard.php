@@ -7,7 +7,8 @@ use App\Domain\Tenancy\Enums\Locale;
 
 /**
  * Cartoncino A6 da stampare e lasciare in casa (10.5, ADR-0022): nome della struttura, invito a
- * prenotare direttamente, QR del link con provenienza `qr` e indirizzo. Testi dalle traduzioni
+ * prenotare direttamente, QR del link con provenienza `qr` e indirizzo. Per la pagina del gestore
+ * (11.5, ADR-0023) porta il nome dell'attività e nessun indirizzo. Testi dalle traduzioni
  * (`direct_booking.card`), nessun dato degli ospiti.
  */
 final class DirectBookingCard
@@ -27,19 +28,36 @@ final class DirectBookingCard
 
     public function pdf(Property $property, QrMatrix $qr, Locale $locale): string
     {
+        $address = array_values(array_filter([
+            trim(implode(' ', array_filter([$property->address_line1, $property->address_line2]))),
+            trim(implode(' ', array_filter([$property->postal_code, $property->city, $property->province ? "({$property->province})" : null]))),
+        ]));
+
+        return $this->render($property->name, $address, $qr, $locale);
+    }
+
+    /** Cartoncino della pagina del gestore: nome dell'attività, senza indirizzo. */
+    public function tenantPdf(string $tenantName, QrMatrix $qr, Locale $locale): string
+    {
+        return $this->render($tenantName, [], $qr, $locale);
+    }
+
+    /** @param  list<string>  $address */
+    private function render(string $name, array $address, QrMatrix $qr, Locale $locale): string
+    {
         $t = fn (string $key, array $replace = []): string => (string) __("direct_booking.card.{$key}", $replace, $locale->value);
-        $pdf = new SimplePdf(self::WIDTH, self::HEIGHT, $t('title', ['name' => $property->name]));
+        $pdf = new SimplePdf(self::WIDTH, self::HEIGHT, $t('title', ['name' => $name]));
         $inner = self::WIDTH - 2 * self::MARGIN;
 
         // Nome della struttura: grassetto, rimpicciolito finché sta su una riga.
         $size = 20.0;
 
-        while ($size > 11 && SimplePdf::textWidth($property->name, $size, true) > $inner) {
+        while ($size > 11 && SimplePdf::textWidth($name, $size, true) > $inner) {
             $size -= 0.5;
         }
         $y = self::HEIGHT - self::MARGIN - $size;
 
-        foreach (SimplePdf::wrap($property->name, $size, $inner, true) as $line) {
+        foreach (SimplePdf::wrap($name, $size, $inner, true) as $line) {
             $pdf->centeredText($y, $line, $size, true);
             $y -= $size * 1.2;
         }
@@ -77,10 +95,6 @@ final class DirectBookingCard
             $y -= 11;
         }
 
-        $address = array_values(array_filter([
-            trim(implode(' ', array_filter([$property->address_line1, $property->address_line2]))),
-            trim(implode(' ', array_filter([$property->postal_code, $property->city, $property->province ? "({$property->province})" : null]))),
-        ]));
         $y = self::MARGIN + 11 * (count($address) - 1);
 
         foreach ($address as $line) {

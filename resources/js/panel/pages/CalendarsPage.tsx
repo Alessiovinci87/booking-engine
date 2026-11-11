@@ -134,7 +134,7 @@ function OtaCards({ unitId, onConnect }: { unitId: string; onConnect: (source: C
                     <section
                         key={source}
                         aria-labelledby={`ota-${source}`}
-                        className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card"
+                        className="overflow-hidden rounded-tile bg-surface shadow-tile"
                         data-testid="ota-card"
                         data-source={source}
                         data-state={state}
@@ -200,7 +200,7 @@ function ConnectWizard({ unitId, wizard, onChange }: { unitId: string; wizard: W
     const steps = [t('calendars.wizard.step1'), t('calendars.wizard.step2'), t('calendars.wizard.step3')];
 
     return (
-        <section aria-labelledby="ota-wizard-title" className="rounded-card border border-brand-200 bg-surface p-5 shadow-card sm:p-6" data-testid="ota-wizard">
+        <section aria-labelledby="ota-wizard-title" className="rounded-tile border border-brand-200 bg-surface p-5 shadow-tile sm:p-6" data-testid="ota-wizard">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <h2 id="ota-wizard-title" className="text-lg font-bold text-ink">
                     {t('calendars.wizard.title')}
@@ -463,7 +463,7 @@ function CalendarRow({ calendar, onChange }: { calendar: ExternalCalendar; onCha
                 </div>
             )}
             {showRuns && (
-                <div className="mt-3 overflow-x-auto">
+                <div className="relative mt-3 overflow-x-auto" tabIndex={0}>
                     {runs.isPending && <Loading />}
                     {runs.data !== undefined && (
                         <table className="min-w-full text-left text-xs" data-testid="sync-runs">
@@ -529,7 +529,7 @@ function FeedRow({ feed, onChange }: { feed: IcsFeed; onChange: () => void }) {
                     {feed.retires_at !== null && <p className="text-muted">{t('calendars.retiresAt', { date: formatDateTime(feed.retires_at) })}</p>}
                     {feed.url !== null && feed.status === 'ACTIVE' && <p className="break-all text-xs text-muted">{feed.url}</p>}
                 </div>
-                <span className="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-ink">{t(`feedStatus.${feed.status}`)}</span>
+                <span className="inline-flex items-center rounded-md bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink">{t(`feedStatus.${feed.status}`)}</span>
             </div>
             {feed.status === 'ACTIVE' && (
                 <div className="mt-3 flex flex-wrap gap-2">

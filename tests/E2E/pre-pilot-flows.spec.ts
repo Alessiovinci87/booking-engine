@@ -5,6 +5,10 @@ import { pickDay } from './support/calendar';
 import { inDays } from './support/dates';
 import { snap } from './support/screenshots';
 import { secondsLeftInStep, totp } from './support/totp';
+import { restoreSharedState } from './support/state';
+
+// Segreto MFA e password del demo anche in un worker riavviato dopo un fallimento (support/state.ts).
+restoreSharedState();
 
 /*
  * Verifica pre-pilota (punto 9): flussi completi che gli spec di milestone non coprivano nella
@@ -57,18 +61,15 @@ async function reauthIfAsked(page: Page): Promise<void> {
     }
 }
 
-/** Dal telefono il menu è chiuso: si apre con il pulsante "Menu" (9.1). */
+/** Dal telefono "Prenotazioni" è nella barra in basso (12.2), dal computer nel menu laterale. */
 async function openReservationsFromMenu(page: Page, phone: boolean): Promise<void> {
-    if (phone) {
-        await page.getByRole('button', { name: 'Menu' }).click();
-    }
-
-    await page.getByRole('navigation', { name: 'Menu principale' }).getByRole('link', { name: 'Prenotazioni', exact: true }).click();
+    const nav = phone ? page.getByTestId('tab-bar') : page.getByRole('navigation', { name: 'Menu principale' });
+    await nav.getByRole('link', { name: 'Prenotazioni', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Prenotazioni', level: 1 })).toBeVisible();
 }
 
 async function openReservationByText(page: Page, text: string): Promise<void> {
-    const row = page.getByTestId('reservations-table').locator('tbody tr').filter({ hasText: text }).first();
+    const row = page.getByTestId('reservations-table').getByTestId('reservation-card').filter({ hasText: text }).first();
     await expect(row).toBeVisible();
     await row.getByRole('link').first().click();
     await expect(page.getByTestId('reservation-code')).toHaveText(/^[A-Z0-9]{8}$/);
@@ -95,7 +96,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('Verifica pre-pilota: flussi su telefono e desktop', () => {
     test.beforeEach(() => {
-        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2 nello stesso processo.');
+        test.skip(process.env.E2E_DEMO_MFA_SECRET === undefined, 'Serve la MFA configurata dallo spec di M2.');
     });
 
     test('prenotazione immediata dal desktop, confermata dal pagamento simulato', async ({ browser }) => {

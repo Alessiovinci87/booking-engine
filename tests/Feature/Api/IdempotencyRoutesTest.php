@@ -41,8 +41,12 @@ it('ogni POST admin che cambia stato ha il middleware idempotent prima del conte
         $idempotent = array_search('idempotent', $middleware, true);
         $tenant = collect($middleware)->search(fn (string $m): bool => $m === 'tenant' || str_starts_with($m, 'tenant:'));
 
-        expect($idempotent)->not->toBeFalse("{$route->getName()} senza Idempotency-Key")
-            ->and($idempotent)->toBeLessThan($tenant, "{$route->getName()}: idempotent dopo tenant");
+        expect($idempotent)->not->toBeFalse("{$route->getName()} senza Idempotency-Key");
+
+        // L'area della piattaforma (ADR-0023) non apre il contesto di un tenant.
+        if ($tenant !== false) {
+            expect($idempotent)->toBeLessThan($tenant, "{$route->getName()}: idempotent dopo tenant");
+        }
     }
 });
 

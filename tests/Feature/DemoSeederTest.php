@@ -11,6 +11,7 @@ use App\Domain\Tenancy\Models\User;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\TenantProvisioning;
 use Carbon\CarbonImmutable;
+use Database\Seeders\DemoSecondPropertySeeder;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -237,3 +238,22 @@ it('conta i giorni dei dati demo da oggi nel fuso della struttura, anche alle 00
     'ora legale, 01:30 a Roma' => ['2026-07-09 23:30:00', '2026-07-10'],
     'giorno bisestile' => ['2028-02-28 23:30:00', '2028-02-29'],
 ]);
+
+// 11.5 (ADR-0023): seconda struttura demo pubblicata per la pagina del gestore con più strutture.
+it('DemoSecondPropertySeeder aggiunge Casa Demo Stintino pubblicata, una volta sola', function () {
+    $this->seed(DemoSeeder::class);
+    $this->seed(DemoSecondPropertySeeder::class);
+    $this->seed(DemoSecondPropertySeeder::class);
+
+    inTenant(demoTenantId(), function () {
+        $property = Property::query()->where('slug', DemoSecondPropertySeeder::PROPERTY_SLUG)->sole();
+        expect($property->status)->toBe(PropertyStatus::PUBLISHED)
+            ->and($property->city)->toBe('Stintino')
+            ->and(DB::table('units')->where('property_id', $property->id)->count())->toBe(1)
+            ->and(Property::query()->where('status', PropertyStatus::PUBLISHED)->count())->toBe(2);
+    });
+});
+
+it('DemoSecondPropertySeeder senza il tenant demo si ferma', function () {
+    $this->seed(DemoSecondPropertySeeder::class);
+})->throws(RuntimeException::class, 'Prima DemoSeeder');

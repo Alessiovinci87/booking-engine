@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\Auth\InvitationController;
 use App\Http\Controllers\Api\V1\Admin\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Admin\Auth\MfaSetupController;
 use App\Http\Controllers\Api\V1\Admin\Auth\MfaVerifyController;
 use App\Http\Controllers\Api\V1\Admin\Auth\PasswordController;
 use App\Http\Controllers\Api\V1\Admin\Auth\SessionController;
+use App\Http\Controllers\Api\V1\Admin\Auth\TrustedDeviceController;
 use App\Http\Controllers\Api\V1\Admin\BlockController;
 use App\Http\Controllers\Api\V1\Admin\CalendarController;
 use App\Http\Controllers\Api\V1\Admin\ConflictController;
@@ -15,6 +17,12 @@ use App\Http\Controllers\Api\V1\Admin\GuestPrivacyController;
 use App\Http\Controllers\Api\V1\Admin\IcsFeedController;
 use App\Http\Controllers\Api\V1\Admin\MeController;
 use App\Http\Controllers\Api\V1\Admin\MetricsController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformAdminController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformClientController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformDpaController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformInvitationController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSessionController;
+use App\Http\Controllers\Api\V1\Admin\Platform\PlatformSummaryController;
 use App\Http\Controllers\Api\V1\Admin\PricePreviewController;
 use App\Http\Controllers\Api\V1\Admin\PropertyController;
 use App\Http\Controllers\Api\V1\Admin\QuoteController;
@@ -29,11 +37,15 @@ use App\Http\Controllers\Api\V1\Admin\UnitPhotoController;
 use App\Http\Controllers\Api\V1\Public\PropertyController as PublicPropertyController;
 use App\Http\Controllers\Api\V1\Public\QuoteController as PublicQuoteController;
 use App\Http\Controllers\Api\V1\Public\ReservationController as PublicReservationController;
+use App\Http\Controllers\Api\V1\Public\TenantPageController as PublicTenantPageController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
+// Slug dei clienti nell'area della piattaforma (ADR-0023 punto 3): stesso formato di TenantProvisioning.
+Route::pattern('slug', '[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?');
+
 // Identificativi UUID nei percorsi: un valore diverso non trova la rotta (404) e non arriva mai al database.
-foreach (['property', 'unit', 'photo', 'season', 'reservation', 'block', 'refund', 'quote', 'guest', 'export', 'feed', 'grant'] as $parameter) {
+foreach (['property', 'unit', 'photo', 'season', 'reservation', 'block', 'refund', 'quote', 'guest', 'export', 'feed', 'grant', 'device'] as $parameter) {
     Route::pattern($parameter, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}');
 }
 
@@ -49,6 +61,8 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         // Password dimenticata (6.11, ADR-0016): senza sessione; la reimpostazione non apre la sessione.
         Route::post('password/forgot', [PasswordController::class, 'forgot'])->name('admin.auth.password.forgot');
         Route::post('password/reset', [PasswordController::class, 'reset'])->name('admin.auth.password.reset');
+        // Invito del gestore (11.3, ADR-0023): come la reimpostazione, senza sessione e senza aprirla.
+        Route::post('invitation/accept', [InvitationController::class, 'accept'])->name('admin.auth.invitation.accept');
 
         Route::middleware(['auth:sanctum', 'panel.fresh'])->group(function (): void {
             Route::get('session', [SessionController::class, 'show'])->name('admin.auth.session');
@@ -63,7 +77,34 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
             Route::post('password', [PasswordController::class, 'change'])
                 ->middleware('mfa')
                 ->name('admin.auth.password.change');
+            // Dispositivi ricordati per la MFA (ADR-0026), dalla pagina Account.
+            Route::middleware('mfa')->group(function (): void {
+                Route::get('devices', [TrustedDeviceController::class, 'index'])->name('admin.auth.devices.index');
+                Route::post('devices/revoke-all', [TrustedDeviceController::class, 'revokeAll'])->name('admin.auth.devices.revoke-all');
+                Route::post('devices/{device}/revoke', [TrustedDeviceController::class, 'revoke'])->name('admin.auth.devices.revoke');
+            });
         });
+    });
+
+    // Area della piattaforma (11.1, ADR-0023): solo amministratori della piattaforma (404 per chiunque
+    // altro), MFA verificata, nessun contesto di tenant. Le azioni chiedono la password confermata.
+    Route::prefix('platform')->middleware(['auth:sanctum', 'panel.fresh', 'mfa', 'platform.admin', 'throttle:admin'])->group(function (): void {
+        Route::get('session', PlatformSessionController::class)->name('admin.platform.session');
+        Route::get('summary', PlatformSummaryController::class)->name('admin.platform.summary');
+        Route::get('clients', [PlatformClientController::class, 'index'])->name('admin.platform.clients.index');
+        Route::get('clients/{slug}', [PlatformClientController::class, 'show'])->name('admin.platform.clients.show');
+        Route::get('slug-availability', [PlatformClientController::class, 'slugAvailability'])->name('admin.platform.slug-availability');
+        Route::post('clients', [PlatformClientController::class, 'store'])->middleware(['reauth', 'idempotent'])->name('admin.platform.clients.store');
+        Route::post('clients/{slug}/invitation', [PlatformInvitationController::class, 'resend'])->middleware(['reauth', 'idempotent'])->name('admin.platform.invitation.resend');
+        Route::post('clients/{slug}/invitation/revoke', [PlatformInvitationController::class, 'revoke'])->middleware(['reauth', 'idempotent'])->name('admin.platform.invitation.revoke');
+        Route::post('clients/{slug}/dpa', PlatformDpaController::class)->middleware(['reauth', 'idempotent'])->name('admin.platform.dpa');
+        Route::get('clients/{slug}/invitation/link', [PlatformInvitationController::class, 'link'])->middleware('reauth')->name('admin.platform.invitation.link');
+        // 12.8 Amministratori della piattaforma (ADR-0024).
+        Route::get('admins', [PlatformAdminController::class, 'index'])->name('admin.platform.admins.index');
+        Route::post('admins', [PlatformAdminController::class, 'store'])->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.store');
+        Route::post('admins/{userId}/invitation', [PlatformAdminController::class, 'resend'])->whereUuid('userId')->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.resend');
+        Route::get('admins/{userId}/invitation/link', [PlatformAdminController::class, 'link'])->whereUuid('userId')->middleware('reauth')->name('admin.platform.admins.link');
+        Route::post('admins/{userId}/revoke', [PlatformAdminController::class, 'destroy'])->whereUuid('userId')->middleware(['reauth', 'idempotent'])->name('admin.platform.admins.destroy');
     });
 
     // L'Idempotency-Key (07, I9) precede il middleware tenant: la risposta si salva dopo il commit.
@@ -135,6 +176,10 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
         Route::get('properties/{property}', [PropertyController::class, 'show'])->name('admin.properties.show');
         // Prenotazioni dirette (10.1–10.5, ADR-0022): link, vista incorporata, QR e cartoncino.
         Route::get('properties/{property}/direct-booking', [DirectBookingController::class, 'show'])->name('admin.properties.direct-booking');
+        // Pagina del gestore con tutte le strutture (11.5, ADR-0023).
+        Route::get('direct-booking/tenant', [DirectBookingController::class, 'tenant'])->name('admin.direct-booking.tenant');
+        Route::get('direct-booking/tenant/qr.{format}', [DirectBookingController::class, 'tenantQr'])->whereIn('format', ['png', 'svg'])->name('admin.direct-booking.tenant.qr');
+        Route::get('direct-booking/tenant/card.pdf', [DirectBookingController::class, 'tenantCard'])->name('admin.direct-booking.tenant.card');
         Route::get('properties/{property}/direct-booking/qr.{format}', [DirectBookingController::class, 'qr'])->whereIn('format', ['png', 'svg'])->name('admin.properties.direct-booking.qr');
         Route::get('properties/{property}/direct-booking/card.pdf', [DirectBookingController::class, 'card'])->name('admin.properties.direct-booking.card');
         Route::patch('properties/{property}', [PropertyController::class, 'update'])->name('admin.properties.update');
@@ -224,6 +269,12 @@ Route::prefix('public/{tenantSlug}/{propertySlug}')
             ->middleware(['throttle:public-booking', 'idempotent', 'tenant:public,steps', 'public.origin'])
             ->name('public.reservations.store');
     });
+
+// Pagina del gestore (07, 11.5, ADR-0023): strutture pubblicate del tenant con "prezzo da".
+Route::get('public/{tenantSlug}', [PublicTenantPageController::class, 'show'])
+    ->where('tenantSlug', '[a-z0-9-]{1,63}')
+    ->middleware(['guest.locale', 'throttle:public-read', 'tenant:public', 'public.origin'])
+    ->name('public.tenant.show');
 
 // Stato della prenotazione per la pagina di ritorno (07): tenant da codice e token.
 Route::get('public/reservations/{code}', [PublicReservationController::class, 'show'])
