@@ -1,6 +1,6 @@
 # ADR-0026 — Dispositivo ricordato: niente codice MFA per 30 giorni nel pannello del gestore
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica della PR #133, 2026-11-11, verificata da Claude per Alessio)
 - **Data**: 2026-11-11
 - **Autori**: Claude Code, su decisione di Alessio (11/11/2026: 30 giorni, amministratori della piattaforma esclusi)
 - **Documenti di specifica toccati**: 08 ("Autenticazione e accesso"), 07 (rotte `/admin/auth`), 10 (matrice)
