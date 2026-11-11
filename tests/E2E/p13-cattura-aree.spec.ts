@@ -12,7 +12,8 @@ restoreSharedState();
 /*
  * Ritocchi delle due aree (pannello host e area della piattaforma in blu): screenshot "prima" e "dopo"
  * delle pagine toccate, su computer (1440) e telefono (390), da allegare alla PR. Gira solo con
- * AREE_SHOTS=prima|dopo; i file vanno in storage/e2e-screenshots/aree, che non si committa.
+ * AREE_SHOTS=prima|dopo; i file vanno in storage/m12-aree (fuori da git e dal deploy, e fuori da
+ * storage/e2e-screenshots, che il global setup svuota a ogni esecuzione).
  */
 const PHASE = process.env.AREE_SHOTS;
 const OWNER_EMAIL = 'proprietario.demo@example.test';
@@ -35,7 +36,7 @@ async function signIn(page: Page): Promise<void> {
 for (const [device, width, height] of [['computer', 1440, 900], ['telefono', 390, 844]] as const) {
     test(`aree ${PHASE ?? ''}, ${device}`, async ({ page }) => {
         test.setTimeout(240_000);
-        const dir = `storage/e2e-screenshots/aree/${PHASE}`;
+        const dir = `storage/m12-aree/${PHASE}`;
         mkdirSync(dir, { recursive: true });
         artisan(['platform:admin', OWNER_EMAIL]);
         await page.setViewportSize({ width, height });
