@@ -136,6 +136,9 @@ export async function apiDownload(path: string, fallbackName: string): Promise<{
 export interface SessionState {
     mfa_enabled: boolean;
     mfa_verified: boolean;
+    /** Dispositivo ricordato (ADR-0026): la spunta si offre solo se true. */
+    trusted_device_available: boolean;
+    trusted_device_days: number;
     /** Amministratore della piattaforma (11.1, ADR-0023). */
     platform_admin: boolean;
     has_tenant: boolean;
@@ -149,14 +152,25 @@ export interface Me {
     support: { id: string; reason: string; expires_at: string } | null;
 }
 
+/** Dispositivo ricordato per la MFA (ADR-0026). */
+export interface TrustedDevice {
+    id: string;
+    browser: string | null;
+    platform: string | null;
+    created_at: string;
+    last_used_at: string | null;
+    expires_at: string;
+    current: boolean;
+}
+
 export const api = {
     session: () => apiRequest<SessionState>('GET', '/auth/session'),
     login: (email: string, password: string) =>
-        apiRequest<{ mfa_setup_required: boolean }>('POST', '/auth/login', { email, password }),
+        apiRequest<{ mfa_setup_required: boolean; mfa_verified: boolean }>('POST', '/auth/login', { email, password }),
     logout: () => apiRequest<void>('POST', '/auth/logout'),
     mfaSetup: () => apiRequest<{ qr_svg: string; secret: string }>('GET', '/auth/mfa/setup'),
     mfaConfirm: (code: string) => apiRequest<{ recovery_codes: string[] }>('POST', '/auth/mfa/setup', { code }),
-    mfaVerify: (input: { code: string } | { recovery_code: string }) =>
+    mfaVerify: (input: ({ code: string } | { recovery_code: string }) & { remember_device?: boolean }) =>
         apiRequest<{ recovery_codes_remaining: number }>('POST', '/auth/mfa/verify', input),
     me: () => apiRequest<Me>('GET', '/me'),
     /** Ri-autenticazione per le azioni sensibili (08), valida 15 minuti. */
@@ -171,6 +185,9 @@ export const api = {
             password,
             password_confirmation: passwordConfirmation,
         }),
+    trustedDevices: () => apiRequest<{ data: TrustedDevice[] }>('GET', '/auth/devices'),
+    revokeTrustedDevice: (id: string) => apiRequest<void>('POST', `/auth/devices/${id}/revoke`),
+    revokeAllTrustedDevices: () => apiRequest<void>('POST', '/auth/devices/revoke-all'),
 };
 
 /** Errori per campo di VALIDATION_FAILED (07: details.fields). */

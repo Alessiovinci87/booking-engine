@@ -8,6 +8,7 @@ use App\Domain\Tenancy\Auth\LoginThrottle;
 use App\Domain\Tenancy\Auth\MfaService;
 use App\Domain\Tenancy\Auth\PanelSession;
 use App\Domain\Tenancy\Auth\RecoveryCodes;
+use App\Domain\Tenancy\Auth\TrustedDevices;
 use App\Domain\Tenancy\Auth\UserTenants;
 use App\Domain\Tenancy\Models\User;
 use App\Http\Api\ApiError;
@@ -28,6 +29,7 @@ final class MfaVerifyController extends Controller
         LoginThrottle $throttle,
         AuditLogger $audit,
         UserTenants $userTenants,
+        TrustedDevices $devices,
     ): JsonResponse {
         $user = $request->user();
 
@@ -71,6 +73,17 @@ final class MfaVerifyController extends Controller
 
         $audit->record('auth.mfa.verified', 'user', $user->id, $changes, $tenantId, AuditActor::user($user->id));
 
-        return new JsonResponse(['recovery_codes_remaining' => $recoveryCodes->remaining($user)]);
+        $response = new JsonResponse(['recovery_codes_remaining' => $recoveryCodes->remaining($user)]);
+
+        // Dispositivo ricordato (ADR-0026): ignorato per amministratori della piattaforma e operatori.
+        if ($request->boolean('remember_device')) {
+            $cookie = $devices->remember($user, $request);
+
+            if ($cookie !== null) {
+                $response->headers->setCookie($cookie);
+            }
+        }
+
+        return $response;
     }
 }

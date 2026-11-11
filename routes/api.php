@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\Auth\MfaSetupController;
 use App\Http\Controllers\Api\V1\Admin\Auth\MfaVerifyController;
 use App\Http\Controllers\Api\V1\Admin\Auth\PasswordController;
 use App\Http\Controllers\Api\V1\Admin\Auth\SessionController;
+use App\Http\Controllers\Api\V1\Admin\Auth\TrustedDeviceController;
 use App\Http\Controllers\Api\V1\Admin\BlockController;
 use App\Http\Controllers\Api\V1\Admin\CalendarController;
 use App\Http\Controllers\Api\V1\Admin\ConflictController;
@@ -44,7 +45,7 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 Route::pattern('slug', '[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?');
 
 // Identificativi UUID nei percorsi: un valore diverso non trova la rotta (404) e non arriva mai al database.
-foreach (['property', 'unit', 'photo', 'season', 'reservation', 'block', 'refund', 'quote', 'guest', 'export', 'feed', 'grant'] as $parameter) {
+foreach (['property', 'unit', 'photo', 'season', 'reservation', 'block', 'refund', 'quote', 'guest', 'export', 'feed', 'grant', 'device'] as $parameter) {
     Route::pattern($parameter, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}');
 }
 
@@ -76,6 +77,12 @@ Route::prefix('admin')->middleware(EnsureFrontendRequestsAreStateful::class)->gr
             Route::post('password', [PasswordController::class, 'change'])
                 ->middleware('mfa')
                 ->name('admin.auth.password.change');
+            // Dispositivi ricordati per la MFA (ADR-0026), dalla pagina Account.
+            Route::middleware('mfa')->group(function (): void {
+                Route::get('devices', [TrustedDeviceController::class, 'index'])->name('admin.auth.devices.index');
+                Route::post('devices/revoke-all', [TrustedDeviceController::class, 'revokeAll'])->name('admin.auth.devices.revoke-all');
+                Route::post('devices/{device}/revoke', [TrustedDeviceController::class, 'revoke'])->name('admin.auth.devices.revoke');
+            });
         });
     });
 

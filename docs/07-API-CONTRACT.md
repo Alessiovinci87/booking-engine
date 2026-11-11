@@ -1,6 +1,6 @@
 # 07 — Contratto API
 
-Versione: 1.9 · Data: 10/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi); 1.5: ADR-0013 (calendari, feed, conflitti e preventivi dopo M5); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (`Idempotency-Key` su ogni `POST` che crea una risorsa, `403 FORBIDDEN` per i ruoli diversi da `OWNER`); 1.7: [ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md) (`source`, `by_source`, `direct-booking`) · 1.8: area della piattaforma, invito, DPA, `GET /public/{t}` e prenotazioni dirette del gestore ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)) · 1.9: amministratori della piattaforma ([ADR-0024](adr/0024-milestone-m12-restyling-card.md), 12.8), riepilogo (12.9)
+Versione: 1.10 · Data: 11/11/2026 · Modifiche: [CHANGELOG-v1.1](CHANGELOG-v1.1.md); 1.2: ADR-0008, ADR-0009; 1.3: ADR-0010 (codici, rotte, avvisi e guardia dei pagamenti dopo M2; API pubblica senza CSRF, `UNIT_NOT_BOOKABLE`); 1.4: ADR-0012 (`GET /admin/disputes`, `502 PAYMENT_PROVIDER_REJECTED`, ri-autenticazione dei rimborsi); 1.5: ADR-0013 (calendari, feed, conflitti e preventivi dopo M5); 1.6: [ADR-0020](adr/0020-difetti-verifica-pre-pilota.md) (`Idempotency-Key` su ogni `POST` che crea una risorsa, `403 FORBIDDEN` per i ruoli diversi da `OWNER`); 1.7: [ADR-0022](adr/0022-milestone-m10-prenota-dal-sito.md) (`source`, `by_source`, `direct-booking`) · 1.8: area della piattaforma, invito, DPA, `GET /public/{t}` e prenotazioni dirette del gestore ([ADR-0023](adr/0023-milestone-m11-clienti-pagina-gestore.md)) · 1.9: amministratori della piattaforma ([ADR-0024](adr/0024-milestone-m12-restyling-card.md), 12.8), riepilogo (12.9) · 1.10: dispositivo ricordato per la MFA ([ADR-0026](adr/0026-dispositivo-ricordato-mfa.md))
 
 REST JSON, prefisso `/api/v1`. Tre superfici con autenticazione diversa:
 
@@ -125,15 +125,18 @@ Sotto `/admin/auth/`, con sessione Sanctum e CSRF:
 
 | Metodo | Percorso | Note |
 |---|---|---|
-| POST | `/auth/login` | email e password; risponde `{ mfa_setup_required }`; limite 5 tentativi/15 min per account e per IP |
-| GET | `/auth/session` | `{ mfa_enabled, mfa_verified }` |
+| POST | `/auth/login` | email e password; risponde `{ mfa_setup_required, mfa_verified }` (`mfa_verified` true se il browser è un dispositivo ricordato valido, ADR-0026); limite 5 tentativi/15 min per account e per IP |
+| GET | `/auth/session` | `{ mfa_enabled, mfa_verified, trusted_device_available, trusted_device_days }` (ADR-0026: la spunta si offre solo se `trusted_device_available`) |
 | POST | `/auth/logout` | |
 | GET/POST | `/auth/mfa/setup` | solo con la MFA non ancora attiva: QR (SVG generato in locale) e chiave; la conferma restituisce 10 codici di recupero, una sola volta |
-| POST | `/auth/mfa/verify` | `code` TOTP oppure `recovery_code`; stesso limite di tentativi del login |
+| POST | `/auth/mfa/verify` | `code` TOTP oppure `recovery_code`; `remember_device` facoltativo *(ADR-0026)*: imposta il cookie del dispositivo ricordato per 30 giorni, ignorato per amministratori della piattaforma e operatori di supporto; stesso limite di tentativi del login |
 | POST | `/auth/confirm-password` | ri-autenticazione valida 15 minuti per le azioni sensibili (`403 REAUTH_REQUIRED` senza) |
 | POST | `/auth/password/forgot` | *(ADR-0016)* senza sessione; `{ email }` → sempre `202 { status: "accepted" }`, che l'email esista o no; limite 3/ora per email e 10/ora per IP (`429 RATE_LIMITED`); link monouso di 60 minuti via email (outbox) |
 | POST | `/auth/password/reset` | *(ADR-0016)* senza sessione; `{ token, password, password_confirmation }` → `204`; `422 PASSWORD_RESET_INVALID` per link inesistente, scaduto, usato o sostituito; chiude tutte le sessioni e **non** apre la sessione: dopo serve il login con la MFA |
 | POST | `/auth/password` | *(ADR-0016)* sessione con MFA verificata; `{ current_password, password, password_confirmation }` → `204`; `401 INVALID_CREDENTIALS` con la password attuale errata (limite del login); chiude le altre sessioni (confronto al microsecondo con `sessions_revoked_at`), la corrente resta aperta |
+| GET | `/auth/devices` | *(ADR-0026)* sessione con MFA verificata; `{ data: [ { id, browser, platform, created_at, last_used_at, expires_at, current } ] }`: solo i dispositivi validi dell'utente |
+| POST | `/auth/devices/{device}/revoke` | *(ADR-0026)* sessione con MFA verificata; → `204`, senza ri-autenticazione; `404 NOT_FOUND` se non è un dispositivo dell'utente; cancella il cookie se è il dispositivo corrente |
+| POST | `/auth/devices/revoke-all` | *(ADR-0026)* sessione con MFA verificata; → `204`; cancella il cookie |
 
 Ogni altra rotta `/admin/*` richiede, nell'ordine: sessione valida (2 h di inattività, 12 h assolute), MFA verificata nella sessione, limite di 300 richieste/min per utente, tenant dalla membership.
 

@@ -51,7 +51,7 @@ final class ProtectMailPreview
             return false;
         }
 
-        if (! (new PanelSession($request->session()))->isMfaVerified()) {
+        if (! (new PanelSession($request->session()))->isMfaSatisfiedFor($user)) {
             return false;
         }
 
