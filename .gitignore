@@ -22,15 +22,14 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
-/storage/e2e-screenshots
 /playwright-report
 /test-results
 
 # Permessi locali di Claude Code (non condivisi)
 .claude/settings.local.json
-/storage/m8-prima
-/storage/m8-dopo
-/storage/m9-prima
-/storage/m9-dopo
-/storage/m10
-/storage/m12
+
+# Screenshot e resoconti locali (E2E, rapporti di milestone m<N>-…, resoconti): mai nel repository.
+# Le stesse regole sono in .dockerignore, così non entrano nemmeno nel deploy.
+/storage/e2e-screenshots/
+/storage/m[0-9]*/
+/storage/resoconti/
