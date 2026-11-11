@@ -198,7 +198,8 @@ export function ProgressBar({ value, label, testId }: { value: number; label: st
     );
 }
 
-export type IconTileTone = 'brand' | 'neutral' | 'warning' | 'portal' | 'danger';
+/** `platform` e `host`: colori fissi delle due aree, per i collegamenti che portano dall'una all'altra. */
+export type IconTileTone = 'brand' | 'neutral' | 'warning' | 'portal' | 'danger' | 'platform' | 'host';
 
 const iconTileTones: Record<IconTileTone, string> = {
     brand: 'bg-brand-50 text-brand-700',
@@ -206,6 +207,8 @@ const iconTileTones: Record<IconTileTone, string> = {
     warning: 'bg-warning-soft text-warning',
     portal: 'bg-portal-soft text-portal',
     danger: 'bg-danger-soft text-danger',
+    platform: 'bg-platform-50 text-platform-700',
+    host: 'bg-host-50 text-host-700',
 };
 
 /** Icona in un riquadro colorato (12.1), decorativa: il significato è sempre nel testo accanto. */

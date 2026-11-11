@@ -148,7 +148,8 @@ export function MorePage() {
     ];
 
     if (session.data?.platform_admin) {
-        tiles.push({ key: 'platform', to: '/piattaforma', icon: 'shield', tone: 'brand' });
+        // Colore dell'area di destinazione (blu): si capisce che si cambia area.
+        tiles.push({ key: 'platform', to: '/piattaforma', icon: 'shield', tone: 'platform' });
     }
 
     const email = me.data?.user.email ?? '';

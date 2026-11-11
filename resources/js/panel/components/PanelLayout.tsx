@@ -172,6 +172,11 @@ export function PanelLayout() {
                             {logo}
                         </span>
                         <div className="min-w-0">
+                            <p className="mb-1">
+                                <span className="inline-flex rounded-full bg-host-700 px-2 py-0.5 text-[0.6875rem] font-semibold text-white" data-testid="area-label">
+                                    {t('layout.hostBadge')}
+                                </span>
+                            </p>
                             <p className="truncate text-sm font-semibold text-ink" data-testid="tenant-name">
                                 {me.data?.tenant.name ?? '…'}
                             </p>
@@ -193,9 +198,10 @@ export function PanelLayout() {
 
                     {platformAdmin && (
                         <div className="mt-3 border-t border-line-soft pt-3">
+                            {/* Colore dell'area di destinazione (blu): si capisce che si cambia area. */}
                             <Link
                                 to="/piattaforma"
-                                className="flex min-h-tap items-center gap-3 rounded-xl px-3 text-[0.9375rem] text-slate-700 hover:bg-surface-muted"
+                                className="flex min-h-tap items-center gap-3 rounded-xl border border-platform-200 bg-platform-50 px-3 text-[0.9375rem] font-medium text-platform-800 hover:bg-platform-100"
                                 data-testid="sidebar-platform"
                             >
                                 <Icon name="shield" size={20} />
@@ -221,6 +227,18 @@ export function PanelLayout() {
             </aside>
 
             <div className="min-w-0 flex-1 pb-24 lg:pb-0">
+                {/* Testata compatta sotto i 1024 px: dove sei ("Pannello host") e il nome del cliente. */}
+                <header className="flex items-center gap-2.5 border-b border-line-soft bg-surface px-4 py-2.5 lg:hidden" data-testid="panel-header">
+                    <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-brand-700 text-sm font-bold text-white">
+                        {logo}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <span className="inline-flex rounded-full bg-host-700 px-2 py-0.5 text-[0.6875rem] font-semibold text-white" data-testid="area-label-phone">
+                            {t('layout.hostBadge')}
+                        </span>
+                        <p className="truncate text-sm font-semibold text-ink">{me.data?.tenant.name ?? '…'}</p>
+                    </div>
+                </header>
                 {me.data?.support && (
                     <p className="border-b border-violet-300 bg-violet-50 px-4 py-2 text-center text-sm font-medium text-violet-900" role="status" data-testid="support-banner">
                         {t('support.banner', {

@@ -63,7 +63,8 @@
         "conflictsNote_other": "{{count}} conflitti di calendario aperti",
         "calendarsNote_one": "{{count}} calendario importato non sincronizzato",
         "calendarsNote_other": "{{count}} calendari importati non sincronizzati",
-        "more": "Altro"
+        "more": "Altro",
+        "hostBadge": "Pannello host"
     },
     "notFound": {
         "title": "Pagina non trovata",
@@ -1024,9 +1025,7 @@
         "tomorrowCount": "domani: {{count}}",
         "occupancy": "Occupazione a 14 giorni",
         "nightsSold": "{{sold}} notti vendute su {{available}} · {{pending}} in attesa",
-        "revenue": "Fatturato diretto del mese",
-        "revenueNote_one": "{{count}} prenotazione confermata con arrivo nel mese",
-        "revenueNote_other": "{{count}} prenotazioni confermate con arrivo nel mese",
+        "revenue": "Prenotazioni dirette con arrivo a {{month}}",
         "movements": "Arrivi e partenze",
         "movementsWhen": "oggi e domani",
         "noMovements": "Nessun arrivo e nessuna partenza oggi e domani.",
@@ -1048,15 +1047,25 @@
         "occupancyLine": "Occupazione dei prossimi 14 giorni: {{occupancy}}% · {{sold}} notti vendute (confermate e OTA) su {{available}} disponibili · {{pending}} in attesa, non contate",
         "arrivals": "Arrivi",
         "departures": "Partenze",
-        "todoHint_one": "{{count}} prenotazione aspetta una tua risposta",
-        "todoHint_other": "{{count}} prenotazioni aspettano una tua risposta",
         "todoNone": "Niente in sospeso",
         "occupancyBar": "Occupazione a 14 giorni: {{occupancy}}%",
         "seeAll": "Vedi tutto",
         "approved": "Richiesta approvata: la prenotazione si conferma quando arriva l'esito dell'incasso.",
         "rejected": "Richiesta rifiutata: le date sono di nuovo libere.",
         "portal": "Portale",
-        "propertyNights": "{{sold}} notti vendute su {{total}}"
+        "propertyNights": "{{sold}} notti vendute su {{total}}",
+        "todoParts": {
+            "approvals_one": "{{count}} richiesta da approvare",
+            "approvals_other": "{{count}} richieste da approvare",
+            "captureFailed_one": "{{count}} incasso non riuscito",
+            "captureFailed_other": "{{count}} incassi non riusciti",
+            "conflicts_one": "{{count}} conflitto da risolvere",
+            "conflicts_other": "{{count}} conflitti da risolvere",
+            "calendars_one": "{{count}} calendario da controllare",
+            "calendars_other": "{{count}} calendari da controllare"
+        },
+        "revenueNote_one": "{{count}} prenotazione confermata · valore totale, saldo compreso",
+        "revenueNote_other": "{{count}} prenotazioni confermate · valore totale, saldo compreso"
     },
     "directSource": {
         "label": "Provenienza",
@@ -1332,10 +1341,10 @@
             },
             "published": "Strutture pubblicate",
             "direct": "Prenotazioni dirette",
-            "directMonth": "Confermate a {{month}}",
+            "directMonth": "Prenotazioni online confermate a {{month}}",
             "bookings_one": "{{count}} prenotazione",
             "bookings_other": "{{count}} prenotazioni",
-            "directHint": "Prenotazioni dalla pagina di prenotazione, confermate nel mese (ora italiana). Totale di tutti i clienti.",
+            "directHint": "Prenotazioni fatte online dalla pagina di prenotazione, contate nel mese in cui sono state confermate (ora italiana). Totale di tutti i clienti.",
             "alerts": "Avvisi per cliente",
             "noAlerts": "Nessun avviso: tutti i clienti sono in regola.",
             "alert": {
@@ -1372,7 +1381,8 @@
                 "INVITE_EXPIRED": "Invito scaduto",
                 "PASSWORD_SET": "Password scelta, verifica in due passaggi da configurare"
             }
-        }
+        },
+        "adminBadge": "Dashboard amministratori"
     },
     "invitation": {
         "title": "Scegli la tua password",

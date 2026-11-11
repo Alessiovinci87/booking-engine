@@ -26,7 +26,9 @@ const tabLinkClass = ({ isActive }: { isActive: boolean }) =>
  * - da 1024 px menu laterale con le tre voci, il richiamo all'area e l'account in fondo;
  * - sotto i 1024 px testata compatta (area, uscita) e barra in basso con le voci; le pagine lasciano
  *   spazio alla barra (pb-24).
- * "Torna al pannello" compare solo a chi è anche gestore di almeno un cliente (ha un tenant).
+ * "Torna al pannello" compare solo a chi è anche gestore di almeno un cliente (ha un tenant), nel colore
+ * del pannello. Tutta l'area usa il tema blu `.theme-platform` (theme.css), con l'etichetta "Dashboard
+ * amministratori" in alto: si distingue a colpo d'occhio dal pannello del gestore.
  */
 export function PlatformLayout() {
     const { t } = useTranslation();
@@ -34,14 +36,20 @@ export function PlatformLayout() {
     const email = session.data?.user.email ?? '';
     const hasTenant = session.data?.has_tenant === true;
 
+    const areaLabel = (testId: string) => (
+        <span className="inline-flex rounded-full bg-brand-700 px-2 py-0.5 text-[0.6875rem] font-semibold text-white" data-testid={testId}>
+            {t('platform.adminBadge')}
+        </span>
+    );
+
     const brand = (
-        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-ink text-white">
+        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-brand-700 text-white">
             <Icon name="shield" />
         </span>
     );
 
     return (
-        <div className="min-h-screen bg-app lg:flex" data-testid="platform-area">
+        <div className="theme-platform min-h-screen bg-app lg:flex" data-testid="platform-area">
             <SkipLink label={t('common.skipToContent')} />
 
             {/* Menu laterale da 1024 px */}
@@ -50,8 +58,8 @@ export function PlatformLayout() {
                     <div className="flex items-center gap-2.5 px-2 pb-5">
                         {brand}
                         <div className="min-w-0">
+                            <p className="mb-1">{areaLabel('area-label')}</p>
                             <p className="truncate text-sm font-semibold text-ink">{t('app.name')}</p>
-                            <p className="truncate text-xs text-muted">{t('platform.area')}</p>
                         </div>
                     </div>
 
@@ -69,7 +77,7 @@ export function PlatformLayout() {
                                 <li>
                                     <Link
                                         to="/"
-                                        className="flex min-h-tap items-center gap-3 rounded-xl px-3 text-[0.9375rem] text-slate-700 hover:bg-surface-muted"
+                                        className="mt-3 flex min-h-tap items-center gap-3 rounded-xl border border-host-100 bg-host-50 px-3 text-[0.9375rem] font-medium text-host-800 hover:bg-host-100"
                                         data-testid="platform-back-to-panel"
                                     >
                                         <Icon name="building" size={20} />
@@ -100,7 +108,7 @@ export function PlatformLayout() {
                 <header className="flex items-center gap-2.5 border-b border-line-soft bg-surface px-4 py-2.5 lg:hidden">
                     {brand}
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-ink">{t('platform.area')}</p>
+                        {areaLabel('area-label-phone')}
                         <p className="truncate text-xs text-muted" title={email}>
                             {email}
                         </p>
@@ -128,7 +136,7 @@ export function PlatformLayout() {
                         <li className="min-w-0">
                             <Link
                                 to="/"
-                                className="flex h-[3.25rem] flex-col items-center justify-center gap-1 rounded-xl text-[0.75rem] text-muted"
+                                className="flex h-[3.25rem] flex-col items-center justify-center gap-1 rounded-xl bg-host-50 text-[0.75rem] font-medium text-host-800"
                                 data-testid="platform-tab-back-to-panel"
                             >
                                 <Icon name="building" size={22} />
