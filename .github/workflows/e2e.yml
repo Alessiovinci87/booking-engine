@@ -1,0 +1,232 @@
+name: E2E
+
+# Test E2E con Playwright (ADR-0027), sugli stessi servizi della CI (PostgreSQL 18 e Redis 8 effimeri):
+# - su ogni pull request la serie veloce (m2, m3, m9), una sola parte;
+# - la serie completa, divisa in 4 parti parallele (tests/E2E/parti.mjs): ogni notte su main, a richiesta
+#   (workflow_dispatch) e sulle pull request con l'etichetta "e2e-completa", da mettere prima del merge;
+# - a richiesta anche solo alcuni spec (campo "spec"), per esempio quelli delle pagine toccate.
+# Screenshot, risultati di axe (axe.jsonl), report HTML e tracce dei test falliti restano come artefatti.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      serie:
+        description: 'Serie da eseguire'
+        type: choice
+        options: [completa, veloce]
+        default: completa
+      spec:
+        description: 'Solo questi spec, separati da spazi (es. m9-panel p12-pannello); m2-panel si aggiunge da solo'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# Un nuovo push annulla la serie in corso sullo stesso branch. Un'etichetta qualsiasi (diversa da
+# "e2e-completa") ha un gruppo suo, così non annulla la serie in corso.
+concurrency:
+  group: e2e-${{ github.ref }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'e2e-completa') && github.run_id || 'serie' }}
+  cancel-in-progress: true
+
+jobs:
+  # Notte: la serie completa parte solo se main ha commit delle ultime 24 ore (minuti risparmiati).
+  novita:
+    name: Commit nuovi su main
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 50
+      - id: check
+        run: |
+          if [ -n "$(git log -1 --since='24 hours ago' --format=%H)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nessun commit nuovo su main: serie notturna saltata."
+          fi
+
+  e2e:
+    name: E2E ${{ matrix.parte }}
+    needs: novita
+    # Un'etichetta diversa da "e2e-completa" non fa ripartire niente; di notte solo con commit nuovi.
+    if: >-
+      !cancelled()
+      && (github.event.action != 'labeled' || github.event.label.name == 'e2e-completa')
+      && (needs.novita.result == 'skipped' || needs.novita.outputs.changed == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(
+          (github.event_name == 'workflow_dispatch' && inputs.spec != '') && '["scelti"]'
+          || ((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'e2e-completa'))
+              || (github.event_name == 'workflow_dispatch' && inputs.serie == 'veloce')) && '["veloce"]'
+          || '["parte-1","parte-2","parte-3","parte-4"]') }}
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-superuser
+          POSTGRES_DB: booking_engine
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d booking_engine"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      # Credenziali usa e getta, valide solo dentro il job (servizi effimeri). APP_ENV=local e il database
+      # booking_engine_e2e li impone l'ambiente E2E (tests/E2E/support/environment.ts).
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: booking_engine
+      DB_USERNAME: app_runtime
+      DB_PASSWORD: ci-runtime
+      DB_MIGRATOR_USERNAME: app_migrator
+      DB_MIGRATOR_PASSWORD: ci-migrator
+      DB_ADMIN_OPS_USERNAME: app_admin_ops
+      DB_ADMIN_OPS_PASSWORD: ci-admin-ops
+      DB_RETENTION_USERNAME: app_retention
+      DB_RETENTION_PASSWORD: ci-retention
+      RETENTION_DB_MODE: set_role
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      E2E_SERVER: php
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ruoli ed estensioni PostgreSQL (stessi script di docker/postgres/init)
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGPASSWORD: ci-superuser
+          POSTGRES_USER: postgres
+          POSTGRES_DB: booking_engine
+          APP_TEST_DATABASE: booking_engine_test
+          APP_E2E_DATABASE: booking_engine_e2e
+          APP_MIGRATOR_PASSWORD: ci-migrator
+          APP_RUNTIME_PASSWORD: ci-runtime
+          APP_ADMIN_OPS_PASSWORD: ci-admin-ops
+          APP_RETENTION_PASSWORD: ci-retention
+          APP_RETENTION_SET_ROLE_FOR_TESTS: '1'
+        run: |
+          for script in docker/postgres/init/*.sh; do
+            bash "$script"
+          done
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pgsql, redis, intl, mbstring, bcmath, zip, gd, exif
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Dipendenze PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Configurazione
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Dipendenze JavaScript
+        run: npm ci
+
+      - name: Ogni spec sta in una parte della serie completa
+        run: node tests/E2E/parti.mjs --check
+
+      - name: Versione di Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache di Chromium
+        id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ steps.playwright.outputs.version }}
+
+      - name: Chromium di Playwright
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Librerie di sistema di Chromium
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Spec della parte
+        id: specs
+        env:
+          PARTE: ${{ matrix.parte }}
+          SCELTI: ${{ inputs.spec }}
+        run: |
+          if [ "$PARTE" = "scelti" ]; then
+            list="tests/E2E/m2-panel.spec.ts"
+            for spec in $SCELTI; do
+              case "$spec" in
+                *[!a-z0-9-]*) echo "Nome di spec non valido: $spec" >&2; exit 1 ;;
+              esac
+              [ -f "tests/E2E/$spec.spec.ts" ] || { echo "Spec inesistente: $spec" >&2; exit 1; }
+              [ "$spec" = "m2-panel" ] || list="$list tests/E2E/$spec.spec.ts"
+            done
+          else
+            list="$(node tests/E2E/parti.mjs "$PARTE")"
+          fi
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "Spec: $list"
+
+      - name: Test E2E (${{ matrix.parte }})
+        run: npx playwright test ${{ steps.specs.outputs.list }} --workers=1
+
+      - name: Artefatti (screenshot, axe, report, tracce)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.parte }}
+          path: |
+            storage/e2e-screenshots/
+            storage/e2e-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore

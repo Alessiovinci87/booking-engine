@@ -31,5 +31,6 @@ Thumbs.db
 # Screenshot e resoconti locali (E2E, rapporti di milestone m<N>-…, resoconti): mai nel repository.
 # Le stesse regole sono in .dockerignore, così non entrano nemmeno nel deploy.
 /storage/e2e-screenshots/
+/storage/e2e-report/
 /storage/m[0-9]*/
 /storage/resoconti/

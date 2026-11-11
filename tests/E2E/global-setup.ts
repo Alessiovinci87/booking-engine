@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 
 import { demoToday } from './support/dates';
-import { E2E_ENV } from './support/environment';
+import { E2E_BASE_URL, E2E_ENV } from './support/environment';
+import { HERD_SITE_FILE, startHerdServer, useHerd } from './support/herd';
 import { SCREENSHOT_DIR } from './support/screenshots';
 import { resetSharedState } from './support/state';
 
@@ -13,7 +14,7 @@ import { resetSharedState } from './support/state';
  * demo è casuale e il seeder la stampa una sola volta: la si legge dall'output e passa ai test
  * tramite l'ambiente. Il database di sviluppo non viene toccato.
  */
-export default function globalSetup(): void {
+export default async function globalSetup(): Promise<void> {
     const env = artisan(['env']);
 
     if (!/\blocal\b/.test(env)) {
@@ -29,6 +30,12 @@ export default function globalSetup(): void {
 
     if (existsSync('public/hot')) {
         throw new Error('Ferma "npm run dev": i test E2E usano gli asset di "npm run build" (public/hot presente).');
+    }
+
+    // Server di Herd (support/herd.ts): la porta deve essere libera, come con `php -S` (mai riusare un server
+    // già avviato, potrebbe puntare al database di sviluppo). Un file rimasto da un'esecuzione interrotta è nostro.
+    if (useHerd() && !existsSync(HERD_SITE_FILE) && (await answers(`${E2E_BASE_URL}/up`))) {
+        throw new Error(`La porta di ${E2E_BASE_URL} è già occupata: ferma l'altro server prima degli E2E.`);
     }
 
     artisan(['migrate:fresh', '--database=pgsql_migrator', '--force']);
@@ -81,6 +88,20 @@ export default function globalSetup(): void {
 
     rmSync(SCREENSHOT_DIR, { recursive: true, force: true });
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+    if (useHerd()) {
+        await startHerdServer(E2E_BASE_URL);
+    }
+}
+
+async function answers(url: string): Promise<boolean> {
+    try {
+        await fetch(url, { signal: AbortSignal.timeout(2_000) });
+
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 function artisan(args: string[], env: Record<string, string> = {}): string {
