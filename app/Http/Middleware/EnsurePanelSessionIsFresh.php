@@ -14,7 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Scadenza della sessione del pannello (08): 2 ore di inattività e 12 ore dal login. Una sessione
  * scaduta viene chiusa e la richiesta risponde 401 UNAUTHENTICATED. Vale anche per le sessioni iniziate
  * prima di una revoca (`users.sessions_revoked_at`: 6.10 user:reset-mfa, 6.11 cambio e reimpostazione
- * della password), tranne quella che ha cambiato la password e ha preso atto della revoca.
+ * della password), tranne quella che ha cambiato la password e ha preso atto della revoca. La
+ * risposta a una sessione revocata non emette cookie (PanelSession::withoutCookies).
  */
 final class EnsurePanelSessionIsFresh
 {
@@ -27,13 +28,22 @@ final class EnsurePanelSessionIsFresh
         $user = $request->user();
         $revokedAt = $user instanceof User ? $user->sessions_revoked_at : null;
 
-        if ($panel->isExpired(
+        $expired = $panel->isExpired(
             (int) config('security.session.idle_minutes') * 60,
             (int) config('security.session.absolute_minutes') * 60,
-        ) || ($revokedAt !== null && $panel->startedNotAfter($revokedAt) && ! $panel->hasAcknowledged($revokedAt))) {
+        );
+        $revoked = $revokedAt !== null && $panel->startedNotAfter($revokedAt) && ! $panel->hasAcknowledged($revokedAt);
+
+        if ($expired || $revoked) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+
+            // Sessione revocata: chiusa sul server, ma senza cookie nuovi nella risposta, che nel
+            // browser sostituirebbero la sessione rigenerata dal cambio password (6.11).
+            if ($revoked) {
+                (new PanelSession($request->session()))->withoutCookies();
+            }
 
             return ApiError::response(401, 'UNAUTHENTICATED');
         }

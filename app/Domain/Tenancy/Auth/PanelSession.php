@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tenancy\Auth;
 
+use App\Domain\Tenancy\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
@@ -20,9 +21,19 @@ final class PanelSession
 
     private const MFA_VERIFIED_AT = 'panel.mfa_verified_at';
 
+    /** Come è stata verificata la MFA: codice (TOTP o recupero) oppure dispositivo ricordato (ADR-0026). */
+    private const MFA_METHOD = 'panel.mfa_method';
+
+    public const MFA_BY_CODE = 'code';
+
+    public const MFA_BY_TRUSTED_DEVICE = 'trusted_device';
+
     private const PASSWORD_CONFIRMED_AT = 'panel.password_confirmed_at';
 
     private const REVOCATION_ACK = 'panel.revocation_ack';
+
+    /** Risposta senza cookie di sessione né XSRF-TOKEN (sessione revocata chiusa, vedi withoutCookies). */
+    private const WITHOUT_COOKIES = 'panel.without_cookies';
 
     public function __construct(private readonly Session $session) {}
 
@@ -34,17 +45,31 @@ final class PanelSession
         $this->session->put(self::AUTHENTICATED_AT, $now);
         $this->session->put(self::AUTHENTICATED_AT_US, self::microseconds($instant));
         $this->session->put(self::LAST_ACTIVITY_AT, $now);
-        $this->session->forget([self::MFA_VERIFIED_AT, self::PASSWORD_CONFIRMED_AT]);
+        $this->session->forget([self::MFA_VERIFIED_AT, self::MFA_METHOD, self::PASSWORD_CONFIRMED_AT]);
     }
 
-    public function markMfaVerified(): void
+    public function markMfaVerified(string $method = self::MFA_BY_CODE): void
     {
         $this->session->put(self::MFA_VERIFIED_AT, CarbonImmutable::now()->getTimestamp());
+        $this->session->put(self::MFA_METHOD, $method);
     }
 
     public function isMfaVerified(): bool
     {
         return is_int($this->session->get(self::MFA_VERIFIED_AT));
+    }
+
+    /**
+     * MFA verificata e valida per l'utente: una verifica fatta col dispositivo ricordato non vale per chi ne
+     * è escluso (ADR-0026 punto 3), anche se il permesso è arrivato a sessione aperta.
+     */
+    public function isMfaSatisfiedFor(User $user): bool
+    {
+        if (! $this->isMfaVerified()) {
+            return false;
+        }
+
+        return $this->session->get(self::MFA_METHOD) !== self::MFA_BY_TRUSTED_DEVICE || TrustedDevices::availableFor($user);
     }
 
     public function markPasswordConfirmed(): void
@@ -110,6 +135,23 @@ final class PanelSession
     public function hasAcknowledged(CarbonImmutable $revokedAt): bool
     {
         return $this->session->get(self::REVOCATION_ACK) === self::microseconds($revokedAt);
+    }
+
+    /**
+     * La risposta non emette né il cookie di sessione né XSRF-TOKEN. Si usa quando una richiesta arriva
+     * con una sessione revocata: la vecchia sessione si chiude sul server, ma il browser può avere già
+     * il cookie della sessione nuova (6.11: la richiesta è partita prima del cambio password ed è
+     * arrivata dopo). Un cookie nuovo lo sostituirebbe con una sessione vuota. Letto da
+     * App\Http\Middleware\{StartSession, ValidateCsrfToken}.
+     */
+    public function withoutCookies(): void
+    {
+        $this->session->put(self::WITHOUT_COOKIES, true);
+    }
+
+    public function cookiesSuppressed(): bool
+    {
+        return $this->session->get(self::WITHOUT_COOKIES) === true;
     }
 
     private static function microseconds(CarbonImmutable $instant): int

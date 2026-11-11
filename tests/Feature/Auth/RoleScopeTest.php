@@ -23,7 +23,17 @@ it('il provisioning crea solo il titolare (OWNER)', function () {
 it('nessuna rotta permette di aggiungere membri o cambiarne il ruolo', function () {
     $uris = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RoutingRoute $r): bool => array_intersect($r->methods(), ['POST', 'PUT', 'PATCH', 'DELETE']) !== [])
-        ->map(fn (RoutingRoute $r): string => $r->uri());
+        ->map(fn (RoutingRoute $r): string => $r->uri())
+        // Invito del gestore (11.3, ADR-0023): riguarda solo il proprietario creato con il cliente, non
+        // aggiunge membri e non cambia ruoli.
+        ->reject(fn (string $uri): bool => in_array($uri, [
+            'api/v1/admin/auth/invitation/accept',
+            'api/v1/admin/platform/clients/{slug}/invitation',
+            'api/v1/admin/platform/clients/{slug}/invitation/revoke',
+            // Inviti degli amministratori della piattaforma (12.8, ADR-0024): permesso dell'area, nessuna
+            // membership di tenant (PlatformAdminsTest verifica che non se ne creino).
+            'api/v1/admin/platform/admins/{userId}/invitation',
+        ], true));
 
     expect($uris->filter(fn (string $uri): bool => (bool) preg_match('/member|role|invit|team|users?\b/i', $uri))->values()->all())->toBe([]);
 });

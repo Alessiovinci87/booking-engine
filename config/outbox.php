@@ -39,6 +39,7 @@ return [
         'quote.sent' => SendQuoteEmail::class,
         'account.password_reset' => SendAccountEmail::class,
         'account.password_changed' => SendAccountEmail::class,
+        'account.invitation' => SendAccountEmail::class,
         'tenant.export_ready' => SendOffboardingEmail::class,
         'offboarding.feed_still_read' => SendOffboardingEmail::class,
     ],

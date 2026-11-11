@@ -159,7 +159,8 @@ export const adminApi = {
     createProperty: (input: PropertyInput) => apiRequest<Property>('POST', '/properties', input),
     updateProperty: (id: string, version: number, input: PropertyInput) =>
         apiRequest<Property>('PATCH', `/properties/${id}`, input, { version }),
-    publishProperty: (id: string) => apiRequest<Property>('POST', `/properties/${id}/publish`),
+    /** `warnings` solo nello staging (ADR-0023 punto 5): pubblicata senza DPA. */
+    publishProperty: (id: string) => apiRequest<Property & { warnings?: string[] }>('POST', `/properties/${id}/publish`),
 
     units: (propertyId: string) => apiRequest<{ data: Unit[] }>('GET', `/properties/${propertyId}/units`),
     unit: (id: string) => apiRequest<Unit>('GET', `/units/${id}`),

@@ -8,10 +8,13 @@ import '../../css/panel.css';
 import { Skeleton, ToastProvider, useDocumentTitle } from '../shared/ui';
 import { ApiError } from './api/client';
 import { AuthGate } from './auth/AuthGate';
+import { PlatformGate, TenantGate } from './auth/PlatformGates';
 import { sessionQueryKey } from './auth/session';
 import { PanelLayout } from './components/PanelLayout';
+import { PlatformLayout } from './components/PlatformLayout';
 import { i18n } from './i18n';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { InvitationPage } from './pages/InvitationPage';
 import { LoginPage } from './pages/LoginPage';
 import { MfaSetupPage } from './pages/MfaSetupPage';
 import { MfaVerifyPage } from './pages/MfaVerifyPage';
@@ -25,9 +28,14 @@ const CalendarsPage = lazy(() => import('./pages/CalendarsPage').then((m) => ({ 
 const ConflictsPage = lazy(() => import('./pages/ConflictsPage').then((m) => ({ default: m.ConflictsPage })));
 const GuestDataPage = lazy(() => import('./pages/GuestDataPage').then((m) => ({ default: m.GuestDataPage })));
 const DirectBookingPage = lazy(() => import('./pages/DirectBookingPage').then((m) => ({ default: m.DirectBookingPage })));
+const MorePage = lazy(() => import('./pages/MorePage').then((m) => ({ default: m.MorePage })));
 const MetricsPage = lazy(() => import('./pages/MetricsPage').then((m) => ({ default: m.MetricsPage })));
 const NewReservationPage = lazy(() => import('./pages/NewReservationPage').then((m) => ({ default: m.NewReservationPage })));
 const OffboardingPage = lazy(() => import('./pages/OffboardingPage').then((m) => ({ default: m.OffboardingPage })));
+const PlatformClientPage = lazy(() => import('./pages/platform/PlatformClientPage').then((m) => ({ default: m.PlatformClientPage })));
+const PlatformSummaryPage = lazy(() => import('./pages/platform/PlatformSummaryPage').then((m) => ({ default: m.PlatformSummaryPage })));
+const PlatformAdminsPage = lazy(() => import('./pages/platform/PlatformAdminsPage').then((m) => ({ default: m.PlatformAdminsPage })));
+const PlatformClientsPage = lazy(() => import('./pages/platform/PlatformClientsPage').then((m) => ({ default: m.PlatformClientsPage })));
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const PropertiesPage = lazy(() => import('./pages/PropertiesPage').then((m) => ({ default: m.PropertiesPage })));
 const PropertyPage = lazy(() => import('./pages/PropertyPage').then((m) => ({ default: m.PropertyPage })));
@@ -91,6 +99,8 @@ createRoot(container).render(
                         />
                         {/* Senza AuthGate: il link della email vale anche con una sessione aperta su questo browser. */}
                         <Route path="reimposta-password" element={<ResetPasswordPage />} />
+                        {/* Invito del gestore (11.3): senza sessione, come la reimpostazione. */}
+                        <Route path="invito" element={<InvitationPage />} />
                         <Route
                             path="mfa/setup"
                             element={
@@ -107,14 +117,34 @@ createRoot(container).render(
                                 </AuthGate>
                             }
                         />
+                        {/* Area della piattaforma (11.1, ADR-0023): layout proprio, solo amministratori. */}
+                        <Route
+                            path="piattaforma"
+                            element={
+                                <AuthGate stage="ready">
+                                    <PlatformGate>
+                                        <PlatformLayout />
+                                    </PlatformGate>
+                                </AuthGate>
+                            }
+                        >
+                            <Route index element={<PlatformSummaryPage />} />
+                            <Route path="clienti" element={<PlatformClientsPage />} />
+                            <Route path="clienti/:slug" element={<PlatformClientPage />} />
+                            <Route path="amministratori" element={<PlatformAdminsPage />} />
+                            <Route path="*" element={<NotFoundPage />} />
+                        </Route>
                         <Route
                             element={
                                 <AuthGate stage="ready">
-                                    <PanelLayout />
+                                    <TenantGate>
+                                        <PanelLayout />
+                                    </TenantGate>
                                 </AuthGate>
                             }
                         >
                             <Route index element={<TodayPage />} />
+                            <Route path="altro" element={<MorePage />} />
                             <Route path="strutture" element={<PropertiesPage />} />
                             <Route path="strutture/:propertyId" element={<PropertyPage />} />
                             <Route path="unita/:unitId" element={<UnitPage />} />

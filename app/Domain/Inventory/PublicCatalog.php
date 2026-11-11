@@ -33,6 +33,21 @@ final class PublicCatalog
             ->firstOrFail();
     }
 
+    /**
+     * Strutture PUBLISHED del tenant per la pagina del gestore (11.5, ADR-0023 punto 6). Tenant non attivo
+     * (sospeso, in uscita, chiuso) → nessuna struttura, quindi 404 come per la singola struttura.
+     *
+     * @return Collection<int, Property>
+     */
+    public function publishedProperties(): Collection
+    {
+        if (! Tenant::query()->where('status', TenantStatus::ACTIVE->value)->exists()) {
+            return new Collection;
+        }
+
+        return Property::query()->where('status', PropertyStatus::PUBLISHED->value)->orderBy('name')->orderBy('id')->get();
+    }
+
     /** @return Collection<int, Unit> */
     public function units(Property $property): Collection
     {

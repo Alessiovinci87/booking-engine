@@ -23,6 +23,9 @@ return [
         'recovery_codes' => 10,
         // Finestra TOTP: un intervallo di 30 s prima e dopo, per gli orologi non sincronizzati.
         'window' => 1,
+        // Dispositivo ricordato (ADR-0026): giorni senza codice dopo la spunta; scadenza fissa, massimo 90
+        // (vincolo della tabella trusted_devices).
+        'trusted_device_days' => 30,
     ],
 
     'password' => [

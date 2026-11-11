@@ -7,9 +7,9 @@ export type AuthStage = 'loading' | 'anonymous' | 'mfa-setup' | 'mfa-verify' | '
 
 export const sessionQueryKey = ['auth', 'session'] as const;
 
-/** Stato dell'accesso: nessuna sessione, MFA da configurare, MFA da verificare, pannello pronto. */
-export function useAuthStage(): AuthStage {
-    const query = useQuery<SessionState | null>({
+/** Stato della sessione dal server (null senza sessione). */
+export function useSessionQuery() {
+    return useQuery<SessionState | null>({
         queryKey: sessionQueryKey,
         queryFn: async () => {
             try {
@@ -24,6 +24,11 @@ export function useAuthStage(): AuthStage {
         retry: false,
         staleTime: 30_000,
     });
+}
+
+/** Stato dell'accesso: nessuna sessione, MFA da configurare, MFA da verificare, pannello pronto. */
+export function useAuthStage(): AuthStage {
+    const query = useSessionQuery();
 
     if (query.isPending) {
         return 'loading';

@@ -198,5 +198,13 @@
         "privacy": "Your data",
         "privacyText": "The property receives it to manage your booking, as explained in its <privacyLink>privacy policy</privacyLink>.",
         "questions": "Questions before booking?"
+    },
+    "tenant": {
+        "intro_one": "One place to stay.",
+        "intro_other": "{{count}} places to stay: choose yours.",
+        "listLabel": "Places to stay",
+        "priceFrom": "From {{price}} per night",
+        "open": "View {{name}}",
+        "notFound": "This page is not available."
     }
 }

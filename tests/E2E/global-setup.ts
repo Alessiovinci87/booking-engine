@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { demoToday } from './support/dates';
 import { E2E_ENV } from './support/environment';
 import { SCREENSHOT_DIR } from './support/screenshots';
+import { resetSharedState } from './support/state';
 
 /**
  * Database E2E dedicato (booking_engine_e2e) appena rigenerato: migrate:fresh con app_migrator
@@ -40,6 +41,8 @@ export default function globalSetup(): void {
     }
 
     process.env.E2E_DEMO_PASSWORD = password;
+    // Stato condiviso nuovo (support/state.ts): niente segreto MFA di esecuzioni precedenti.
+    resetSharedState({ E2E_DEMO_PASSWORD: password });
 
     // Issue #92: seeder e test devono contare i giorni dallo stesso "oggi" (fuso della struttura demo).
     const referenceDate = /(\d{4}-\d{2}-\d{2})\s*$/m.exec(output.split('\n').find((line) => line.includes('Data di riferimento')) ?? '')?.[1];
@@ -63,10 +66,15 @@ export default function globalSetup(): void {
     artisan(['cache:forget', `${limiterKey}:timer`]);
 
     // Stesso motivo per "password dimenticata" (6.11: 3 richieste all'ora per email, 10 per IP), usata da
-    // m6-password: chiavi del RateLimiter con l'hash dell'email del proprietario demo e dell'IP.
+    // m6-password, e per l'accettazione degli inviti (11.3 e 12.8: 10 all'ora per IP), usata da p11 e p12:
+    // chiavi del RateLimiter con l'hash dell'email del proprietario demo e dell'IP.
     const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
-    for (const key of [`password-reset:email:${sha256('proprietario.demo@example.test')}`, `password-reset:ip:${sha256('127.0.0.1')}`]) {
+    for (const key of [
+        `password-reset:email:${sha256('proprietario.demo@example.test')}`,
+        `password-reset:ip:${sha256('127.0.0.1')}`,
+        `invitation-accept:ip:${sha256('127.0.0.1')}`,
+    ]) {
         artisan(['cache:forget', key]);
         artisan(['cache:forget', `${key}:timer`]);
     }
