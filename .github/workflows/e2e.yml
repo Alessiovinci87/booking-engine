@@ -184,13 +184,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ steps.playwright.outputs.version }}
 
+      # Solo il browser: le librerie di sistema di Chromium sono già nell'immagine ubuntu-24.04 di GitHub
+      # (che contiene Chrome). Niente apt (--with-deps): dipende dai mirror di Ubuntu e ha già fallito per DNS.
       - name: Chromium di Playwright
         if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Librerie di sistema di Chromium
-        if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: npx playwright install chromium
 
       - name: Build frontend
         run: npm run build
