@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '../api/client';
-import { sessionQueryKey, useErrorMessage } from '../auth/session';
+import { sessionQueryKey, useErrorMessage, useSessionQuery } from '../auth/session';
 import { AuthCard, buttonClass, FormError, inputClass } from '../components/AuthCard';
 import { LogoutButton } from '../components/LogoutButton';
 
@@ -13,9 +13,18 @@ export function MfaVerifyPage() {
     const errorMessage = useErrorMessage();
     const [useRecovery, setUseRecovery] = useState(false);
     const [value, setValue] = useState('');
+    const session = useSessionQuery();
+    // Dispositivo ricordato (ADR-0026): offerto solo a chi può usarlo (non agli amministratori della piattaforma).
+    const canRemember = session.data?.trusted_device_available === true;
+    const rememberDays = session.data?.trusted_device_days ?? 30;
+    const [remember, setRemember] = useState(false);
 
     const verify = useMutation({
-        mutationFn: () => api.mfaVerify(useRecovery ? { recovery_code: value } : { code: value }),
+        mutationFn: () =>
+            api.mfaVerify({
+                ...(useRecovery ? { recovery_code: value } : { code: value }),
+                ...(canRemember && remember ? { remember_device: true } : {}),
+            }),
         onSuccess: () => {
             setValue('');
             void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
@@ -62,6 +71,18 @@ export function MfaVerifyPage() {
                         />
                     )}
                 </label>
+                {canRemember && (
+                    <label className="flex items-start gap-2 text-sm text-ink">
+                        <input
+                            type="checkbox"
+                            className="mt-0.5 size-4 rounded border-line"
+                            checked={remember}
+                            onChange={(e) => setRemember(e.target.checked)}
+                            data-testid="mfa-remember-device"
+                        />
+                        <span>{t('mfaVerify.rememberDevice', { days: rememberDays })}</span>
+                    </label>
+                )}
                 <button className={buttonClass} type="submit" disabled={verify.isPending}>
                     {verify.isPending ? t('common.wait') : t('mfaVerify.submit')}
                 </button>

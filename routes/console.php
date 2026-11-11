@@ -11,6 +11,7 @@ use App\Domain\Privacy\Jobs\DispatchRetentionJob;
 use App\Domain\Quotes\Jobs\DispatchQuoteExpiryJob;
 use App\Domain\Reservations\Jobs\DispatchOccupancyReleaseJob;
 use App\Domain\Tenancy\Jobs\DispatchOutboxJob;
+use App\Domain\Tenancy\Jobs\PruneTrustedDevicesJob;
 use App\Domain\Tenancy\Offboarding\Jobs\DispatchOffboardingChecksJob;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -56,3 +57,6 @@ Schedule::job(new DispatchOffboardingChecksJob)->dailyAt('03:30')->timezone('Eur
 // Conservazione dei dati (09, 7.2): ogni notte categorie globali e un job per tenant; le categorie non
 // validate dal professionista girano in simulazione (solo conteggi nell'audit).
 Schedule::job(new DispatchRetentionJob)->dailyAt('02:30')->timezone('Europe/Rome')->withoutOverlapping()->name('retention:nightly');
+
+// Dispositivi ricordati per la MFA (ADR-0026): ogni notte via quelli scaduti o invalidati da una revoca.
+Schedule::job(new PruneTrustedDevicesJob)->dailyAt('03:45')->timezone('Europe/Rome')->withoutOverlapping()->name('auth:prune-trusted-devices');

@@ -166,10 +166,31 @@ it('il tenant B non vede le strutture del tenant A, e viceversa', function () {
         ->and($theirs)->toContain('Casa del tenant B')->not->toContain($this->fx['property_slug']);
 });
 
-it('prenotazioni dirette: link della pagina del gestore, QR decodificato uguale al link e cartoncino con il nome', function () {
+/*
+ * Slug fissi, non casuali, come in QrCodeTest (PR #121): con gli slug casuali delle fixture il test del QR
+ * falliva ogni tanto (in locale, tenant-bk-eafbb536 in italiano). Su 1000 QR casuali della pagina del
+ * gestore, 75 non si decodificavano con le opzioni predefinite di khanamiryan/qrcode-detector-decoder
+ * (libreria solo dei test) e nessuno con TRY_HARDER: il difetto è del decodificatore, non del QR.
+ * I primi tre casi senza TRY_HARDER non si leggono (tenant-bk-3f7ce1a2 in inglese manda il decodificatore
+ * in DivisionByZeroError); base come in CI.
+ */
+function useFixedTenantSlug(object $test, string $slug): void
+{
+    config(['app.url' => 'http://127.0.0.1:8000']);
+    inTenant($test->tenant, fn () => DB::table('tenants')->where('id', $test->tenant)->update(['slug' => $slug]));
+    $test->slug = $slug;
+}
+
+function decodeQr(string $png): string
+{
+    return (string) (new QrReader($png, QrReader::SOURCE_TYPE_BLOB, false))->text(['TRY_HARDER' => true]);
+}
+
+it('prenotazioni dirette: link della pagina del gestore, QR decodificato uguale al link e cartoncino con il nome', function (string $slug) {
+    useFixedTenantSlug($this, $slug);
     secondPublishedProperty($this->tenant, 'Casa Bianca', 'Alghero');
     inTenant($this->tenant, fn () => DB::table('tenants')->update(['name' => 'Case di Ale']));
-    $base = rtrim((string) config('app.url'), '/');
+    $base = 'http://127.0.0.1:8000';
     signedInOwner($this, $this->tenant);
 
     panelGet($this, '/api/v1/admin/direct-booking/tenant')->assertOk()
@@ -181,7 +202,7 @@ it('prenotazioni dirette: link della pagina del gestore, QR decodificato uguale 
 
     foreach (['it', 'en'] as $locale) {
         $png = panelGet($this, "/api/v1/admin/direct-booking/tenant/qr.png?locale={$locale}")->assertOk()->assertHeader('Content-Type', 'image/png');
-        expect((new QrReader($png->getContent(), QrReader::SOURCE_TYPE_BLOB, false))->text())->toBe("{$base}/p/{$this->slug}?lang={$locale}&da=qr");
+        expect(decodeQr($png->getContent()))->toBe("{$base}/p/{$this->slug}?lang={$locale}&da=qr");
     }
 
     $svg = (string) panelGet($this, '/api/v1/admin/direct-booking/tenant/qr.svg?locale=it')->assertOk()->getContent();
@@ -192,9 +213,15 @@ it('prenotazioni dirette: link della pagina del gestore, QR decodificato uguale 
     expect($pdf)->toStartWith('%PDF-')->toContain('Case di Ale');
 
     panelGet($this, '/api/v1/admin/direct-booking/tenant/card.pdf?locale=de')->assertStatus(400)->assertJsonPath('error.code', 'VALIDATION_FAILED');
-});
+})->with([
+    'caso difficile, it' => ['tenant-bk-eafbb536'],
+    'caso difficile, it ed en' => ['tenant-bk-10b1f52c'],
+    'caso difficile, en' => ['tenant-bk-3f7ce1a2'],
+    'caso comune' => ['tenant-bk-0f1e2d3c'],
+]);
 
 it('prenotazioni dirette del gestore: il proprietario di A ottiene solo i link di A', function () {
+    useFixedTenantSlug($this, 'tenant-bk-0f1e2d3c');
     $other = bookableTenant('INSTANT');
     signedInOwner($this, $this->tenant);
 
@@ -202,5 +229,5 @@ it('prenotazioni dirette del gestore: il proprietario di A ottiene solo i link d
     $png = panelGet($this, '/api/v1/admin/direct-booking/tenant/qr.png?locale=it')->assertOk()->getContent();
 
     expect($body)->toContain("/p/{$this->slug}")->not->toContain($other['slug'])
-        ->and((new QrReader($png, QrReader::SOURCE_TYPE_BLOB, false))->text())->toContain("/p/{$this->slug}?");
+        ->and(decodeQr($png))->toBe("http://127.0.0.1:8000/p/{$this->slug}?lang=it&da=qr");
 });

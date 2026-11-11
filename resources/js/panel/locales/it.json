@@ -44,7 +44,8 @@
         "recoveryIntro": "Inserisci uno dei codici di recupero. Ogni codice vale una sola volta.",
         "submit": "Verifica",
         "useRecovery": "Usa un codice di recupero",
-        "useTotp": "Usa l'app di autenticazione"
+        "useTotp": "Usa l'app di autenticazione",
+        "rememberDevice": "Non chiedere il codice su questo dispositivo per {{days}} giorni"
     },
     "layout": {
         "logout": "Esci",
@@ -1451,5 +1452,21 @@
             "supportOff": "Disattivato",
             "accountProtected": "Protetto"
         }
+    },
+    "devices": {
+        "title": "Dispositivi ricordati",
+        "intro": "Da questi browser entri con la password, senza il codice dell'app. Il cambio password li revoca tutti.",
+        "empty": "Nessun dispositivo ricordato.",
+        "loading": "Caricamento dei dispositivi…",
+        "unknown": "Browser sconosciuto",
+        "on": "{{browser}} su {{platform}}",
+        "current": "Questo dispositivo",
+        "created": "Ricordato il",
+        "lastUsed": "Ultimo uso",
+        "never": "mai",
+        "expires": "Scade il",
+        "revoke": "Revoca",
+        "revokeAll": "Revoca tutti",
+        "revokeAllConfirm": "Al prossimo accesso tutti i browser chiederanno di nuovo il codice. Continuare?"
     }
 }
