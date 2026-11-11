@@ -5,6 +5,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { SkipLink } from '../../shared/ui';
 import { adminApi } from '../api/admin';
 import { api } from '../api/client';
+import { useSessionQuery } from '../auth/session';
 import { Icon, type IconName } from './icons';
 import { LogoutButton } from './LogoutButton';
 import { usePanelAlerts } from './panelAlerts';
@@ -121,6 +122,8 @@ export function PanelLayout() {
     const me = useQuery({ queryKey: ['me'], queryFn: api.me, staleTime: 60_000 });
     const properties = useQuery({ queryKey: ['properties'], queryFn: adminApi.properties });
     const alerts = usePanelAlerts();
+    // Area della piattaforma: il richiamo compare solo a chi ne ha il permesso (11.1, ADR-0023).
+    const platformAdmin = useSessionQuery().data?.platform_admin === true;
 
     const actionCount = alerts.actions.count + (alerts.actions.more ? '+' : '');
     const today: NavItem = { to: '/', end: true, icon: 'sun', label: t('layout.today') };
@@ -187,6 +190,19 @@ export function PanelLayout() {
                             ))}
                         </ul>
                     </nav>
+
+                    {platformAdmin && (
+                        <div className="mt-3 border-t border-line-soft pt-3">
+                            <Link
+                                to="/piattaforma"
+                                className="flex min-h-tap items-center gap-3 rounded-xl px-3 text-[0.9375rem] text-slate-700 hover:bg-surface-muted"
+                                data-testid="sidebar-platform"
+                            >
+                                <Icon name="shield" size={20} />
+                                <span className="flex-1">{t('platform.area')}</span>
+                            </Link>
+                        </div>
+                    )}
 
                     <div className="mt-auto flex items-center gap-2.5 border-t border-line-soft px-1 pt-3">
                         <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-line-soft text-xs font-semibold text-slate-700 uppercase">

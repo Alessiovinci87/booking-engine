@@ -1255,7 +1255,7 @@
         "nav": "Menu della piattaforma",
         "clients": "Clienti",
         "clientsIntro": "Da qui attivi i clienti della piattaforma: li crei, inviti il gestore e registri l'accordo sul trattamento dei dati. Qui non vedi i dati dei clienti né quelli dei loro ospiti.",
-        "backToPanel": "Il mio pannello",
+        "backToPanel": "Torna al pannello",
         "newClientTitle": "Nuovo cliente",
         "newClientIntro": "Crea il cliente e il suo gestore. Il gestore riceverà un invito per scegliere la password e configurare la verifica in due passaggi.",
         "fieldName": "Nome dell'attività",
