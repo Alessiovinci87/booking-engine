@@ -73,15 +73,29 @@
      */
     --color-host-50: #f0fdfa;
     --color-host-100: #ccfbf1;
+    --color-host-600: #0d9488;
     --color-host-700: #0f766e;
     --color-host-800: #115e59;
+    --color-host-900: #134e4a;
     --color-platform-50: #eff6ff;
     --color-platform-100: #dbeafe;
     --color-platform-200: #bfdbfe;
+    --color-platform-500: #3b82f6;
     --color-platform-600: #2563eb;
     --color-platform-700: #1d4ed8;
     --color-platform-800: #1e40af;
     --color-platform-900: #1e3a8a;
+
+    /*
+     * Menu dell'area (sidebar, testata e barra in basso del telefono), scuro nel colore dell'area: verde
+     * host-* nel pannello, blu platform-* dentro `.theme-platform`. Testo e icone bianchi.
+     * Contrasti del bianco: su host-900 9.5:1, su platform-900 10.4:1; sulla voce attiva (bianco al 12%)
+     * 6.8:1 e 7.4:1; sul quadratino nav-tile 5.5:1 e 6.7:1; sul quadratino acceso nav-tile-active
+     * (solo icone, 1.4.11: 3:1) 3.7:1 e 3.7:1. Testo secondario bianco all'80%: 6.7:1 e 7.3:1.
+     */
+    --color-nav: var(--color-host-900);
+    --color-nav-tile: var(--color-host-700);
+    --color-nav-tile-active: var(--color-host-600);
 
     /* Altezza minima delle aree toccabili (8.3: 44 px). */
     --spacing-tap: 2.75rem;
@@ -96,6 +110,14 @@
     --color-brand-700: var(--color-platform-700);
     --color-brand-800: var(--color-platform-800);
     --color-brand-900: var(--color-platform-900);
+    --color-nav: var(--color-platform-900);
+    --color-nav-tile: var(--color-platform-700);
+    --color-nav-tile-active: var(--color-platform-500);
+}
+
+/* Sul menu scuro l'anello del focus è bianco (2.4.7, 2.4.11). */
+.area-nav :focus-visible {
+    outline-color: #ffffff;
 }
 
 @layer base {
