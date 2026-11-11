@@ -52,3 +52,32 @@ it('le funzioni della piattaforma si chiamano solo da App\Domain\Tenancy\Platfor
     expect((string) file_get_contents(dirname(__DIR__, 2).'/app/Domain/Tenancy/Platform/PlatformClients.php'))->toContain('app_platform_clients(')
         ->and((string) file_get_contents(dirname(__DIR__, 2).'/app/Domain/Tenancy/Platform/PlatformSummary.php'))->toContain('app_platform_activity(');
 });
+
+/*
+ * Collegamenti all'area dal pannello del gestore: ogni file del pannello che porta a /piattaforma, fuori
+ * dall'area stessa (pagine dell'area, layout, guardie), controlla anche il permesso `platform_admin`, così
+ * un gestore normale non vede nessun collegamento. Il comportamento è verificato anche negli E2E (p12).
+ */
+it('nel pannello del gestore i collegamenti all\'area dipendono dal permesso platform_admin', function () {
+    $root = dirname(__DIR__, 2).'/resources/js/panel';
+    $allowed = ['auth/PlatformGates.tsx', 'components/PlatformLayout.tsx'];
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+    $checked = 0;
+
+    foreach ($files as $file) {
+        $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+
+        if (! str_ends_with($relative, '.tsx') || str_starts_with($relative, 'pages/platform/') || in_array($relative, $allowed, true)) {
+            continue;
+        }
+
+        $source = (string) file_get_contents($file->getPathname());
+
+        if (preg_match('#["\']/piattaforma["\'/]#', $source) === 1) {
+            $checked++;
+            expect(str_contains($source, 'platform_admin'))->toBeTrue("{$relative} collega l'area senza controllare platform_admin");
+        }
+    }
+
+    expect($checked)->toBeGreaterThanOrEqual(2);
+});

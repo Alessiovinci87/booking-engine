@@ -111,6 +111,10 @@ test.describe('M12 area della piattaforma', () => {
         // Senza tenant arriva all'area della piattaforma; i dati dei clienti non gli rispondono.
         await expect(admin).toHaveURL(/\/app\/piattaforma/);
         await expect(admin.getByTestId('platform-area')).toBeVisible();
+        // Non è gestore di nessun cliente: nessun "Torna al pannello", né nel menu né nella barra in basso.
+        await expect(admin.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(admin.getByTestId('platform-back-to-panel')).toHaveCount(0);
+        await expect(admin.getByTestId('platform-tab-back-to-panel')).toHaveCount(0);
         for (const path of ['/api/v1/admin/reservations', '/api/v1/admin/properties', '/api/v1/admin/calendar?from=2027-01-01&to=2027-01-15']) {
             const response = await admin.request.get(path, { headers: { Accept: 'application/json', Referer: `${new URL(admin.url()).origin}/app` } });
             expect(response.status(), path).toBe(404);
@@ -207,12 +211,12 @@ test.describe('M12 area della piattaforma', () => {
         await page.setViewportSize(DESKTOP);
         await signInOwner(page);
 
-        // Computer: menu laterale con le tre voci e "Il mio pannello" (il proprietario demo ha un tenant).
+        // Computer: menu laterale con le tre voci e "Torna al pannello" (il proprietario demo ha un tenant).
         await page.goto('/app/piattaforma/clienti');
         await expect(page.getByRole('heading', { level: 1, name: 'Clienti' })).toBeVisible();
         const nav = page.getByRole('navigation', { name: 'Menu della piattaforma' });
         await expect(nav.getByRole('link', { name: 'Clienti' })).toHaveAttribute('aria-current', 'page');
-        for (const name of ['Riepilogo', 'Amministratori', 'Il mio pannello']) {
+        for (const name of ['Riepilogo', 'Amministratori', 'Torna al pannello']) {
             await expect(nav.getByRole('link', { name })).toBeVisible();
         }
         await expect(page.getByTestId('platform-tab-bar')).toBeHidden();
@@ -252,12 +256,63 @@ test.describe('M12 area della piattaforma', () => {
         await snap(page, 'm12-scheda-cliente-telefono');
     });
 
+    test('collegamenti: l\'amministratore che è anche gestore va dal pannello all\'area e torna', async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize(DESKTOP);
+        await signInOwner(page);
+
+        // Pannello su computer: "Area della piattaforma" nel menu laterale e la card in "Altro".
+        await page.goto('/app/altro');
+        await expect(page.getByRole('heading', { level: 1, name: 'Altro' })).toBeVisible();
+        await expect(page.getByTestId('sidebar-platform')).toBeVisible();
+        await expect(page.getByTestId('more-platform')).toBeVisible();
+        await snap(page, 'collegamenti-altro-amministratore');
+
+        await page.getByTestId('sidebar-platform').click();
+        await expect(page).toHaveURL(/\/app\/piattaforma$/);
+        await expect(page.getByTestId('platform-area')).toBeVisible();
+
+        // Area: "Torna al pannello" riporta a /app.
+        const back = page.getByTestId('platform-back-to-panel');
+        await expect(back).toHaveText('Torna al pannello');
+        await snap(page, 'collegamenti-area-amministratore');
+        await back.click();
+        await expect(page).toHaveURL(/\/app\/?$/);
+        await expect(page.getByTestId('platform-area')).toHaveCount(0);
+
+        // Telefono: la card in "Altro" porta all'area, la barra in basso dell'area riporta al pannello.
+        await page.setViewportSize(PHONE);
+        await page.goto('/app/altro');
+        await expect(page.getByTestId('more-platform')).toBeVisible();
+        await snap(page, 'collegamenti-altro-amministratore-telefono');
+        await page.getByTestId('more-platform').getByRole('link', { name: 'Area della piattaforma' }).click();
+        await expect(page).toHaveURL(/\/app\/piattaforma$/);
+        await page.getByTestId('platform-tab-back-to-panel').click();
+        await expect(page).toHaveURL(/\/app\/?$/);
+    });
+
     test('12.9: un gestore non vede l\'area della piattaforma', async ({ page }) => {
         // Il proprietario demo senza il permesso: l'area risponde "pagina non trovata", l'API 404.
         artisan(['platform:admin', OWNER_EMAIL, '--remove']);
         try {
             await page.setViewportSize(DESKTOP);
             await signInOwner(page);
+
+            // Nessun collegamento all'area: né nel menu laterale né in "Altro", su computer e telefono.
+            await page.goto('/app/altro');
+            await expect(page.getByRole('heading', { level: 1, name: 'Altro' })).toBeVisible();
+            await expect(page.getByTestId('more-tiles')).toBeVisible();
+            await expect(page.getByTestId('sidebar-platform')).toHaveCount(0);
+            await expect(page.getByTestId('more-platform')).toHaveCount(0);
+            await expect(page.getByText('Area della piattaforma')).toHaveCount(0);
+            await snap(page, 'collegamenti-altro-gestore');
+            await page.setViewportSize(PHONE);
+            await page.reload();
+            await expect(page.getByTestId('more-tiles')).toBeVisible();
+            await expect(page.getByTestId('more-platform')).toHaveCount(0);
+            await snap(page, 'collegamenti-altro-gestore-telefono');
+            await page.setViewportSize(DESKTOP);
+
             await page.goto('/app/piattaforma');
             await expect(page.getByTestId('platform-area')).toHaveCount(0);
             await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Riepilogo');

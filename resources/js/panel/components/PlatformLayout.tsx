@@ -26,7 +26,7 @@ const tabLinkClass = ({ isActive }: { isActive: boolean }) =>
  * - da 1024 px menu laterale con le tre voci, il richiamo all'area e l'account in fondo;
  * - sotto i 1024 px testata compatta (area, uscita) e barra in basso con le voci; le pagine lasciano
  *   spazio alla barra (pb-24).
- * "Il mio pannello" compare solo a chi ha anche un tenant.
+ * "Torna al pannello" compare solo a chi è anche gestore di almeno un cliente (ha un tenant).
  */
 export function PlatformLayout() {
     const { t } = useTranslation();
@@ -67,7 +67,11 @@ export function PlatformLayout() {
                             ))}
                             {hasTenant && (
                                 <li>
-                                    <Link to="/" className="flex min-h-tap items-center gap-3 rounded-xl px-3 text-[0.9375rem] text-slate-700 hover:bg-surface-muted">
+                                    <Link
+                                        to="/"
+                                        className="flex min-h-tap items-center gap-3 rounded-xl px-3 text-[0.9375rem] text-slate-700 hover:bg-surface-muted"
+                                        data-testid="platform-back-to-panel"
+                                    >
                                         <Icon name="building" size={20} />
                                         <span className="flex-1">{t('platform.backToPanel')}</span>
                                     </Link>
@@ -122,7 +126,11 @@ export function PlatformLayout() {
                     ))}
                     {hasTenant && (
                         <li className="min-w-0">
-                            <Link to="/" className="flex h-[3.25rem] flex-col items-center justify-center gap-1 rounded-xl text-[0.75rem] text-muted">
+                            <Link
+                                to="/"
+                                className="flex h-[3.25rem] flex-col items-center justify-center gap-1 rounded-xl text-[0.75rem] text-muted"
+                                data-testid="platform-tab-back-to-panel"
+                            >
                                 <Icon name="building" size={22} />
                                 <span className="max-w-full truncate">{t('platform.backToPanel')}</span>
                             </Link>
