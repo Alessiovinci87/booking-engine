@@ -1,6 +1,6 @@
 # ADR-0027 — E2E nella CI di GitHub divisi in parti, server Herd in locale, regola di merge per le modifiche del frontend
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica della PR #137, 2026-11-12: verificata da Claude per Alessio)
 - **Data**: 2026-11-11
 - **Autori**: Claude Code, su richiesta di Alessio (11/11/2026: velocizzare il lavoro)
 - **Documenti di specifica toccati**: ADR-0006 (riga "Test"), 11-MILESTONES (6.6 resta: E2E su staging), `docs/dev/SETUP-WINDOWS.md` (8.1), `CLAUDE.md`
