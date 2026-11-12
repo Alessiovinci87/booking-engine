@@ -23,6 +23,9 @@ export const E2E_ENV: Record<string, string> = {
     // Email nella casella di anteprima /dev/mail (6.1), mai a un servizio esterno.
     MAIL_MAILER: 'log',
     MAIL_PREVIEW: 'true',
+    // Controllo delle password compromesse finto: nessuna chiamata a Have I Been Pwned, che dal computer
+    // di sviluppo a volte risponde oltre l'attesa dei test (FakeCompromisedPasswordsVerifier).
+    PASSWORD_COMPROMISED_CHECK: 'fake',
     // Spec di M4 con Stripe in modalità test: E2E_PAYMENT_GATEWAY=stripe (vedi m4-stripe-checkout.spec.ts).
     PAYMENT_GATEWAY: process.env.E2E_PAYMENT_GATEWAY ?? 'fake',
 };

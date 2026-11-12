@@ -35,6 +35,9 @@ final class PanelSession
     /** Risposta senza cookie di sessione né XSRF-TOKEN (sessione revocata chiusa, vedi withoutCookies). */
     private const WITHOUT_COOKIES = 'panel.without_cookies';
 
+    /** Istante (secondi) in cui il cambio password ha sostituito questa sessione con una nuova (vedi supersede). */
+    private const SUPERSEDED_AT = 'panel.superseded_at';
+
     public function __construct(private readonly Session $session) {}
 
     public function start(): void
@@ -151,7 +154,38 @@ final class PanelSession
 
     public function cookiesSuppressed(): bool
     {
-        return $this->session->get(self::WITHOUT_COOKIES) === true;
+        return $this->session->get(self::WITHOUT_COOKIES) === true || $this->isSupersededRecently();
+    }
+
+    /**
+     * Dopo il cambio password (6.11, ADR-0028): sotto il vecchio ID della sessione che ha fatto il cambio
+     * resta solo un segno, senza utente, MFA né altri dati. Ogni richiesta partita prima del cambio con il
+     * vecchio cookie, e arrivata dopo, trova il segno e risponde senza cookie, non solo la prima: prima la
+     * prima chiudeva la sessione e le successive ricevevano una sessione nuova e vuota, che nel browser
+     * sostituiva quella rigenerata. Il segno vale `security.session.superseded_grace_seconds`; dopo, il
+     * vecchio cookie riceve di nuovo una sessione nuova, così un browser rimasto con quel cookie non resta
+     * bloccato.
+     */
+    public static function supersede(Session $current, string $previousId): void
+    {
+        if ($previousId === '' || $previousId === $current->getId()) {
+            return;
+        }
+
+        $tombstone = clone $current;
+        $tombstone->setId($previousId);
+        $tombstone->flush();
+        $tombstone->put(self::SUPERSEDED_AT, CarbonImmutable::now()->getTimestamp());
+        $tombstone->save();
+    }
+
+    /** La sessione è il segno lasciato dal cambio password ed è ancora nella finestra delle richieste in ritardo. */
+    public function isSupersededRecently(): bool
+    {
+        $at = $this->session->get(self::SUPERSEDED_AT);
+
+        return is_int($at)
+            && CarbonImmutable::now()->getTimestamp() - $at < (int) config('security.session.superseded_grace_seconds');
     }
 
     private static function microseconds(CarbonImmutable $instant): int

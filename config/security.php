@@ -9,6 +9,9 @@ return [
         // Scadenza per inattività e scadenza assoluta della sessione del pannello.
         'idle_minutes' => (int) env('SECURITY_SESSION_IDLE_MINUTES', 120),
         'absolute_minutes' => (int) env('SECURITY_SESSION_ABSOLUTE_MINUTES', 720),
+        // Dopo il cambio password, finestra in cui le richieste in ritardo con il vecchio cookie ricevono
+        // 401 senza cookie (ADR-0028); dopo, il vecchio cookie riceve di nuovo una sessione nuova.
+        'superseded_grace_seconds' => (int) env('SECURITY_SESSION_SUPERSEDED_GRACE_SECONDS', 120),
     ],
 
     'login' => [
@@ -30,6 +33,9 @@ return [
 
     'password' => [
         'min_length' => 12,
+        // Controllo delle password compromesse (08): "hibp" (Have I Been Pwned, sempre in staging e
+        // produzione) oppure "fake", ammesso solo in local e testing, usato dagli E2E.
+        'compromised_check' => env('PASSWORD_COMPROMISED_CHECK', 'hibp'),
     ],
 
     // Password dimenticata (6.11, ADR-0016): link monouso di 60 minuti; richieste limitate per email (in

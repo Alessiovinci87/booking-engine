@@ -103,6 +103,77 @@ it('una richiesta con la sessione di prima, arrivata dopo il cambio password, no
     withSessionCookie($this, 'GET', '/api/v1/admin/me', $regenerated)->assertOk();
 });
 
+it('più richieste in ritardo con la sessione di prima non sostituiscono la sessione nuova (E2E m6-password, 12/11/2026)', function () {
+    $p = panelUser();
+    $current = fullLogin($this, $p['user']->email, ['code' => currentOtp((string) $p['secret'])]);
+
+    $change = withSessionCookie($this, 'POST', '/api/v1/admin/auth/password', $current, [
+        'current_password' => TEST_PANEL_PASSWORD,
+        'password' => RACE_NEW_PASSWORD,
+        'password_confirmation' => RACE_NEW_PASSWORD,
+    ]);
+    $change->assertNoContent();
+    $regenerated = sessionCookieOf($change);
+
+    // Il pannello chiede i calendari di ogni unità a catena: tre richieste partite prima del cambio,
+    // con il vecchio cookie, arrivano dopo. Nessuna deve emettere cookie (prima la seconda e la terza
+    // ricevevano una sessione nuova e vuota, che nel browser sostituiva quella rigenerata).
+    foreach (['/api/v1/admin/me', '/api/v1/admin/properties', '/api/v1/admin/auth/session'] as $uri) {
+        $stale = withSessionCookie($this, 'GET', $uri, $current);
+        $stale->assertUnauthorized();
+        expect(sessionCookieOf($stale))->toBeNull("cookie di sessione da {$uri}")
+            ->and($stale->getCookie('XSRF-TOKEN', false))->toBeNull("XSRF-TOKEN da {$uri}");
+    }
+
+    // Anche una POST in ritardo (token CSRF della sessione di prima) non emette cookie.
+    $stalePost = withSessionCookie($this, 'POST', '/api/v1/admin/auth/logout', $current);
+    expect($stalePost->status())->toBeIn([401, 419])
+        ->and(sessionCookieOf($stalePost))->toBeNull()
+        ->and($stalePost->getCookie('XSRF-TOKEN', false))->toBeNull();
+
+    withSessionCookie($this, 'GET', '/api/v1/admin/me', $regenerated)->assertOk();
+});
+
+it('la vecchia sessione di chi ha cambiato la password non contiene più l\'accesso', function () {
+    $p = panelUser();
+    $current = fullLogin($this, $p['user']->email, ['code' => currentOtp((string) $p['secret'])]);
+
+    withSessionCookie($this, 'POST', '/api/v1/admin/auth/password', $current, [
+        'current_password' => TEST_PANEL_PASSWORD,
+        'password' => RACE_NEW_PASSWORD,
+        'password_confirmation' => RACE_NEW_PASSWORD,
+    ])->assertNoContent();
+
+    // Nel deposito delle sessioni, sotto il vecchio ID resta solo il segno, senza utente né MFA.
+    app('session')->forgetDrivers();
+    $store = app('session')->driver();
+    $store->setId($current);
+    $store->start();
+    $stored = $store->all();
+    expect($stored)->toHaveKey('panel.superseded_at')
+        ->and(array_keys($stored))->each->not->toStartWith('login_')
+        ->and($stored)->not->toHaveKey('panel.mfa_verified_at');
+});
+
+it('passata la finestra delle richieste in ritardo, il vecchio cookie riceve di nuovo una sessione nuova', function () {
+    $p = panelUser();
+    $current = fullLogin($this, $p['user']->email, ['code' => currentOtp((string) $p['secret'])]);
+
+    withSessionCookie($this, 'POST', '/api/v1/admin/auth/password', $current, [
+        'current_password' => TEST_PANEL_PASSWORD,
+        'password' => RACE_NEW_PASSWORD,
+        'password_confirmation' => RACE_NEW_PASSWORD,
+    ])->assertNoContent();
+
+    // Un browser rimasto con il vecchio cookie non resta bloccato: dopo la finestra può accedere di nuovo.
+    $this->travel((int) config('security.session.superseded_grace_seconds') + 1)->seconds();
+
+    $late = withSessionCookie($this, 'GET', '/api/v1/admin/auth/session', $current);
+    $late->assertUnauthorized();
+    expect(sessionCookieOf($late))->not->toBeNull()
+        ->and($late->getCookie('XSRF-TOKEN', false))->not->toBeNull();
+});
+
 it('una sessione scaduta continua a ricevere il cookie di una sessione nuova', function () {
     $p = panelUser();
     $session = fullLogin($this, $p['user']->email, ['code' => currentOtp((string) $p['secret'])]);

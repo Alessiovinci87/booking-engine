@@ -1,8 +1,10 @@
 <?php
 
+use App\Domain\Tenancy\Auth\FakeCompromisedPasswordsVerifier;
 use App\Domain\Tenancy\Auth\PasswordPolicy;
 use App\Domain\Tenancy\Auth\PwnedPasswordsVerifier;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -45,6 +47,22 @@ it('accetta la password e registra un avviso se il servizio non è raggiungibile
     assertSafeWarning();
 });
 
+it('limita la connessione a pochi secondi; se il servizio non risponde in tempo la password è accettata con avviso', function () {
+    $options = [];
+    Http::fake(function ($request, array $requestOptions) use (&$options) {
+        $options = $requestOptions;
+
+        // Quello che fa il client HTTP quando la connessione supera il limite.
+        throw new ConnectionException('cURL error 28: Connection timed out');
+    });
+
+    expect(passwordPasses(PWNED_TEST_PASSWORD))->toBeTrue();
+    assertSafeWarning();
+    // Limite di connessione tra 3 e 5 secondi, distinto da quello dell'intera chiamata.
+    expect($options['connect_timeout'] ?? null)->toBeGreaterThanOrEqual(3)->toBeLessThanOrEqual(5)
+        ->and($options['timeout'] ?? null)->toBeGreaterThan($options['connect_timeout']);
+});
+
 it('accetta la password e registra un avviso se il servizio risponde con un errore', function () {
     Http::fake(['api.pwnedpasswords.com/*' => Http::response('', 503)]);
 
@@ -69,4 +87,29 @@ it('accetta una password non compromessa senza avvisi', function () {
 
     expect(passwordPasses(PWNED_TEST_PASSWORD))->toBeTrue();
     Log::shouldNotHaveReceived('warning');
+});
+
+it('negli E2E il controllo finto non chiama il servizio: accetta tutto tranne la password di prova compromessa', function () {
+    config(['security.password.compromised_check' => 'fake']);
+    Http::fake();
+
+    expect(app(UncompromisedVerifier::class))->toBeInstanceOf(FakeCompromisedPasswordsVerifier::class)
+        ->and(passwordPasses(PWNED_TEST_PASSWORD))->toBeTrue()
+        ->and(passwordPasses(FakeCompromisedPasswordsVerifier::COMPROMISED[0]))->toBeFalse();
+
+    $validator = Validator::make(['password' => FakeCompromisedPasswordsVerifier::COMPROMISED[0]], ['password' => PasswordPolicy::rules()]);
+    expect($validator->errors()->first('password'))->toContain('violazione di dati nota');
+    Http::assertNothingSent();
+    Log::shouldNotHaveReceived('warning');
+});
+
+it('il controllo finto non è ammesso in staging né in produzione', function (string $environment) {
+    expect(fn () => new FakeCompromisedPasswordsVerifier($environment))->toThrow(LogicException::class);
+})->with(['staging', 'production']);
+
+it('senza configurazione il controllo è quello vero; un valore sconosciuto è un errore', function () {
+    expect(config('security.password.compromised_check'))->toBe('hibp');
+
+    config(['security.password.compromised_check' => 'spento']);
+    expect(fn () => app(UncompromisedVerifier::class))->toThrow(LogicException::class);
 });

@@ -308,6 +308,8 @@ Il server E2E è quello di **Herd**, se Herd è installato e avviato. Herd serve
 
 Per eseguire una sola parte della serie completa: `npx playwright test $(node tests/E2E/parti.mjs parte-2) --workers=1`.
 
+Negli E2E il controllo delle password compromesse è finto (`PASSWORD_COMPROMISED_CHECK=fake` in `tests/E2E/support/environment.ts`, ammesso solo in `local` e `testing`): non chiama Have I Been Pwned e considera compromessa solo `password-compromessa-e2e`. Staging e produzione usano sempre il controllo vero.
+
 Se il volume Docker esisteva già prima di M3, il database E2E va creato una volta, senza perdere dati:
 
 ```powershell
