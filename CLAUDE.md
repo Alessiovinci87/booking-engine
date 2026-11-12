@@ -39,8 +39,8 @@ Guida completa dell'ambiente: `docs/dev/SETUP-WINDOWS.md`. Tutti i comandi si es
 - Server di sviluppo: `php artisan serve` (pannello `/app`, ospite `/p/{tenantSlug}/{propertySlug}`)
 - Code: `php artisan queue:work` in locale su Windows; Horizon solo in staging e produzione
 - CI: `.github/workflows/ci.yml` (stessi script di `docker/postgres/init` per ruoli ed estensioni); E2E: `.github/workflows/e2e.yml`:
-  - serie veloce su ogni PR;
-  - serie completa in 4 parti ogni notte, a richiesta e con l'etichetta `e2e-completa`;
+  - serie veloce su ogni PR (non sulle bozze né sulle PR di sola documentazione);
+  - serie completa in 4 parti solo a richiesta e con l'etichetta `e2e-completa`, da mettere all'ultimo push (nessuna serie notturna: minuti di Actions limitati);
   - spec scelti: `gh workflow run e2e.yml --ref <branch> -f spec="m9-panel p12-pannello"`;
   - artefatti: screenshot, axe, report.
 

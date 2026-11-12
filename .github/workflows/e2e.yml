@@ -1,16 +1,19 @@
 name: E2E
 
-# Test E2E con Playwright (ADR-0027), sugli stessi servizi della CI (PostgreSQL 18 e Redis 8 effimeri):
-# - su ogni pull request la serie veloce (m2, m3, m9), una sola parte;
-# - la serie completa, divisa in 4 parti parallele (tests/E2E/parti.mjs): ogni notte su main, a richiesta
-#   (workflow_dispatch) e sulle pull request con l'etichetta "e2e-completa", da mettere prima del merge;
+# Test E2E con Playwright (ADR-0027), sugli stessi servizi della CI (PostgreSQL 18 e Redis 8 effimeri).
+# Con il repository privato i minuti di Actions sono limitati (circa 2.000 al mese), quindi:
+# - su ogni pull request la serie veloce (m2, m3, m9), una sola parte; niente E2E se la PR tocca solo docs/ o file .md;
+# - la serie completa, divisa in 4 parti parallele (tests/E2E/parti.mjs), solo sulle pull request con l'etichetta
+#   "e2e-completa" (da mettere quando la PR è pronta per il merge, perché ogni push successivo la riesegue)
+#   e a richiesta (workflow_dispatch). Nessuna serie notturna;
 # - a richiesta anche solo alcuni spec (campo "spec"), per esempio quelli delle pagine toccate.
 # Screenshot, risultati di axe (axe.jsonl), report HTML e tracce dei test falliti restano come artefatti.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
-  schedule:
-    - cron: '0 3 * * *'
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
     inputs:
       serie:
@@ -33,37 +36,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Notte: la serie completa parte solo se main ha commit delle ultime 24 ore (minuti risparmiati).
-  novita:
-    name: Commit nuovi su main
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      changed: ${{ steps.check.outputs.changed }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 50
-      - id: check
-        run: |
-          if [ -n "$(git log -1 --since='24 hours ago' --format=%H)" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Nessun commit nuovo su main: serie notturna saltata."
-          fi
-
   e2e:
     name: E2E ${{ matrix.parte }}
-    needs: novita
-    # Un'etichetta diversa da "e2e-completa" non fa ripartire niente; di notte solo con commit nuovi.
+    # Un'etichetta diversa da "e2e-completa" non fa ripartire niente; le PR in bozza non consumano minuti.
     if: >-
-      !cancelled()
-      && (github.event.action != 'labeled' || github.event.label.name == 'e2e-completa')
-      && (needs.novita.result == 'skipped' || needs.novita.outputs.changed == 'true')
+      (github.event.action != 'labeled' || github.event.label.name == 'e2e-completa')
+      && !(github.event_name == 'pull_request' && github.event.pull_request.draft)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
 
     strategy:
       fail-fast: false

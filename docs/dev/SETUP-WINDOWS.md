@@ -288,7 +288,7 @@ npm run build
 
 ### 8.1 Test E2E (Playwright)
 
-Girano anche nella CI di GitHub (ADR-0027, `.github/workflows/e2e.yml`): la serie veloce su ogni PR, la serie completa in 4 parti ogni notte, a richiesta e sulle PR con l'etichetta `e2e-completa`. In locale, la prima volta installa il browser:
+Girano anche nella CI di GitHub (ADR-0027, `.github/workflows/e2e.yml`): la serie veloce su ogni PR, la serie completa in 4 parti a richiesta e sulle PR con l'etichetta `e2e-completa` (nessuna serie notturna: con il repository privato i minuti di Actions sono limitati). In locale, la prima volta installa il browser:
 
 ```powershell
 npx playwright install chromium

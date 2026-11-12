@@ -1,8 +1,10 @@
 name: CI
 
+# Con il repository privato i minuti di Actions sono limitati: i branch di lavoro si verificano tramite la
+# pull request, non anche a ogni push (ADR-0027). Su main resta il controllo dopo il merge.
 on:
   push:
-    branches: [main, 'm[0-9]*']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
