@@ -89,6 +89,27 @@ final class DemoSeeder extends Seeder
     /** Fuso della struttura demo: i giorni dei dati demo partono da "oggi" in questo fuso (issue #92). */
     public const TIMEZONE = 'Europe/Rome';
 
+    /** Caratteri della password demo: nessuno che la console possa alterare stampandola (vedi printablePassword). */
+    private const PASSWORD_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.';
+
+    /**
+     * Password casuale del proprietario demo, mostrata una sola volta dalla console e letta da lì (dagli E2E
+     * e da chi prepara lo staging). Solo lettere, cifre e "-_.": la console toglie la barra rovesciata
+     * davanti a "<", quindi una password con quei caratteri usciva con un carattere in meno e il login
+     * falliva. 24 caratteri da 65 simboli: circa 144 bit.
+     */
+    public static function printablePassword(int $length = 24): string
+    {
+        $last = strlen(self::PASSWORD_ALPHABET) - 1;
+        $password = '';
+
+        for ($i = 0; $i < $length; $i++) {
+            $password .= self::PASSWORD_ALPHABET[random_int(0, $last)];
+        }
+
+        return $password;
+    }
+
     public function run(TenantProvisioning $provisioning, TenantContext $tenantContext): void
     {
         if (app()->environment('production')) {
@@ -101,7 +122,7 @@ final class DemoSeeder extends Seeder
             return;
         }
 
-        $password = Str::password(24);
+        $password = self::printablePassword();
         $created = $provisioning->create(self::TENANT_SLUG, 'Demo Alghero', self::OWNER_EMAIL, $password);
         $tenantId = $created['tenant']->id;
 

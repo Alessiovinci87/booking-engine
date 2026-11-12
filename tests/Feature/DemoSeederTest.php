@@ -14,8 +14,11 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSecondPropertySeeder;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /*
  * 1.8: seeder demo con dati inventati (tenant demo-alghero, Casa Demo Alghero it/en, due unità,
@@ -156,6 +159,29 @@ it('i calendari dimostrativi non si scaricano e restano sani (il dispatcher li e
         });
     } finally {
         Carbon::setTestNow();
+    }
+});
+
+it('la password stampata dalla console è quella del proprietario demo, senza caratteri che la console altera', function () {
+    Artisan::call('db:seed', ['--class' => DemoSeeder::class]);
+    $line = collect(explode("\n", Artisan::output()))->first(fn (string $line): bool => str_contains($line, 'mostrata una sola volta'));
+
+    // Stessa lettura del global setup degli E2E (tests/E2E/global-setup.ts).
+    expect(preg_match('/:\s*(\S+)\s*$/', (string) $line, $match))->toBe(1);
+    $owner = User::query()->where('email', DemoSeeder::OWNER_EMAIL)->firstOrFail();
+
+    expect($match[1])->toMatch('/^[A-Za-z0-9._-]{24}$/')
+        ->and(Hash::check($match[1], $owner->password_hash))->toBeTrue();
+});
+
+it('la password demo non contiene mai caratteri che la console può alterare', function () {
+    $formatter = new OutputFormatter;
+
+    foreach (range(1, 300) as $ignored) {
+        $password = DemoSeeder::printablePassword();
+
+        expect($password)->toMatch('/^[A-Za-z0-9._-]{24}$/')
+            ->and($formatter->format($password))->toBe($password);
     }
 });
 
