@@ -1,6 +1,6 @@
 # ADR-0028 — Cambio password: segno sotto il vecchio ID di sessione per tutte le richieste in ritardo
 
-- **Stato**: Proposta
+- **Stato**: Accettata (verifica della PR #138, 2026-11-12: verificata da Claude per Alessio)
 - **Data**: 2026-11-12
 - **Autori**: Claude Code, su richiesta di Alessio (12/11/2026: m6-password fallisce di nuovo dopo la #120)
 - **Documenti di specifica toccati**: 08 ("Autenticazione e accesso", riga sulle sessioni revocate); completa ADR-0025
