@@ -210,6 +210,17 @@ export function TodayPage() {
     const bookingPage = property && me.data ? `/p/${me.data.tenant.slug}/${property.slug}` : null;
     const shownTodos = todos.slice(0, TODO_LIMIT);
     const weekday = new Intl.DateTimeFormat('it-IT', { weekday: 'short' });
+    // Sottotitolo di "Da fare": cosa c'è davvero da fare, per categoria ("1 conflitto da risolvere e
+    // 2 richieste da approvare"), non solo le prenotazioni.
+    const approvals = alerts.actions.rows.filter((row) => row.status === 'AWAITING_APPROVAL').length;
+    const todoParts = [
+        approvals > 0 ? t('today.todoParts.approvals', { count: approvals }) : null,
+        alerts.actions.rows.length - approvals > 0 ? t('today.todoParts.captureFailed', { count: alerts.actions.rows.length - approvals }) : null,
+        alerts.conflicts > 0 ? t('today.todoParts.conflicts', { count: alerts.conflicts }) : null,
+        alerts.unhealthyCalendars.length > 0 ? t('today.todoParts.calendars', { count: alerts.unhealthyCalendars.length }) : null,
+    ].filter((part): part is string => part !== null);
+    const todoHint = todoParts.length > 0 ? new Intl.ListFormat('it-IT', { type: 'conjunction' }).format(todoParts) : t('today.todoNone');
+    const monthName = new Intl.DateTimeFormat('it-IT', { month: 'long' }).format(fromIsoDate(day));
     const revenue = metrics.data ? formatMoney({ amount_cents: metrics.data.data.direct_revenue_cents, currency: metrics.data.data.currency }) : '…';
 
     return (
@@ -249,13 +260,13 @@ export function TodayPage() {
                     label={t('today.todo')}
                     value={todos.length}
                     tone={todos.length > 0 ? 'warning' : 'default'}
-                    hint={todos.length > 0 ? t('today.todoHint', { count: alerts.actions.count }) : t('today.todoNone')}
+                    hint={todoHint}
                     testId="kpi-todo"
                 />
                 <StatCard label={t('today.occupancy')} value={`${occupancy}%`} hint={t('today.nightsSold', { sold, available, pending })} testId="kpi-occupancy">
                     <ProgressBar value={occupancy} label={t('today.occupancyBar', { occupancy })} />
                 </StatCard>
-                <StatCard label={t('today.revenue')} value={revenue} hint={metrics.data ? t('today.revenueNote', { count: metrics.data.data.reservations }) : ''} testId="kpi-revenue" />
+                <StatCard label={t('today.revenue', { month: monthName })} value={revenue} hint={metrics.data ? t('today.revenueNote', { count: metrics.data.data.reservations }) : ''} testId="kpi-revenue" />
             </section>
 
             <div className="grid items-start gap-4 lg:grid-cols-2">

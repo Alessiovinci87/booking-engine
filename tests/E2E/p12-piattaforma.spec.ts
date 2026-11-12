@@ -21,6 +21,11 @@ const NEW_ADMIN = 'admin.e2e@example.test';
 /** Password del nuovo amministratore: solo per il database E2E, rigenerato a ogni esecuzione. */
 const NEW_ADMIN_PASSWORD = 'Amministratore-E2E-Prova-2027';
 const PHONE = { width: 390, height: 844 };
+/** Colori delle due aree (theme.css): host-* per il pannello, platform-* (blu) per l'area. */
+const HOST_700 = 'rgb(15, 118, 110)';
+const HOST_900 = 'rgb(19, 78, 74)';
+const PLATFORM_700 = 'rgb(29, 78, 216)';
+const PLATFORM_900 = 'rgb(30, 58, 138)';
 const DESKTOP = { width: 1440, height: 900 };
 
 test.describe.configure({ mode: 'serial' });
@@ -266,15 +271,22 @@ test.describe('M12 area della piattaforma', () => {
         await expect(page.getByRole('heading', { level: 1, name: 'Altro' })).toBeVisible();
         await expect(page.getByTestId('sidebar-platform')).toBeVisible();
         await expect(page.getByTestId('more-platform')).toBeVisible();
+        // Dove sei: menu verde scuro del pannello con "Pannello host"; il collegamento all'area è già blu.
+        await expect(page.getByTestId('area-label')).toHaveText('Pannello host');
+        await expect(page.getByTestId('sidebar')).toHaveCSS('background-color', HOST_900);
+        await expect(page.getByTestId('sidebar-platform')).toHaveCSS('background-color', PLATFORM_700);
         await snap(page, 'collegamenti-altro-amministratore');
 
         await page.getByTestId('sidebar-platform').click();
         await expect(page).toHaveURL(/\/app\/piattaforma$/);
         await expect(page.getByTestId('platform-area')).toBeVisible();
+        await expect(page.getByTestId('area-label')).toHaveText('Dashboard amministratori');
+        await expect(page.getByTestId('sidebar')).toHaveCSS('background-color', PLATFORM_900);
 
-        // Area: "Torna al pannello" riporta a /app.
+        // Area: "Torna al pannello" riporta a /app, nel colore del pannello.
         const back = page.getByTestId('platform-back-to-panel');
         await expect(back).toHaveText('Torna al pannello');
+        await expect(back).toHaveCSS('background-color', HOST_700);
         await snap(page, 'collegamenti-area-amministratore');
         await back.click();
         await expect(page).toHaveURL(/\/app\/?$/);
@@ -284,9 +296,14 @@ test.describe('M12 area della piattaforma', () => {
         await page.setViewportSize(PHONE);
         await page.goto('/app/altro');
         await expect(page.getByTestId('more-platform')).toBeVisible();
+        await expect(page.getByTestId('area-label-phone')).toHaveText('Pannello host');
+        await expect(page.getByTestId('tab-bar')).toHaveCSS('background-color', HOST_900);
         await snap(page, 'collegamenti-altro-amministratore-telefono');
         await page.getByTestId('more-platform').getByRole('link', { name: 'Area della piattaforma' }).click();
         await expect(page).toHaveURL(/\/app\/piattaforma$/);
+        await expect(page.getByTestId('area-label-phone')).toHaveText('Dashboard amministratori');
+        await expect(page.getByTestId('platform-tab-bar')).toHaveCSS('background-color', PLATFORM_900);
+        await snap(page, 'collegamenti-area-amministratore-telefono');
         await page.getByTestId('platform-tab-back-to-panel').click();
         await expect(page).toHaveURL(/\/app\/?$/);
     });

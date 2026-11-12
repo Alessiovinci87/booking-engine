@@ -62,8 +62,62 @@
     --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.06), 0 1px 3px 0 rgb(15 23 42 / 0.08);
     --shadow-overlay: 0 10px 30px -5px rgb(15 23 42 / 0.25);
 
+    /*
+     * Due aree riconoscibili a colpo d'occhio (provvisorio per la fase di prova):
+     * - host-*: i colori del pannello del gestore (uguali a brand-*), fissi anche dentro l'area della
+     *   piattaforma, per il collegamento "Torna al pannello";
+     * - platform-*: il blu dell'area della piattaforma, che dentro `.theme-platform` prende il posto di
+     *   brand-* (voce attiva, pulsanti principali, logo, dettagli). Il pannello del gestore non cambia.
+     * Contrasti su bianco: platform-700 #1d4ed8 6.7:1, platform-800 #1e40af 8.7:1; platform-800 su
+     * platform-50 #eff6ff 8.0:1; bianco su platform-700 6.7:1. platform-600 (5.2:1) per bordi e anelli.
+     */
+    --color-host-50: #f0fdfa;
+    --color-host-100: #ccfbf1;
+    --color-host-600: #0d9488;
+    --color-host-700: #0f766e;
+    --color-host-800: #115e59;
+    --color-host-900: #134e4a;
+    --color-platform-50: #eff6ff;
+    --color-platform-100: #dbeafe;
+    --color-platform-200: #bfdbfe;
+    --color-platform-500: #3b82f6;
+    --color-platform-600: #2563eb;
+    --color-platform-700: #1d4ed8;
+    --color-platform-800: #1e40af;
+    --color-platform-900: #1e3a8a;
+
+    /*
+     * Menu dell'area (sidebar, testata e barra in basso del telefono), scuro nel colore dell'area: verde
+     * host-* nel pannello, blu platform-* dentro `.theme-platform`. Testo e icone bianchi.
+     * Contrasti del bianco: su host-900 9.5:1, su platform-900 10.4:1; sulla voce attiva (bianco al 12%)
+     * 6.8:1 e 7.4:1; sul quadratino nav-tile 5.5:1 e 6.7:1; sul quadratino acceso nav-tile-active
+     * (solo icone, 1.4.11: 3:1) 3.7:1 e 3.7:1. Testo secondario bianco all'80%: 6.7:1 e 7.3:1.
+     */
+    --color-nav: var(--color-host-900);
+    --color-nav-tile: var(--color-host-700);
+    --color-nav-tile-active: var(--color-host-600);
+
     /* Altezza minima delle aree toccabili (8.3: 44 px). */
     --spacing-tap: 2.75rem;
+}
+
+/* Area della piattaforma: il colore principale diventa il blu dei token platform-*. */
+.theme-platform {
+    --color-brand-50: var(--color-platform-50);
+    --color-brand-100: var(--color-platform-100);
+    --color-brand-200: var(--color-platform-200);
+    --color-brand-600: var(--color-platform-600);
+    --color-brand-700: var(--color-platform-700);
+    --color-brand-800: var(--color-platform-800);
+    --color-brand-900: var(--color-platform-900);
+    --color-nav: var(--color-platform-900);
+    --color-nav-tile: var(--color-platform-700);
+    --color-nav-tile-active: var(--color-platform-500);
+}
+
+/* Sul menu scuro l'anello del focus è bianco (2.4.7, 2.4.11). */
+.area-nav :focus-visible {
+    outline-color: #ffffff;
 }
 
 @layer base {
