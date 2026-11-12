@@ -16,9 +16,15 @@ final class StartSession extends FrameworkStartSession
 {
     protected function addCookieToResponse(Response $response, Session $session)
     {
-        if ((new PanelSession($session))->cookiesSuppressed()) {
-            // La sessione orfana non si salva con il segno: resta vuota e il garbage collector la elimina.
-            $session->flush();
+        $panel = new PanelSession($session);
+
+        if ($panel->cookiesSuppressed()) {
+            // Il segno del cambio password resta salvato sotto il vecchio ID per le richieste in ritardo
+            // successive (ADR-0028). La sessione orfana di una revoca, invece, non si salva con il segno:
+            // resta vuota e il garbage collector la elimina.
+            if (! $panel->isSupersededRecently()) {
+                $session->flush();
+            }
 
             return;
         }

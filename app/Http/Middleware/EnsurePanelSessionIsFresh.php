@@ -25,6 +25,14 @@ final class EnsurePanelSessionIsFresh
     public function handle(Request $request, Closure $next): Response
     {
         $panel = new PanelSession($request->session());
+
+        // Segno lasciato dal cambio password (ADR-0028): niente utente, 401 senza cookie e senza chiuderlo,
+        // perché deve valere anche per le richieste in ritardo successive. Di solito risponde già
+        // auth:sanctum, che viene prima.
+        if ($panel->isSupersededRecently()) {
+            return ApiError::response(401, 'UNAUTHENTICATED');
+        }
+
         $user = $request->user();
         $revokedAt = $user instanceof User ? $user->sessions_revoked_at : null;
 
