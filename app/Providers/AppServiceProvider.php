@@ -16,6 +16,7 @@ use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Domain\Payments\Stripe\StripeClientFactory;
 use App\Domain\Payments\Stripe\StripeConnectedAccounts;
 use App\Domain\Payments\Stripe\StripePaymentGateway;
+use App\Domain\Tenancy\Auth\FakeCompromisedPasswordsVerifier;
 use App\Domain\Tenancy\Auth\PwnedPasswordsVerifier;
 use App\Domain\Tenancy\MembershipTenantResolver;
 use App\Domain\Tenancy\Outbox\AdminOpsPendingOutboxMessages;
@@ -116,7 +117,12 @@ class AppServiceProvider extends ServiceProvider
         // extend e non bind: il provider di validazione è differito e sostituirebbe il binding.
         $this->app->extend(
             UncompromisedVerifier::class,
-            fn (): UncompromisedVerifier => $this->app->make(PwnedPasswordsVerifier::class),
+            // Negli E2E (PASSWORD_COMPROMISED_CHECK=fake, solo local e testing) un finto senza chiamate esterne.
+            fn (): UncompromisedVerifier => match (config('security.password.compromised_check')) {
+                'hibp' => $this->app->make(PwnedPasswordsVerifier::class),
+                'fake' => new FakeCompromisedPasswordsVerifier($this->app->environment()),
+                default => throw new LogicException('Controllo delle password compromesse non disponibile: '.var_export(config('security.password.compromised_check'), true).'.'),
+            },
         );
 
         // API admin: 300 richieste al minuto per utente (07).

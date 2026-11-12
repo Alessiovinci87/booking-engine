@@ -9,7 +9,7 @@ Ambiente per **far vedere il prodotto**, con soli dati inventati. Decisione e li
 - **In produzione il worker sarà sempre acceso**: conferme, email e sincronizzazioni arrivano in pochi secondi.
 - Le **email non escono**: si leggono nella casella di anteprima `/dev/mail`, visibile solo al proprietario dopo l'accesso con MFA.
 - I **pagamenti sono di prova** (Stripe in modalità test): carta `4242 4242 4242 4242`, una qualsiasi data futura e un CVC qualsiasi. Per il 3D Secure: `4000 0027 6000 3184`. Nessun addebito reale.
-- Le **foto** caricate restano fino al deploy successivo, poi vanno ricaricate (disco non persistente).
+- Le **foto** caricate restano fino al deploy successivo, poi vanno ricaricate (disco non persistente): vedi "Foto demo dopo un deploy".
 
 ## Indirizzi
 
@@ -75,6 +75,18 @@ railway ssh --service web -- php artisan db:seed --class='Database\Seeders\DemoS
 `railway ssh` richiede una chiave SSH registrata sull'account Railway (`railway ssh keys add`); la prima volta si accetta la chiave dell'host `ssh.railway.com`.
 
 Il seeder mostra la password del proprietario **una sola volta**. Rieseguirlo non duplica nulla.
+
+### Foto demo dopo un deploy
+
+Dopo ogni deploy del servizio `web` i file delle foto spariscono (le righe nel database restano). Per ricaricare le foto dimostrative delle unità demo:
+
+```
+railway ssh --service web -- php artisan tinker --execute='require "docker/app/staging-demo-photos.php";'
+```
+
+- Lo script (`docker/app/staging-demo-photos.php`, dentro l'immagine) toglie le foto con file mancanti e ricarica tre immagini per unità; le unità con foto integre si saltano, quindi si può rieseguire.
+- `railway ssh` entra come `root`, mentre il server web gira come `www-data`: lo script passa da solo file e cartelle al proprietario della cartella del disco. Non serve più correggere i permessi a mano (senza, le foto rispondevano 404).
+- Controllo: la pagina ospite demo mostra le foto.
 
 ## Costi
 

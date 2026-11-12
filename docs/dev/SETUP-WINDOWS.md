@@ -302,6 +302,8 @@ npm run test:e2e
 
 Il comando usa un database dedicato, `booking_engine_e2e` (`DB_E2E_DATABASE` in `.env`), che rigenera a ogni esecuzione (`migrate:fresh` e seeder demo). Il database di sviluppo `booking_engine` **non viene toccato**. Avvia un proprio server PHP su http://127.0.0.1:8001, collegato al database E2E, e lo chiude alla fine: puoi lasciare aperto `php artisan serve` sulla porta 8000. Accetta solo `APP_ENV=local`. Gli screenshot di ogni passo finiscono in `storage\e2e-screenshots\` (non committati).
 
+Negli E2E il controllo delle password compromesse è finto (`PASSWORD_COMPROMISED_CHECK=fake` in `tests/E2E/support/environment.ts`, ammesso solo in `local` e `testing`): non chiama Have I Been Pwned e considera compromessa solo `password-compromessa-e2e`. Staging e produzione usano sempre il controllo vero.
+
 Se il volume Docker esisteva già prima di M3, il database E2E va creato una volta, senza perdere dati:
 
 ```powershell
