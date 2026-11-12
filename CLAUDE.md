@@ -21,6 +21,10 @@ Questo repository implementa la specifica in `docs/`. La specifica è la fonte d
 15. Prima di chiamare Stripe si persiste lo stato intermedio; un'occupazione con sessione di pagamento si rilascia solo dopo aver chiuso o verificato la sessione.
 16. I feed iCal sono per destinazione e non servono mai un calendario vuoto per "spegnersi".
 17. Nessun valore personale nell'audit log; durate di conservazione solo da `RetentionPolicy`.
+18. Merge e deploy (ADR-0027):
+    - **Modifiche di soli testi o grafica del frontend** (componenti, stili, chiavi di traduzione, nessun cambio di API o dati): bastano la CI verde (con la serie E2E veloce) e gli spec delle pagine toccate. Si eseguono in locale o con il workflow E2E e il campo "spec". Poi merge e deploy sullo staging, senza attendere la verifica di Claude in chat.
+    - **Tutto ciò che tocca backend, database, pagamenti, accessi o privacy** resta con la verifica di Claude come oggi. Prima del merge serve la serie E2E completa: etichetta `e2e-completa` sulla PR e tutte le parti verdi.
+    - Nel dubbio vale la seconda regola.
 
 ## Comandi
 
@@ -28,13 +32,17 @@ Guida completa dell'ambiente: `docs/dev/SETUP-WINDOWS.md`. Tutti i comandi si es
 
 - Servizi locali: `docker compose up -d --wait` (PostgreSQL 18 su `127.0.0.1:5434`, Redis 8 su `127.0.0.1:6380`; porte da `DB_HOST_PORT`/`REDIS_HOST_PORT` in `.env`)
 - Migration: `php artisan migrate --database=pgsql_migrator` (sempre con `app_migrator`; con la connessione predefinita `app_runtime` le migration falliscono per scelta)
-- Test: `composer test` (Pest: suite `Unit`, `Feature` su PostgreSQL reale come `app_runtime`, `Arch`) / `npx playwright test` (da M6)
+- Test: `composer test` (Pest: suite `Unit`, `Feature` su PostgreSQL reale come `app_runtime`, `Arch`) / `npx playwright test --workers=1` (in locale con il server di Herd se presente; una parte: `npx playwright test $(node tests/E2E/parti.mjs parte-2) --workers=1`)
 - Stile: `composer lint` (Pint `--test`); correzione automatica: `vendor/bin/pint`
 - Analisi statica: `composer analyse` (Larastan livello 8, senza baseline; da M7, ADR-0018)
 - Frontend: `npm run dev`, `npm run build`, `npm run typecheck`
 - Server di sviluppo: `php artisan serve` (pannello `/app`, ospite `/p/{tenantSlug}/{propertySlug}`)
 - Code: `php artisan queue:work` in locale su Windows; Horizon solo in staging e produzione
-- CI: `.github/workflows/ci.yml` (stessi script di `docker/postgres/init` per ruoli ed estensioni)
+- CI: `.github/workflows/ci.yml` (stessi script di `docker/postgres/init` per ruoli ed estensioni); E2E: `.github/workflows/e2e.yml`:
+  - serie veloce su ogni PR (non sulle bozze né sulle PR di sola documentazione);
+  - serie completa in 4 parti solo a richiesta e con l'etichetta `e2e-completa`, da mettere all'ultimo push (nessuna serie notturna: minuti di Actions limitati);
+  - spec scelti: `gh workflow run e2e.yml --ref <branch> -f spec="m9-panel p12-pannello"`;
+  - artefatti: screenshot, axe, report.
 
 ## Dove stanno le cose
 

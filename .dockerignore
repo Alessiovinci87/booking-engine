@@ -22,6 +22,7 @@ storage/logs/*
 # Screenshot e resoconti locali (come in .gitignore): fuori dall'immagine.
 storage/resoconti
 storage/e2e-screenshots
+storage/e2e-report
 storage/m[0-9]*
 storage/pail
 bootstrap/cache/*.php

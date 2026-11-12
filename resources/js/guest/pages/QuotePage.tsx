@@ -176,7 +176,7 @@ function QuoteForm({ token, quote }: { token: string; quote: PublicQuote }) {
     };
 
     const inputClass = (field: string) =>
-        `mt-1 block w-full rounded-card border px-3 py-2.5 text-base ${errors[field] ? 'border-red-400 bg-danger-soft' : 'border-line bg-surface'}`;
+        `mt-1 block min-h-tap w-full rounded-card border px-3 py-2.5 text-base ${errors[field] ? 'border-red-400 bg-danger-soft' : 'border-line bg-surface'}`;
 
     return (
         <Shell title={property.name}>

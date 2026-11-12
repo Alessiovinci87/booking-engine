@@ -128,7 +128,7 @@ function InvitationSection({ client }: { client: PlatformClient }) {
         <Section title={t('platform.invitation')}>
             <div className="space-y-4" data-testid="platform-invitation">
                 <p>
-                    <Badge tone={ownerTone(status)} testId="owner-status">
+                    <Badge tone={ownerTone(status)} testId="owner-status" wrap>
                         {t(`platform.ownerStatus.${status}`)}
                     </Badge>
                 </p>

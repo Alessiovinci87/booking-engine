@@ -288,7 +288,7 @@ npm run build
 
 ### 8.1 Test E2E (Playwright)
 
-Solo in locale fino a M6. La prima volta installa il browser:
+Girano anche nella CI di GitHub (ADR-0027, `.github/workflows/e2e.yml`): la serie veloce su ogni PR, la serie completa in 4 parti a richiesta e sulle PR con l'etichetta `e2e-completa` (nessuna serie notturna: con il repository privato i minuti di Actions sono limitati). In locale, la prima volta installa il browser:
 
 ```powershell
 npx playwright install chromium
@@ -300,7 +300,15 @@ Poi, con Docker avviato e `npm run dev` **fermo** (servono gli asset di `npm run
 npm run test:e2e
 ```
 
-Il comando usa un database dedicato, `booking_engine_e2e` (`DB_E2E_DATABASE` in `.env`), che rigenera a ogni esecuzione (`migrate:fresh` e seeder demo). Il database di sviluppo `booking_engine` **non viene toccato**. Avvia un proprio server PHP su http://127.0.0.1:8001, collegato al database E2E, e lo chiude alla fine: puoi lasciare aperto `php artisan serve` sulla porta 8000. Accetta solo `APP_ENV=local`. Gli screenshot di ogni passo finiscono in `storage\e2e-screenshots\` (non committati).
+Il comando usa un database dedicato, `booking_engine_e2e` (`DB_E2E_DATABASE` in `.env`), che rigenera a ogni esecuzione (`migrate:fresh` e seeder demo). Il database di sviluppo `booking_engine` **non viene toccato**. Avvia un proprio server su http://127.0.0.1:8001, collegato al database E2E, e lo chiude alla fine: puoi lasciare aperto `php artisan serve` sulla porta 8000. Accetta solo `APP_ENV=local`. Gli screenshot di ogni passo finiscono in `storage\e2e-screenshots\` (non committati).
+
+Il server E2E è quello di **Herd**, se Herd è installato e avviato. Herd serve più richieste insieme, mentre `php -S` su Windows ne serve una alla volta e il pannello può restare su "Caricamento…".
+- Il global setup aggiunge un server dedicato sulla porta 8001 in `%USERPROFILE%\.config\herd\config\valet\Nginx\booking-engine-e2e-8001.conf`. Il teardown lo toglie (`tests/E2E/support/herd.ts`).
+- Senza Herd, o con `$env:E2E_SERVER='php'`, si usa `php -S` come prima.
+
+Se esiste `bootstrap\cache\config.php` (configurazione in cache, da `php artisan config:cache`) gli E2E si fermano subito con un errore: Laravel ignorerebbe le variabili dell'ambiente E2E e userebbe il database di sviluppo. Si risolve con `php artisan config:clear`.
+
+Per eseguire una sola parte della serie completa: `npx playwright test $(node tests/E2E/parti.mjs parte-2) --workers=1`.
 
 Negli E2E il controllo delle password compromesse è finto (`PASSWORD_COMPROMISED_CHECK=fake` in `tests/E2E/support/environment.ts`, ammesso solo in `local` e `testing`): non chiama Have I Been Pwned e considera compromessa solo `password-compromessa-e2e`. Staging e produzione usano sempre il controllo vero.
 
