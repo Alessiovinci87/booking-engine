@@ -9,6 +9,9 @@ return [
         // Scadenza per inattività e scadenza assoluta della sessione del pannello.
         'idle_minutes' => (int) env('SECURITY_SESSION_IDLE_MINUTES', 120),
         'absolute_minutes' => (int) env('SECURITY_SESSION_ABSOLUTE_MINUTES', 720),
+        // Dopo il cambio password, finestra in cui le richieste in ritardo con il vecchio cookie ricevono
+        // 401 senza cookie (ADR-0028); dopo, il vecchio cookie riceve di nuovo una sessione nuova.
+        'superseded_grace_seconds' => (int) env('SECURITY_SESSION_SUPERSEDED_GRACE_SECONDS', 120),
     ],
 
     'login' => [

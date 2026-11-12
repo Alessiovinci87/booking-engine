@@ -3,6 +3,7 @@
 use App\Domain\Tenancy\Auth\PasswordPolicy;
 use App\Domain\Tenancy\Auth\PwnedPasswordsVerifier;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -43,6 +44,22 @@ it('accetta la password e registra un avviso se il servizio non è raggiungibile
 
     expect(passwordPasses(PWNED_TEST_PASSWORD))->toBeTrue();
     assertSafeWarning();
+});
+
+it('limita la connessione a pochi secondi; se il servizio non risponde in tempo la password è accettata con avviso', function () {
+    $options = [];
+    Http::fake(function ($request, array $requestOptions) use (&$options) {
+        $options = $requestOptions;
+
+        // Quello che fa il client HTTP quando la connessione supera il limite.
+        throw new ConnectionException('cURL error 28: Connection timed out');
+    });
+
+    expect(passwordPasses(PWNED_TEST_PASSWORD))->toBeTrue();
+    assertSafeWarning();
+    // Limite di connessione tra 3 e 5 secondi, distinto da quello dell'intera chiamata.
+    expect($options['connect_timeout'] ?? null)->toBeGreaterThanOrEqual(3)->toBeLessThanOrEqual(5)
+        ->and($options['timeout'] ?? null)->toBeGreaterThan($options['connect_timeout']);
 });
 
 it('accetta la password e registra un avviso se il servizio risponde con un errore', function () {

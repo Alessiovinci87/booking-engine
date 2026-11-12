@@ -82,8 +82,12 @@ final class PasswordController extends Controller
 
         $revokedAt = $this->passwords->change($user, $request->string('password')->toString());
 
+        $previousId = $request->session()->getId();
         $request->session()->regenerate();
         (new PanelSession($request->session()))->acknowledgeRevocation($revokedAt);
+        // Sotto il vecchio ID resta solo il segno: le richieste partite prima del cambio non sostituiscono
+        // il cookie della sessione nuova (ADR-0025, ADR-0028).
+        PanelSession::supersede($request->session(), $previousId);
 
         return response()->noContent();
     }

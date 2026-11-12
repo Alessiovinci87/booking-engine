@@ -14,6 +14,9 @@ use Throwable;
  * Fail-open (decisione dopo la verifica di M1): se il servizio non risponde la password viene
  * accettata, ma ogni mancata risposta produce un avviso nel log, senza password, hash né email.
  *
+ * La connessione ha un limite suo, più breve di quello dell'intera chiamata (ADR-0028): se il servizio non
+ * è raggiungibile, il modulo della password non resta fermo per i 10 secondi predefiniti del client HTTP.
+ *
  * Chiama solo un URL fisso, mai un URL fornito dagli utenti: è un'eccezione esplicita del controllo
  * Arch/ExternalHttpTest (ADR-0009).
  */
@@ -25,6 +28,7 @@ final class PwnedPasswordsVerifier implements UncompromisedVerifier
         private readonly HttpFactory $http,
         private readonly LoggerInterface $logger,
         private readonly int $timeoutSeconds = 30,
+        private readonly int $connectTimeoutSeconds = 4,
     ) {}
 
     /**
@@ -57,6 +61,7 @@ final class PwnedPasswordsVerifier implements UncompromisedVerifier
     {
         try {
             $response = $this->http->withHeaders(['Add-Padding' => 'true'])
+                ->connectTimeout($this->connectTimeoutSeconds)
                 ->timeout($this->timeoutSeconds)
                 ->get(self::ENDPOINT.$prefix);
         } catch (Throwable $e) {
