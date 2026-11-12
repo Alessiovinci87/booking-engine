@@ -33,6 +33,9 @@ return [
 
     'password' => [
         'min_length' => 12,
+        // Controllo delle password compromesse (08): "hibp" (Have I Been Pwned, sempre in staging e
+        // produzione) oppure "fake", ammesso solo in local e testing, usato dagli E2E.
+        'compromised_check' => env('PASSWORD_COMPROMISED_CHECK', 'hibp'),
     ],
 
     // Password dimenticata (6.11, ADR-0016): link monouso di 60 minuti; richieste limitate per email (in

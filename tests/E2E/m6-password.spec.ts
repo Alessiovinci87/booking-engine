@@ -20,6 +20,8 @@ restoreSharedState();
 const OWNER_EMAIL = 'proprietario.demo@example.test';
 const RESET_PASSWORD = 'E2E-reimpostata-q7w3-k9m2-2027';
 const CHANGED_PASSWORD = 'E2E-cambiata-z4x8-p2n6-2027';
+/** L'unica password che il controllo finto dell'ambiente E2E considera compromessa. */
+const COMPROMISED_PASSWORD = 'password-compromessa-e2e';
 
 let originalPassword = '';
 
@@ -155,6 +157,15 @@ test('6.11: cambio password da /app/account; la sessione corrente resta, l\'altr
     await test.step('cambio password dalla pagina Account', async () => {
         await page.getByRole('link', { name: OWNER_EMAIL }).click();
         await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible();
+
+        // Password compromessa (controllo finto dell'ambiente E2E): messaggio all'utente, password invariata.
+        await page.getByLabel('Password attuale').fill(current);
+        await page.getByLabel('Nuova password', { exact: true }).fill(COMPROMISED_PASSWORD);
+        await page.getByLabel('Ripeti la nuova password').fill(COMPROMISED_PASSWORD);
+        await page.getByRole('button', { name: 'Cambia password' }).click();
+        await expect(page.getByText('Questa password è comparsa in una violazione di dati nota')).toBeVisible();
+        await expect(page.getByTestId('password-changed')).toHaveCount(0);
+
         await changePassword(page, current, CHANGED_PASSWORD);
         setShared('E2E_DEMO_PASSWORD', CHANGED_PASSWORD);
         await snap(page, 'm6-password-cambiata');

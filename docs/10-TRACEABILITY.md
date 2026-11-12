@@ -54,6 +54,7 @@ Convenzioni dei test: `Unit/…` (Pest, senza database), `Feature/…` (Pest con
 | `ConflictService` | presa in carico e chiusura dei conflitti | 03 |
 | `LoginService`, `MfaService`, `RecoveryCodes`, `LoginThrottle`, `PanelSession` | accesso al pannello, MFA TOTP, codici di recupero, limiti ai tentativi, durata della sessione | 08, ADR-0008 |
 | `PwnedPasswordsVerifier` | password compromesse, fail-open con avviso nel log, limite di connessione di 4 secondi | 08, ADR-0009, ADR-0028 |
+| `FakeCompromisedPasswordsVerifier` | controllo finto per gli E2E (`security.password.compromised_check=fake`), ammesso solo in `local` e `testing` (test: `Feature/Auth/PwnedPasswordsVerifierTest`, E2E `m6-password.spec.ts`) | 08, ADR-0009 |
 | `EffectiveCancellationPolicy` | politica dell'unità, altrimenti quella della struttura | 02, ADR-0009 |
 | `TenantProvisioning` | creazione di tenant e proprietario (`tenant:create`) | 01, 08 |
 | `Outbox`, `OutboxMessageStateMachine`, `DispatchOutboxJob`, `DeliverOutboxMessageJob` | accodamento con `dedupe_key`, consegna per tenant, retry con backoff | 02, 03, ADR-0008 |
