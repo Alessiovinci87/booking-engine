@@ -8,6 +8,9 @@ import { HERD_SITE_FILE, startHerdServer, useHerd } from './support/herd';
 import { SCREENSHOT_DIR } from './support/screenshots';
 import { resetSharedState } from './support/state';
 
+/** File della configurazione in cache di Laravel (`php artisan config:cache`). */
+const CONFIG_CACHE = 'bootstrap/cache/config.php';
+
 /**
  * Database E2E dedicato (booking_engine_e2e) appena rigenerato: migrate:fresh con app_migrator
  * (l'unico ruolo che può farlo), poi il seeder demo con app_runtime. La password del proprietario
@@ -15,6 +18,15 @@ import { resetSharedState } from './support/state';
  * tramite l'ambiente. Il database di sviluppo non viene toccato.
  */
 export default async function globalSetup(): Promise<void> {
+    // Prima di tutto: con la configurazione in cache Laravel non legge più le variabili d'ambiente, quindi
+    // ignorerebbe quelle degli E2E e il server (Herd o php -S) userebbe il database di sviluppo.
+    if (existsSync(CONFIG_CACHE)) {
+        throw new Error(
+            `Configurazione in cache (${CONFIG_CACHE}): le variabili dell'ambiente E2E verrebbero ignorate e il server ` +
+                'userebbe il database di sviluppo. Esegui "php artisan config:clear" e rilancia gli E2E.',
+        );
+    }
+
     const env = artisan(['env']);
 
     if (!/\blocal\b/.test(env)) {

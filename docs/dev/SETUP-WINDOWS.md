@@ -306,6 +306,8 @@ Il server E2E è quello di **Herd**, se Herd è installato e avviato. Herd serve
 - Il global setup aggiunge un server dedicato sulla porta 8001 in `%USERPROFILE%\.config\herd\config\valet\Nginx\booking-engine-e2e-8001.conf`. Il teardown lo toglie (`tests/E2E/support/herd.ts`).
 - Senza Herd, o con `$env:E2E_SERVER='php'`, si usa `php -S` come prima.
 
+Se esiste `bootstrap\cache\config.php` (configurazione in cache, da `php artisan config:cache`) gli E2E si fermano subito con un errore: Laravel ignorerebbe le variabili dell'ambiente E2E e userebbe il database di sviluppo. Si risolve con `php artisan config:clear`.
+
 Per eseguire una sola parte della serie completa: `npx playwright test $(node tests/E2E/parti.mjs parte-2) --workers=1`.
 
 Negli E2E il controllo delle password compromesse è finto (`PASSWORD_COMPROMISED_CHECK=fake` in `tests/E2E/support/environment.ts`, ammesso solo in `local` e `testing`): non chiama Have I Been Pwned e considera compromessa solo `password-compromessa-e2e`. Staging e produzione usano sempre il controllo vero.
