@@ -26,6 +26,10 @@ Al cambio password, dopo la rigenerazione, sotto il **vecchio ID** della session
 
 Passata la finestra, il vecchio cookie riceve di nuovo una sessione nuova come una sessione scaduta, così un browser rimasto con quel cookie può accedere di nuovo. Le altre sessioni dello stesso utente (altri browser) si chiudono come prima.
 
+### Decisione accessoria: limite di connessione del controllo delle password compromesse
+
+Nello stesso giro di E2E (giro 1 su main) la reimpostazione della password è rimasta ferma circa 12 secondi: Have I Been Pwned non era raggiungibile e il client HTTP ha atteso i suoi 10 secondi predefiniti di connessione prima di accettare la password (fail-open, ADR-0009). `PwnedPasswordsVerifier` ora limita la **connessione a 4 secondi**; il limite dell'intera chiamata resta 30 secondi. Il comportamento concordato non cambia: se il servizio non risponde, la password è accettata con l'avviso nel log.
+
 ## Alternative considerate
 
 | Alternativa | Perché scartata |
@@ -48,6 +52,7 @@ Passata la finestra, il vecchio cookie riceve di nuovo una sessione nuova come u
   - tre GET e una POST in ritardo con il vecchio cookie, nessuna emette cookie, la sessione nuova resta (riproduce il fallimento di m6-password);
   - sotto il vecchio ID resta solo il segno, senza utente né MFA;
   - passata la finestra, il vecchio cookie riceve di nuovo una sessione nuova.
+- Test da aggiungere in `Feature/Auth/PwnedPasswordsVerifierTest`: limite di connessione tra 3 e 5 secondi; connessione scaduta → password accettata con avviso.
 - Test da modificare: nessuno. `TrustedDeviceTest` ed E2E `m6-password.spec.ts` invariati.
 - Invarianti toccati (I1–I22): nessuno.
 
