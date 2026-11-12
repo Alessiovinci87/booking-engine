@@ -78,8 +78,8 @@ function ClientsTable({ clients }: { clients: PlatformClient[] }) {
                             )}
                             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                 <dt className="text-muted">{t('platform.colOwner')}</dt>
-                                <dd>
-                                    <Badge tone={ownerTone(client.owner.status)} testId="owner-status">
+                                <dd className="min-w-0">
+                                    <Badge tone={ownerTone(client.owner.status)} testId="owner-status" wrap>
                                         {t(`platform.ownerStatus.${client.owner.status}`)}
                                     </Badge>
                                 </dd>

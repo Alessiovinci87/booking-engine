@@ -233,9 +233,9 @@ const badgeTones: Record<Tone, string> = {
 };
 
 /** Stato (12.1): sempre una parola con il colore, mai il solo colore. */
-export function Badge({ tone = 'neutral', children, testId }: { tone?: Tone; children: ReactNode; testId?: string }) {
+export function Badge({ tone = 'neutral', children, testId, wrap = false }: { tone?: Tone; children: ReactNode; testId?: string; wrap?: boolean }) {
     return (
-        <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${badgeTones[tone]}`} data-testid={testId}>
+        <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${wrap ? 'whitespace-normal' : 'whitespace-nowrap'} ${badgeTones[tone]}`} data-testid={testId}>
             {children}
         </span>
     );

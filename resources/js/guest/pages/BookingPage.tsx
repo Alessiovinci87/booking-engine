@@ -317,7 +317,7 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
     const nights = stay !== null && checkIn !== undefined && checkOut !== undefined ? Math.round((checkOut.getTime() - checkIn.getTime()) / 86_400_000) : 0;
     const requestMode = unit.booking_mode === 'REQUEST';
     const inputClass = (field: string) =>
-        `mt-1 block w-full rounded-card border px-3 py-2.5 text-base ${errors[field] ? 'border-red-400 bg-danger-soft' : 'border-line bg-surface'}`;
+        `mt-1 block min-h-tap w-full rounded-card border px-3 py-2.5 text-base ${errors[field] ? 'border-red-400 bg-danger-soft' : 'border-line bg-surface'}`;
 
     return (
         <Shell title={property.name}>
