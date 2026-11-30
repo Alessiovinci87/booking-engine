@@ -92,7 +92,13 @@ test('6.11: password dimenticata con il link della email; il login chiede ancora
     await test.step('richiesta del link dalla pagina di accesso', async () => {
         await page.goto('/app/login');
         await page.getByRole('link', { name: 'Password dimenticata?' }).click();
-        await page.getByLabel('Email').fill(OWNER_EMAIL);
+        // Anche la pagina di accesso ha un campo "Email": si scrive solo quando il modulo della password
+        // dimenticata è sulla pagina, e il valore deve esserci al clic (nel run 46423054613 la richiesta è
+        // partita con {"email":""}: il fill era finito nel campo della pagina di accesso, poi smontata).
+        await expect(page.getByRole('heading', { name: 'Password dimenticata', level: 1 })).toBeVisible();
+        const email = page.getByLabel('Email');
+        await email.fill(OWNER_EMAIL);
+        await expect(email).toHaveValue(OWNER_EMAIL);
         await page.getByRole('button', { name: 'Invia il link' }).click();
         await expect(page.getByTestId('forgot-sent')).toBeVisible();
         await snap(page, 'm6-password-dimenticata');

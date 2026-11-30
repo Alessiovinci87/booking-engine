@@ -180,8 +180,14 @@ test.describe('M12 pannello a card', () => {
         await expect(timeline).toHaveCount(0);
         await page.getByTestId('calendar-unit').getByRole('button', { name: /Bilocale Vista Mare/ }).click();
         await expect(page.getByTestId('calendar-unit').getByRole('button', { name: /Bilocale Vista Mare/ })).toHaveAttribute('aria-pressed', 'true');
+        // La prima prenotazione del seed per il Bilocale arriva al giorno +5 (DemoSeeder, gateway finto):
+        // si apre il mese che la contiene (parametro month della vista mese), così il test non dipende dal
+        // giorno del mese. Negli ultimi giorni del mese quello corrente non ha prenotazioni del Bilocale.
+        const month = new URL(page.url());
+        month.searchParams.set('month', inDays(5));
+        await page.goto(month.toString());
+        await expect(page.getByTestId('calendar-unit').getByRole('button', { name: /Bilocale Vista Mare/ })).toHaveAttribute('aria-pressed', 'true');
         await expect(page.getByRole('heading', { name: 'In questo mese', level: 2 })).toBeVisible();
-        // Il Bilocale ha prenotazioni nel mese del seed (vedi la griglia sopra).
         await expect(page.getByTestId('calendar-reservation').first()).toBeVisible();
         await expect(page.locator('[data-testid="calendar-grid"] [data-night]:not(button)').first()).toBeVisible();
         await expectNoHorizontalScroll(page);
