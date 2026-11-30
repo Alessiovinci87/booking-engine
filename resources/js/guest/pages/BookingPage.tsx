@@ -6,10 +6,10 @@ import { enGB, it } from 'react-day-picker/locale';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
-import { arrivalSource } from '../arrival';
+import { arrivalSource, arrivalStay } from '../arrival';
 import { ApiError, fieldErrors, publicApi, type CancellationPolicy, type GuestInput, type PriceQuote, type PublicProperty, type PublicUnit } from '../api';
 import { ContactLinks, Gallery, Notice, Shell, Spinner, useProperty } from '../components';
-import { addDays, COUNTRY_CODES, countryName, formatDate, formatMoney, toIsoDate } from '../format';
+import { addDays, COUNTRY_CODES, countryName, formatDate, formatMoney, fromIsoDate, toIsoDate } from '../format';
 import { saveBooking } from '../storage';
 
 const MAX_NIGHTS = 365;
@@ -52,6 +52,36 @@ export function BookingPage({ embed }: { embed: boolean }) {
     return <BookingForm property={property.data} unit={unit} embed={embed} />;
 }
 
+interface ProposedStay {
+    checkIn: string;
+    checkOut: string;
+    adults: number;
+    children: number;
+}
+
+/**
+ * Soggiorno proposto dal link del sito (ADR-0029), adattato all'alloggio: `null` se il link non ne
+ * porta uno (o è stato aperto su un'altra pagina), `'invalid'` se le date non si possono proporre
+ * (passate, oltre il calendario prenotabile o troppo lunghe). Gli ospiti si riportano nei limiti
+ * dell'alloggio. Disponibilità e minimo di notti si controllano dopo, con i dati dell'API.
+ */
+function proposedStay(unit: PublicUnit, from: string, to: string): ProposedStay | 'invalid' | null {
+    if (arrivalStay === null || arrivalStay.pathname !== window.location.pathname) {
+        return null;
+    }
+
+    const nights = Math.round((fromIsoDate(arrivalStay.checkOut).getTime() - fromIsoDate(arrivalStay.checkIn).getTime()) / 86_400_000);
+
+    if (arrivalStay.checkIn < from || arrivalStay.checkOut > to || nights > MAX_NIGHTS) {
+        return 'invalid';
+    }
+
+    const adults = Math.min(Math.max(arrivalStay.adults ?? Math.min(2, unit.max_occupancy), 1), unit.max_occupancy);
+    const children = Math.min(Math.max(arrivalStay.children ?? 0, 0), unit.max_occupancy - adults);
+
+    return { checkIn: arrivalStay.checkIn, checkOut: arrivalStay.checkOut, adults, children };
+}
+
 function BookingForm({ property, unit, embed }: { property: PublicProperty; unit: PublicUnit; embed: boolean }) {
     const { t, i18n } = useTranslation();
     const queryClient = useQueryClient();
@@ -60,9 +90,17 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
 
         return new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }, []);
-    const [range, setRange] = useState<DateRange | undefined>();
-    const [adults, setAdults] = useState(Math.min(2, unit.max_occupancy));
-    const [children, setChildren] = useState(0);
+    const from = toIsoDate(today);
+    const to = toIsoDate(new Date(today.getFullYear(), today.getMonth() + AVAILABILITY_MONTHS, today.getDate()));
+    // Soggiorno scelto sul sito del gestore (ADR-0029), solo se la pagina è stata aperta su questo alloggio.
+    const proposal = useMemo(() => proposedStay(unit, from, to), [unit, from, to]);
+    const [range, setRange] = useState<DateRange | undefined>(() =>
+        proposal !== null && proposal !== 'invalid' ? { from: fromIsoDate(proposal.checkIn), to: fromIsoDate(proposal.checkOut) } : undefined,
+    );
+    const [adults, setAdults] = useState(() => (proposal !== null && proposal !== 'invalid' ? proposal.adults : Math.min(2, unit.max_occupancy)));
+    const [children, setChildren] = useState(() => (proposal !== null && proposal !== 'invalid' ? proposal.children : 0));
+    const [arrivalNotice, setArrivalNotice] = useState(proposal === 'invalid');
+    const proposalChecked = useRef(false);
     const [guest, setGuest] = useState<GuestInput>({ first_name: '', last_name: '', email: '', phone: '', country_code: '', notes: '' });
     const [acceptTerms, setAcceptTerms] = useState(false);
     const [acceptPrivacy, setAcceptPrivacy] = useState(false);
@@ -71,14 +109,32 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
     const [pendingCheckout, setPendingCheckout] = useState<string | null>(null);
     const idempotency = useRef<{ body: string; key: string } | null>(null);
 
-    const from = toIsoDate(today);
-    const to = toIsoDate(new Date(today.getFullYear(), today.getMonth() + AVAILABILITY_MONTHS, today.getDate()));
     const availability = useQuery({
         queryKey: ['availability', unit.id, from, to],
         queryFn: () => publicApi.availability(unit.id, from, to),
     });
     const unavailable = useMemo(() => new Set(availability.data?.unavailable_nights ?? []), [availability.data]);
     const minNightsFor = (date: Date): number => availability.data?.min_nights_by_night[toIsoDate(date)] ?? unit.min_nights;
+
+    // Le date proposte dal sito valgono solo se libere e con il minimo di notti: altrimenti si tolgono e
+    // l'ospite sceglie di nuovo, con un avviso. Il controllo definitivo resta quello dell'API (quote e
+    // prenotazione).
+    useEffect(() => {
+        if (proposalChecked.current || proposal === null || proposal === 'invalid' || availability.data === undefined) {
+            return;
+        }
+
+        proposalChecked.current = true;
+        const start = fromIsoDate(proposal.checkIn);
+        const nights = Math.round((fromIsoDate(proposal.checkOut).getTime() - start.getTime()) / 86_400_000);
+        const minNights = availability.data.min_nights_by_night[proposal.checkIn] ?? unit.min_nights;
+        const free = Array.from({ length: nights }, (_, i) => toIsoDate(addDays(start, i))).every((night) => !availability.data.unavailable_nights.includes(night));
+
+        if (!free || nights < minNights) {
+            setRange(undefined);
+            setArrivalNotice(true);
+        }
+    }, [availability.data, proposal, unit.min_nights]);
 
     const checkIn = range?.from;
     const checkOut = range?.to;
@@ -332,6 +388,11 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
             <form onSubmit={submit} noValidate className="mt-6 space-y-8">
                 <Section title={t('booking.dates')}>
                     <p className="text-sm text-muted">{t('booking.datesHint')}</p>
+                    {arrivalNotice && range === undefined && (
+                        <div className="mt-3" data-testid="arrival-stay-notice">
+                            <Notice tone="warning">{t('booking.arrivalStayUnavailable')}</Notice>
+                        </div>
+                    )}
                     {availability.isPending ? (
                         <Spinner />
                     ) : (
@@ -340,6 +401,7 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
                                 mode="range"
                                 numberOfMonths={2}
                                 pagedNavigation
+                                defaultMonth={range?.from ?? today}
                                 startMonth={today}
                                 endMonth={new Date(today.getFullYear(), today.getMonth() + AVAILABILITY_MONTHS - 1, 1)}
                                 selected={range}
