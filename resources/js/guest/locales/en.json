@@ -82,6 +82,7 @@
         "popupBlocked": "Your browser blocked the payment page. Use the button below.",
         "priceChanged": "The price changed while you were filling in the form: check the new total and confirm again.",
         "datesTaken": "These dates have just been booked by someone else. Please choose other dates.",
+        "arrivalStayUnavailable": "The dates you chose on the website are no longer available or don't meet the minimum stay. Please choose other dates on the calendar.",
         "required": "Required field.",
         "invalidEmail": "Invalid email address.",
         "invalidPhone": "Invalid phone number.",

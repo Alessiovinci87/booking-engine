@@ -18,6 +18,8 @@ restoreSharedState();
  * - 10.2 pulsante "Prenota" in HTML puro, incollato in un sito di prova su un'altra origine;
  * - 10.3 calendario incorporato nel sito di prova: altezza adattata dallo script, prenotazione
  *   completata con il pagamento simulato aperto fuori dall'iframe e ritorno alla conferma.
+ * - ADR-0029: il soggiorno scelto sul sito del gestore (date e ospiti nel link dell'alloggio) arriva già
+ *   selezionato, o viene tolto con un avviso se non è più prenotabile.
  * axe gira su ogni screenshot (support/screenshots.ts), computer (1440) e telefono (390).
  * Gira dopo m2-panel nello stesso processo (MFA del proprietario demo) e prima di pre-pilot-flows, che
  * chiude il tenant demo e deve restare l'ultimo: da qui il nome p10-… (ordine alfabetico dei file;
@@ -329,5 +331,42 @@ test.describe('M10 prenota dal tuo sito', () => {
         });
 
         await visitorContext.close();
+    });
+    test("ADR-0029: il soggiorno scelto sul sito del gestore arriva nella pagina dell'alloggio", async ({ browser }) => {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', isMobile: true, hasTouch: true });
+        const page = await context.newPage();
+        await page.goto(GUEST_PAGE);
+        const unitPage = await page.getByTestId('unit-card').filter({ hasText: 'Bilocale Vista Mare' }).getByRole('link', { name: 'Scegli le date' }).getAttribute('href');
+        expect(unitPage).toMatch(new RegExp(`^${GUEST_PAGE}/alloggi/[0-9a-f-]+$`));
+
+        await test.step('date libere: già scelte, con gli ospiti del link e il prezzo calcolato dall\'API', async () => {
+            // Giorni 120–125 liberi nel seeder e negli altri spec; 5 notti soddisfano anche l'alta stagione.
+            const quote = page.waitForRequest((request) => request.url().endsWith('/quote-price') && (request.postDataJSON() as { adults: number }).adults === 3);
+            await page.goto(`${unitPage}?lang=it&da=sito&check_in=${inDays(120)}&check_out=${inDays(125)}&adults=3&children=0`);
+            const sent = (await quote).postDataJSON() as { check_in: string; check_out: string; children: number };
+            expect(sent).toMatchObject({ check_in: inDays(120), check_out: inDays(125), children: 0 });
+            await expect(page.getByTestId('stay-summary')).toContainText('5 notti');
+            await expect(page.getByTestId('price-total')).toHaveText(/€/);
+            await expect(page.getByTestId('arrival-stay-notice')).toHaveCount(0);
+            await snap(page, 'adr0029-soggiorno-dal-sito');
+        });
+
+        await test.step('date occupate: tolte, con l\'avviso di sceglierne altre', async () => {
+            // Blocco manuale del seeder ai giorni 45–48 del Bilocale.
+            await page.goto(`${unitPage}?check_in=${inDays(44)}&check_out=${inDays(47)}`);
+            await expect(page.getByTestId('arrival-stay-notice')).toBeVisible();
+            await expect(page.getByTestId('price-total')).toHaveCount(0);
+        });
+
+        await test.step('date nel passato o non valide: ignorate', async () => {
+            await page.goto(`${unitPage}?check_in=${inDays(-3)}&check_out=${inDays(-1)}`);
+            await expect(page.getByTestId('arrival-stay-notice')).toBeVisible();
+            await page.goto(`${unitPage}?check_in=2027-02-30&check_out=2027-03-02`);
+            await expect(page.getByTestId('calendar')).toBeVisible();
+            await expect(page.getByTestId('arrival-stay-notice')).toHaveCount(0);
+            await expect(page.getByTestId('price-total')).toHaveCount(0);
+        });
+
+        await context.close();
     });
 });
