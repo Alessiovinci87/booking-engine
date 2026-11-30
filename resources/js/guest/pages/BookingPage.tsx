@@ -93,7 +93,9 @@ function BookingForm({ property, unit, embed }: { property: PublicProperty; unit
     const from = toIsoDate(today);
     const to = toIsoDate(new Date(today.getFullYear(), today.getMonth() + AVAILABILITY_MONTHS, today.getDate()));
     // Soggiorno scelto sul sito del gestore (ADR-0029), solo se la pagina è stata aperta su questo alloggio.
-    const proposal = useMemo(() => proposedStay(unit, from, to), [unit, from, to]);
+    const proposal = useMemo(() => {
+        return proposedStay(unit, from, to);
+    }, [unit, from, to]);
     const [range, setRange] = useState<DateRange | undefined>(() =>
         proposal !== null && proposal !== 'invalid' ? { from: fromIsoDate(proposal.checkIn), to: fromIsoDate(proposal.checkOut) } : undefined,
     );
