@@ -329,6 +329,34 @@ it('cambio password: politica di M1, conferma e password diversa dall\'attuale',
     }
 });
 
+it('cambio password: i messaggi di conferma e di password uguale all\'attuale sono in italiano', function () {
+    $p = panelUser();
+    actingAsPanelUser($this, $p['user']);
+
+    panelPost($this, '/api/v1/admin/auth/password', [
+        'current_password' => TEST_PANEL_PASSWORD,
+        'password' => NEW_PANEL_PASSWORD,
+        'password_confirmation' => 'diversa-diversa-diversa',
+    ])->assertStatus(400)->assertJsonPath('error.details.fields.password', ['La conferma di password non coincide.']);
+
+    panelPost($this, '/api/v1/admin/auth/password', [
+        'current_password' => TEST_PANEL_PASSWORD,
+        'password' => TEST_PANEL_PASSWORD,
+        'password_confirmation' => TEST_PANEL_PASSWORD,
+    ])->assertStatus(400)->assertJsonPath('error.details.fields.password', ['Il campo password deve essere diverso da password attuale.']);
+});
+
+it('reimpostazione password: il messaggio di conferma è in italiano', function () {
+    $p = panelUser();
+    forgot($this, $p['user']->email)->assertStatus(202);
+
+    panelPost($this, '/api/v1/admin/auth/password/reset', [
+        'token' => lastResetToken($p['user']->id),
+        'password' => NEW_PANEL_PASSWORD,
+        'password_confirmation' => 'diversa-diversa-diversa',
+    ])->assertStatus(400)->assertJsonPath('error.details.fields.password', ['La conferma di password non coincide.']);
+});
+
 it('cambio password: richiede la MFA già verificata nella sessione', function () {
     $p = panelUser();
     actingAsPanelUser($this, $p['user'], mfaVerified: false);
