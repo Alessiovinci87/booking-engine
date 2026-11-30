@@ -235,6 +235,10 @@ test.describe('M10 prenota dal tuo sito', () => {
         await expect(page.getByTestId('reservation-source')).toHaveText('Provenienza: Instagram');
 
         await page.goto('/app/metriche');
+        // Le metriche contano le prenotazioni per data di arrivo e partono dal mese corrente: il periodo
+        // deve comprendere l'arrivo al giorno 100, altrimenti a fine mese la tabella resta vuota.
+        await page.locator('input[name="from"]').fill(inDays(0));
+        await page.locator('input[name="to"]').fill(inDays(120));
         await expect(page.getByTestId('metrics-by-source')).toBeVisible();
         await page.close();
     });
