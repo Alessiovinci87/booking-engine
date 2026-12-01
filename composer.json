@@ -10,12 +10,12 @@
         "ext-exif": "*",
         "ext-gd": "*",
         "bacon/bacon-qr-code": "^3.1",
-        "intervention/image": "3.11",
+        "intervention/image": "3.11.10",
         "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0",
         "pragmarx/google2fa": "^9.1",
-        "sabre/vobject": "4.5.9",
+        "sabre/vobject": "4.6.1",
         "stripe/stripe-php": "^22.1"
     },
     "require-dev": {
